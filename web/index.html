@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla 晨間廣播｜設定控制台</title>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232f46;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f43f5e;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro TC", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 80px;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: 0.5px; }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 16px; color: var(--accent);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="password"], select {
+      width: 100%; background: #0b1120; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .range-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15); color: var(--accent);
+      padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 13px;
+    }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: #1e293b; border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; font-size: 13px;
+    }
+    .tag button {
+      background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 15px; padding: 0 2px; line-height: 1;
+    }
+    .tag button:hover { color: var(--danger); }
+    .add-row { display: flex; gap: 8px; }
+    .add-row input { flex: 1; }
+    .btn {
+      border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-danger { background: rgba(244, 63, 94, 0.15); color: var(--danger); padding: 6px 10px; font-size: 12px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .seg-row {
+      display: grid; grid-template-columns: 36px 150px 1fr 56px; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid rgba(35, 47, 70, 0.6);
+    }
+    .seg-row:last-child { border-bottom: none; }
+    .seg-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .feed-row {
+      display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 640px) {
+      .seg-row { grid-template-columns: 28px 1fr 50px; }
+      .seg-row input[type="range"] { grid-column: 1 / -1; }
+      .feed-row { grid-template-columns: 1fr; }
+    }
+    .sticky-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(11, 15, 25, 0.92); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border); padding: 14px 16px;
+      display: flex; justify-content: center; gap: 12px; z-index: 50;
+    }
+    .status {
+      font-size: 13px; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; display: none;
+    }
+    .status.ok { display: block; background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+    .status.err { display: block; background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244,63,94,0.3); }
+    .status.info { display: block; background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.3); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .hint a { color: var(--accent); text-decoration: none; }
+    .hint a:hover { text-decoration: underline; }
+    .cat-title { font-size: 13px; font-weight: 600; color: var(--text); margin: 12px 0 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🚗 Tesla 晨間廣播控制台</h1>
+        <div class="subtitle">修改後按下儲存，每天早上 05:15 自動套用新設定並同步至 Spotify</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a class="btn btn-secondary" href="./feed.xml" target="_blank">📡 查看 RSS</a>
+        <a class="btn btn-secondary" href="https://github.com/cheyuan1115/tesla-morning-radio/actions" target="_blank">⚙️ 執行紀錄</a>
+      </div>
+    </header>
+
+    <div id="statusBox" class="status"></div>
+
+    <!-- GitHub Token 連線設定 -->
+    <div class="card">
+      <h2>🔐 儲存連線（只需設定一次，存在你自己的瀏覽器）</h2>
+      <div class="add-row">
+        <input id="ghToken" type="password" placeholder="貼上 GitHub Personal Access Token（ghp_... 或 github_pat_...）" />
+        <button class="btn btn-secondary" onclick="saveToken()">記住 Token</button>
+      </div>
+      <div class="hint">
+        還沒有 Token？點此前往 <a href="https://github.com/settings/tokens/new?description=TeslaMorningRadio&scopes=repo,workflow" target="_blank">一鍵產生 GitHub Token</a>（勾選 <code>repo</code> 與 <code>workflow</code> → 按最下方 Generate token → 複製貼上即可）。Token 只會存在你的瀏覽器本機，不會上傳到任何伺服器。
+      </div>
+    </div>
+
+    <!-- 基本設定 -->
+    <div class="card">
+      <h2>⏱️ 節目時長與主持人</h2>
+      <div class="range-header">
+        <label style="margin:0;">每日節目目標時長</label>
+        <span class="badge" id="minutesLabel">30 分鐘</span>
+      </div>
+      <input id="episodeMinutes" type="range" min="10" max="40" step="5" value="30" oninput="document.getElementById('minutesLabel').textContent = this.value + ' 分鐘'" />
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div>
+          <label>節目名稱</label>
+          <input id="podcastTitle" type="text" />
+        </div>
+        <div>
+          <label>作者 / 頻道名稱</label>
+          <input id="podcastAuthor" type="text" />
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div>
+          <label>主持人 A（女）名稱</label>
+          <input id="hostAName" type="text" />
+        </div>
+        <div>
+          <label>主持人 A 語音聲線</label>
+          <select id="hostAVoice">
+            <option value="Kore">Kore（溫暖知性・推薦）</option>
+            <option value="Aoede">Aoede（自然輕快）</option>
+            <option value="Leda">Leda（沉穩柔美）</option>
+            <option value="Zephyr">Zephyr（明亮活潑）</option>
+          </select>
+        </div>
+        <div>
+          <label>主持人 B（男）名稱</label>
+          <input id="hostBName" type="text" />
+        </div>
+        <div>
+          <label>主持人 B 語音聲線</label>
+          <select id="hostBVoice">
+            <option value="Puck">Puck（自然輕鬆・推薦）</option>
+            <option value="Charon">Charon（低沉穩重）</option>
+            <option value="Fenrir">Fenrir（渾厚有磁性）</option>
+            <option value="Orus">Orus（專業分析感）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 單元開關與比重 -->
+    <div class="card">
+      <h2>📊 各單元開關與時間比重</h2>
+      <div id="segmentsContainer"></div>
+    </div>
+
+    <!-- 特別關注清單 -->
+    <div class="card">
+      <h2>⭐ 特別關注清單（有新聞時優先深入聊）</h2>
+      <div id="watchlistTags" class="tag-list"></div>
+      <div class="add-row">
+        <input id="watchlistInput" type="text" placeholder="輸入股票代號、公司或關鍵字（例：AAPL、降息、自動駕駛）按 Enter 新增" onkeydown="if(event.key==='Enter') addTag('watchlist')" />
+        <button class="btn btn-secondary" onclick="addTag('watchlist')">＋ 新增</button>
+      </div>
+    </div>
+
+    <!-- 額外主題 -->
+    <div class="card">
+      <h2>➕ 額外想加聽的主題</h2>
+      <div id="extraTopicsTags" class="tag-list"></div>
+      <div class="add-row">
+        <input id="extraTopicsInput" type="text" placeholder="例：日本經濟與日圓匯率、加密貨幣、能源轉型" onkeydown="if(event.key==='Enter') addTag('extra_topics')" />
+        <button class="btn btn-secondary" onclick="addTag('extra_topics')">＋ 新增</button>
+      </div>
+    </div>
+
+    <!-- 排除主題 -->
+    <div class="card">
+      <h2>🚫 嚴格排除的主題（絕對不聊）</h2>
+      <div id="excludeTopicsTags" class="tag-list"></div>
+      <div class="add-row">
+        <input id="excludeTopicsInput" type="text" placeholder="輸入不想聽的主題按 Enter 新增" onkeydown="if(event.key==='Enter') addTag('exclude_topics')" />
+        <button class="btn btn-secondary" onclick="addTag('exclude_topics')">＋ 新增</button>
+      </div>
+    </div>
+
+    <!-- 禁用詞 -->
+    <div class="card">
+      <h2>🔇 個人禁用詞（不想聽到的中國用語或口頭禪）</h2>
+      <div id="bannedWordsTags" class="tag-list"></div>
+      <div class="add-row">
+        <input id="bannedWordsInput" type="text" placeholder="聽到任何不喜歡的詞直接加進來（例：乾貨、賽道）" onkeydown="if(event.key==='Enter') addTag('banned_words')" />
+        <button class="btn btn-secondary" onclick="addTag('banned_words')">＋ 新增</button>
+      </div>
+    </div>
+
+    <!-- 新聞來源 RSS -->
+    <div class="card">
+      <h2>📰 新聞來源 RSS 清單</h2>
+      <div id="feedsContainer"></div>
+    </div>
+  </div>
+
+  <div class="sticky-bar">
+    <button id="saveBtn" class="btn btn-primary" onclick="saveSettingsToGitHub()">💾 儲存設定到 GitHub</button>
+    <button id="runBtn" class="btn btn-success" onclick="triggerNow()">🚀 立即手動產出新一集</button>
+  </div>
+
+  <script>
+    const OWNER = "cheyuan1115";
+    const REPO = "tesla-morning-radio";
+    const FILE_PATH = "settings.yaml";
+    const BRANCH = "main";
+
+    const SEGMENT_LABELS = {
+      us_markets: "美股盤後與總經",
+      world_politics: "國際政治與地緣",
+      tech_ai: "科技與 AI 前沿",
+      taiwan_industry: "台灣產業供應鏈",
+      wrap_up: "今日重點與收尾"
+    };
+
+    const CATEGORY_LABELS = {
+      us_markets: "美股財經",
+      world_politics: "國際政治",
+      tech_ai: "科技 AI",
+      taiwan_industry: "台灣產業"
+    };
+
+    let currentData = null;
+    let currentSha = null;
+
+    function showStatus(msg, type = "info") {
+      const box = document.getElementById("statusBox");
+      box.className = "status " + type;
+      box.textContent = msg;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function getToken() {
+      return (document.getElementById("ghToken").value || localStorage.getItem("tmr_gh_token") || "").trim();
+    }
+
+    function saveToken() {
+      const t = document.getElementById("ghToken").value.trim();
+      if (!t) {
+        localStorage.removeItem("tmr_gh_token");
+        showStatus("已清除本機儲存的 Token。", "info");
+        return;
+      }
+      localStorage.setItem("tmr_gh_token", t);
+      showStatus("✅ 已記住 Token（僅存於你的瀏覽器），現在可以直接點「儲存設定」！", "ok");
+    }
+
+    function b64DecodeUnicode(str) {
+      return decodeURIComponent(atob(str.replace(/\n/g, "")).split("").map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join(""));
+    }
+
+    function b64EncodeUnicode(str) {
+      return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, (_, p1) => String.fromCharCode("0x" + p1)));
+    }
+
+    async function loadSettings() {
+      const savedToken = localStorage.getItem("tmr_gh_token") || "";
+      document.getElementById("ghToken").value = savedToken;
+
+      try {
+        const headers = { Accept: "application/vnd.github.v3+json" };
+        if (savedToken) headers.Authorization = `Bearer ${savedToken}`;
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}?ref=${BRANCH}&t=${Date.now()}`, { headers });
+        if (!res.ok) throw new Error(`無法讀取設定檔 (HTTP ${res.status})`);
+        const json = await res.json();
+        currentSha = json.sha;
+        const yamlText = b64DecodeUnicode(json.content);
+        currentData = jsyaml.load(yamlText) || {};
+        renderForm();
+      } catch (err) {
+        showStatus("❌ 載入設定失敗：" + err.message, "err");
+      }
+    }
+
+    function renderForm() {
+      const d = currentData;
+      const mins = d.episode_minutes || 30;
+      document.getElementById("episodeMinutes").value = mins;
+      document.getElementById("minutesLabel").textContent = mins + " 分鐘";
+
+      document.getElementById("podcastTitle").value = d.podcast?.title || "";
+      document.getElementById("podcastAuthor").value = d.podcast?.author || "";
+
+      document.getElementById("hostAName").value = d.hosts?.host_a?.name || "小安";
+      document.getElementById("hostAVoice").value = d.hosts?.host_a?.voice || "Kore";
+      document.getElementById("hostBName").value = d.hosts?.host_b?.name || "阿凱";
+      document.getElementById("hostBVoice").value = d.hosts?.host_b?.voice || "Puck";
+
+      renderSegments();
+      renderTags("watchlist", "watchlistTags");
+      renderTags("extra_topics", "extraTopicsTags");
+      renderTags("exclude_topics", "excludeTopicsTags");
+      renderTags("banned_words", "bannedWordsTags");
+      renderFeeds();
+    }
+
+    function renderSegments() {
+      const container = document.getElementById("segmentsContainer");
+      container.innerHTML = "";
+      currentData.segments = currentData.segments || {};
+      for (const [id, label] of Object.entries(SEGMENT_LABELS)) {
+        const seg = currentData.segments[id] || { enabled: true, weight: 20 };
+        currentData.segments[id] = seg;
+        const row = document.createElement("div");
+        row.className = "seg-row";
+        row.innerHTML = `
+          <input type="checkbox" ${seg.enabled ? "checked" : ""} onchange="currentData.segments['${id}'].enabled = this.checked" />
+          <strong>${label}</strong>
+          <input type="range" min="5" max="50" value="${seg.weight}" oninput="currentData.segments['${id}'].weight = Number(this.value); document.getElementById('w_${id}').textContent = this.value + '%'" />
+          <span class="badge" id="w_${id}" style="text-align:center;">${seg.weight}%</span>
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function renderTags(field, containerId) {
+      const list = currentData[field] || [];
+      currentData[field] = list;
+      const el = document.getElementById(containerId);
+      el.innerHTML = "";
+      list.forEach((item, idx) => {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.innerHTML = `<span>${escapeHtml(item)}</span><button onclick="removeTag('${field}', ${idx})">×</button>`;
+        el.appendChild(tag);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    const INPUT_MAP = {
+      watchlist: ["watchlistInput", "watchlistTags"],
+      extra_topics: ["extraTopicsInput", "extraTopicsTags"],
+      exclude_topics: ["excludeTopicsInput", "excludeTopicsTags"],
+      banned_words: ["bannedWordsInput", "bannedWordsTags"],
+    };
+
+    function addTag(field) {
+      const [inputId, containerId] = INPUT_MAP[field];
+      const inp = document.getElementById(inputId);
+      const val = inp.value.trim();
+      if (!val) return;
+      currentData[field] = currentData[field] || [];
+      if (!currentData[field].includes(val)) currentData[field].push(val);
+      inp.value = "";
+      renderTags(field, containerId);
+    }
+
+    function removeTag(field, idx) {
+      currentData[field].splice(idx, 1);
+      renderTags(field, INPUT_MAP[field][1]);
+    }
+
+    function renderFeeds() {
+      const container = document.getElementById("feedsContainer");
+      container.innerHTML = "";
+      currentData.rss_feeds = currentData.rss_feeds || {};
+      for (const [cat, label] of Object.entries(CATEGORY_LABELS)) {
+        const feeds = currentData.rss_feeds[cat] || [];
+        currentData.rss_feeds[cat] = feeds;
+        const block = document.createElement("div");
+        block.innerHTML = `<div class="cat-title">${label}</div>`;
+        feeds.forEach((f, idx) => {
+          const row = document.createElement("div");
+          row.className = "feed-row";
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(f.name)}" placeholder="媒體名稱" oninput="currentData.rss_feeds['${cat}'][${idx}].name = this.value" />
+            <input type="text" value="${escapeHtml(f.url)}" placeholder="https://..." oninput="currentData.rss_feeds['${cat}'][${idx}].url = this.value" />
+            <button class="btn btn-danger" onclick="currentData.rss_feeds['${cat}'].splice(${idx}, 1); renderFeeds()">刪除</button>
+          `;
+          block.appendChild(row);
+        });
+        const addBtn = document.createElement("button");
+        addBtn.className = "btn btn-secondary";
+        addBtn.style.cssText = "padding:6px 12px; font-size:12px; margin-bottom:8px;";
+        addBtn.textContent = `＋ 新增 ${label} RSS`;
+        addBtn.onclick = () => {
+          currentData.rss_feeds[cat].push({ name: "", url: "" });
+          renderFeeds();
+        };
+        block.appendChild(addBtn);
+        container.appendChild(block);
+      }
+    }
+
+    function collectFormData() {
+      currentData.episode_minutes = Number(document.getElementById("episodeMinutes").value);
+      currentData.podcast = {
+        title: document.getElementById("podcastTitle").value.trim(),
+        author: document.getElementById("podcastAuthor").value.trim(),
+      };
+      currentData.hosts = {
+        host_a: {
+          name: document.getElementById("hostAName").value.trim(),
+          voice: document.getElementById("hostAVoice").value,
+        },
+        host_b: {
+          name: document.getElementById("hostBName").value.trim(),
+          voice: document.getElementById("hostBVoice").value,
+        },
+      };
+      // Filter out empty RSS rows
+      for (const cat of Object.keys(CATEGORY_LABELS)) {
+        currentData.rss_feeds[cat] = (currentData.rss_feeds[cat] || []).filter(f => f.name.trim() && f.url.trim());
+      }
+      return currentData;
+    }
+
+    async function saveSettingsToGitHub() {
+      const token = getToken();
+      if (!token) {
+        showStatus("⚠️ 請先在最上方貼上 GitHub Token 再儲存！", "err");
+        return;
+      }
+      localStorage.setItem("tmr_gh_token", token);
+      const btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      showStatus("正在儲存設定到 GitHub...", "info");
+
+      try {
+        const data = collectFormData();
+        const headerComment = "# Tesla 晨間廣播設定檔（由網頁控制台自動更新）\n\n";
+        const yamlStr = headerComment + jsyaml.dump(data, { lineWidth: -1, quotingType: '"' });
+
+        // Fetch latest SHA to prevent conflict
+        const getRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}?ref=${BRANCH}&t=${Date.now()}`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" }
+        });
+        if (getRes.ok) {
+          const latest = await getRes.json();
+          currentSha = latest.sha;
+        }
+
+        const putRes = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FILE_PATH}`, {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github.v3+json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: "Update settings.yaml via Web Console",
+            content: b64EncodeUnicode(yamlStr),
+            sha: currentSha,
+            branch: BRANCH,
+          }),
+        });
+        if (!putRes.ok) {
+          const errBody = await putRes.json().catch(() => ({}));
+          throw new Error(errBody.message || `HTTP ${putRes.status}`);
+        }
+        const putJson = await putRes.json();
+        currentSha = putJson.content.sha;
+        showStatus("✅ 設定已成功儲存！明天早上 05:15 自動播報將套用新設定（也可按「立即手動產出新一集」馬上測試）。", "ok");
+      } catch (err) {
+        showStatus("❌ 儲存失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function triggerNow() {
+      const token = getToken();
+      if (!token) {
+        showStatus("⚠️ 請先在最上方貼上 GitHub Token 才能手動觸發產出！", "err");
+        return;
+      }
+      const btn = document.getElementById("runBtn");
+      btn.disabled = true;
+      showStatus("正在觸發雲端產出新一集（約需 6～8 分鐘完成）...", "info");
+      try {
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/daily-radio.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github.v3+json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ ref: BRANCH, inputs: { mode: "full" } }),
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || `HTTP ${res.status}`);
+        }
+        showStatus("🚀 已開始在雲端產出新一集！可點右上角「⚙️ 執行紀錄」查看即時進度，完成後會自動同步到 Spotify。", "ok");
+      } catch (err) {
+        showStatus("❌ 觸發失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadSettings();
+  </script>
+</body>
+</html>

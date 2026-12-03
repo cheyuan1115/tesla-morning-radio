@@ -54,6 +54,7 @@ jobs:
           find output -name "*_meta.json" -mtime +14 -delete
           find output -name "*_script.*" -mtime +14 -delete
           PODCAST_BASE_URL="${{ vars.PODCAST_BASE_URL }}" PODCAST_EMAIL="${{ vars.PODCAST_EMAIL }}" python -c "from rss_builder import build_rss_feed; build_rss_feed()"
+          cp web/index.html output/index.html
 
       - name: Publish to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
