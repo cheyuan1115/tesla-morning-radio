@@ -34,6 +34,10 @@ STYLE_RULES = f"""
 {_exclude_block}
 5. 這是「開車收聽的廣播節目」，不要寫出「請看畫面」、「如下表所示」等視覺用語，也不要輸出任何括號動作指示（例如不要寫「（笑）」、「（停頓）」、「（音效）」），也不要用 Markdown 粗體或項目符號。
 6. 嚴格輸出格式：每一行必須以 `HostA: ` 或 `HostB: ` 開頭，不要有其他前綴、標題或說明文字。
+7. 「硬事實嚴守，觀點放開聊」：
+   - **硬事實不可捏造**：所有具體數字、股價漲跌幅、財報金額、人名、日期、公司宣告與引述句，必須完全來自本單元提供的「採訪重點與查證事實」。如果素材沒有提供某個具體數字，絕對不要自行猜測或編造，改用定性描述（例如「大幅波動」、「明顯承壓」）。
+   - **對談維持生動有趣**：在真實事實的基礎上，請放開做生活化比喻、拆解背後商業邏輯、討論對供應鏈與一般投資人的影響，保持兩位主持人輕鬆自然的互動火花，不要變成死板唸新聞稿。
+   - **自然帶出處**：提到關鍵數據或報導時，用聊天口吻偶爾自然帶出媒體來源（例如「我看 CNBC 今天整理了一個點…」、「科技新報那邊有提到…」），不要每句都官腔重複「根據某某報導」。
 """
 
 # Programmatic safety net: replace any Mainland terms that slip past the LLM
@@ -186,17 +190,18 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 {news_digest}
 
 【嚴格要求】
-1. 每個單元挑選最具代表性、有討論深度的真實新聞，附上具體數據、公司名稱、人名與事件背景。
+1. 每個單元挑選最具代表性、有討論深度的真實新聞，附上具體數據、公司名稱、人名、媒體來源與事件背景。所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
 2. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 3. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
 {{
   "episode_title": "簡短吸引人的單集標題（含3個關鍵字，例如：美股輝達創高、歐洲關稅新局、台積電先進封裝動態）",
   "episode_summary": "100字以內的單集簡介，將顯示在 Spotify 節目說明欄",
+  "sources": ["CNBC：新聞主題1", "BBC：新聞主題2", "TechNews：新聞主題3"],
   "segments": [
     {{
       "id": "對應單元 id",
       "title": "單元名稱",
-      "talking_points": ["重點1（含具體數據與脈絡）", "重點2...", "重點3..."]
+      "talking_points": ["[來源媒體] 重點1（含查證後的具體數據與脈絡）", "[來源媒體] 重點2...", "[來源媒體] 重點3..."]
     }}
   ]
 }}
@@ -207,7 +212,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
         contents=prompt,
         config=types.GenerateContentConfig(
             tools=[types.Tool(google_search=types.GoogleSearch())],
-            temperature=0.4,
+            temperature=0.2,
         ),
     )
     text = resp.text.strip()
@@ -224,7 +229,12 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
     if "episode_title" in brief:
         brief["episode_title"] = _sanitize_taiwan_terms(brief["episode_title"])
     if "episode_summary" in brief:
-        brief["episode_summary"] = _sanitize_taiwan_terms(brief["episode_summary"])
+        summary = _sanitize_taiwan_terms(brief["episode_summary"])
+        sources = brief.get("sources") or []
+        if sources:
+            src_text = " / ".join(_sanitize_taiwan_terms(str(s)) for s in sources[:8])
+            summary = f"{summary}\n\n【今日參考來源】{src_text}"
+        brief["episode_summary"] = summary
     print(f"[script] Episode title: {brief.get('episode_title')}")
     return brief
 
@@ -303,7 +313,7 @@ def generate_segment_script(
         model=SCRIPT_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
-            temperature=0.75,
+            temperature=0.65,
         ),
     )
     dialogue = _clean_dialogue_lines(resp.text)

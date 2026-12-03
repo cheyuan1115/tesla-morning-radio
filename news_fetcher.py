@@ -14,13 +14,39 @@ HEADERS = {
 }
 
 
-def _clean_html(text: str) -> str:
+def _clean_html(text: str, max_len: int = 450) -> str:
     if not text:
         return ""
     text = re.sub(r"<[^>]+>", " ", text)
     text = unescape(text)
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:450]
+    return text[:max_len]
+
+
+def _fetch_article_body(url: str, max_chars: int = 1100) -> str:
+    """Best-effort lightweight paragraph extraction so Gemini has real details instead of 1-line teasers."""
+    if not url:
+        return ""
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=6)
+        if resp.status_code != 200 or "text/html" not in resp.headers.get("Content-Type", ""):
+            return ""
+        html = resp.text
+        html = re.sub(r"<(script|style|noscript|nav|header|footer)[^>]*>.*?</\1>", " ", html, flags=re.DOTALL | re.IGNORECASE)
+        paragraphs = re.findall(r"<p[^>]*>(.*?)</p>", html, flags=re.DOTALL | re.IGNORECASE)
+        cleaned = []
+        total = 0
+        for p in paragraphs:
+            text = _clean_html(p, max_len=500)
+            if len(text) < 35:
+                continue
+            cleaned.append(text)
+            total += len(text)
+            if total >= max_chars:
+                break
+        return " ".join(cleaned)[:max_chars]
+    except Exception:
+        return ""
 
 
 def _is_blocked_taiwan_politics(title: str, summary: str) -> bool:
@@ -85,8 +111,27 @@ def fetch_all_news(max_per_category: int = 12) -> Dict[str, List[Dict]]:
                 deduped.append(item)
         results[cat] = deduped[:max_per_category]
 
+    # Enrich top 3 articles per category with full article body snippets (in parallel)
+    enrich_targets = []
+    for cat, items in results.items():
+        for item in items[:3]:
+            enrich_targets.append(item)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+        future_to_item = {
+            executor.submit(_fetch_article_body, item["link"]): item
+            for item in enrich_targets
+        }
+        enriched_count = 0
+        for future in concurrent.futures.as_completed(future_to_item):
+            item = future_to_item[future]
+            body = future.result()
+            if body and len(body) > len(item.get("summary", "")) + 60:
+                item["body"] = body
+                enriched_count += 1
+
     total = sum(len(v) for v in results.values())
-    print(f"[news] Fetched {total} news items across {len(results)} categories.")
+    print(f"[news] Fetched {total} news items across {len(results)} categories ({enriched_count} enriched with article body).")
     return results
 
 
@@ -97,7 +142,9 @@ def format_news_digest(news_by_cat: Dict[str, List[Dict]]) -> str:
         lines.append(f"=== {cat.upper()} ===")
         for i, item in enumerate(items, 1):
             lines.append(f"{i}. [{item['source']}] {item['title']}")
-            if item["summary"]:
+            if item.get("body"):
+                lines.append(f"   內文摘錄: {item['body']}")
+            elif item.get("summary"):
                 lines.append(f"   摘要: {item['summary']}")
         lines.append("")
     return "\n".join(lines)
