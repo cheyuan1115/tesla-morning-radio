@@ -2,8 +2,9 @@ name: Daily Tesla Morning Radio
 
 on:
   schedule:
-    # 台灣時間週一～週五 05:15（UTC 週日～週四 21:15）自動產出節目，週末美股休市不跑
-    - cron: "15 21 * * 0-4"
+    # 台灣時間週一～週五 05:07 主排程 + 05:37 備援排程（避開 :00/:15 尖峰，防 GitHub 漏觸發）
+    - cron: "07 21 * * 0-4"
+    - cron: "37 21 * * 0-4"
   workflow_dispatch:
     inputs:
       mode:
@@ -42,12 +43,26 @@ jobs:
             git archive origin/gh-pages | tar -x -C output
           fi
 
+      - name: Check if today's episode already exists (for backup cron)
+        id: check_existing
+        if: ${{ github.event_name == 'schedule' }}
+        run: |
+          TODAY=$(TZ="Asia/Taipei" date +%Y-%m-%d)
+          if [ -f "output/${TODAY}.mp3" ]; then
+            echo "Episode for ${TODAY} already exists. Skipping backup run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install ffmpeg and Python dependencies
+        if: ${{ steps.check_existing.outputs.skip != 'true' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           pip install -r requirements.txt
 
       - name: Generate daily episode
+        if: ${{ steps.check_existing.outputs.skip != 'true' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PODCAST_BASE_URL: ${{ vars.PODCAST_BASE_URL }}
@@ -63,7 +78,7 @@ jobs:
           fi
 
       - name: Clear one-time extra_topics after daily broadcast
-        if: ${{ !github.event.inputs.topic }}
+        if: ${{ steps.check_existing.outputs.skip != 'true' && !github.event.inputs.topic }}
         run: |
           python -c "
           import yaml
@@ -85,6 +100,7 @@ jobs:
           fi
 
       - name: Prune episodes older than 14 days
+        if: ${{ steps.check_existing.outputs.skip != 'true' }}
         run: |
           find output -name "*.mp3" -mtime +14 -delete
           find output -name "*_meta.json" -mtime +14 -delete
@@ -94,6 +110,7 @@ jobs:
           cp web/cover.jpg output/cover.jpg
 
       - name: Publish to GitHub Pages
+        if: ${{ steps.check_existing.outputs.skip != 'true' }}
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
