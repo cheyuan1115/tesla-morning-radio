@@ -51,6 +51,11 @@ def main() -> None:
         action="store_true",
         help="Keep intermediate WAV chunk files",
     )
+    parser.add_argument(
+        "--reuse-script",
+        action="store_true",
+        help="Reuse existing script JSON for this date/mode if present",
+    )
     args = parser.parse_args()
 
     suffix = "_preview" if args.mode == "preview" else ""
@@ -63,21 +68,25 @@ def main() -> None:
 
     print(f"=== Tesla Morning Radio ({args.date}, mode={args.mode}) ===")
 
-    # 1. Fetch News
-    news_by_cat = fetch_all_news()
-    digest = format_news_digest(news_by_cat)
+    if args.reuse_script and script_json_path.exists():
+        print(f"[script] Reusing existing script: {script_json_path}")
+        script_data = json.loads(script_json_path.read_text(encoding="utf-8"))
+    else:
+        # 1. Fetch News
+        news_by_cat = fetch_all_news()
+        digest = format_news_digest(news_by_cat)
 
-    # Format date with exact Chinese weekday so Gemini never guesses wrong
-    dt_obj = datetime.date.fromisoformat(args.date)
-    weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
-    date_label = f"{args.date}（{weekdays[dt_obj.weekday()]}）"
+        # Format date with exact Chinese weekday so Gemini never guesses wrong
+        dt_obj = datetime.date.fromisoformat(args.date)
+        weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
+        date_label = f"{args.date}（{weekdays[dt_obj.weekday()]}）"
 
-    # 2. Generate Script
-    script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
-    script_data["date"] = args.date
-    script_json_path.write_text(json.dumps(script_data, ensure_ascii=False, indent=2), encoding="utf-8")
-    save_readable_script(script_data, script_md_path)
-    print(f"[script] Saved transcript to {script_md_path}")
+        # 2. Generate Script
+        script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
+        script_data["date"] = args.date
+        script_json_path.write_text(json.dumps(script_data, ensure_ascii=False, indent=2), encoding="utf-8")
+        save_readable_script(script_data, script_md_path)
+        print(f"[script] Saved transcript to {script_md_path}")
 
     # 3. Synthesize Audio
     duration_sec = generate_episode_audio(script_data, mp3_path, work_dir)

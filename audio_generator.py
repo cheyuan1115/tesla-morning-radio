@@ -1,8 +1,9 @@
+import concurrent.futures
 import subprocess
 import time
 import wave
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from google import genai
 from google.genai import types
@@ -25,7 +26,10 @@ TTS_PROMPT_PREFIX = (
 def _get_client() -> genai.Client:
     if not GEMINI_API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY or GOOGLE_API_KEY environment variable.")
-    return genai.Client(api_key=GEMINI_API_KEY)
+    return genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=120_000),
+    )
 
 
 def _chunk_dialogue(dialogue: List[Dict[str, str]], max_chars: int = 650) -> List[List[Dict[str, str]]]:
@@ -203,17 +207,17 @@ def get_audio_duration_seconds(audio_path: Path) -> float:
     return float(out)
 
 
-def generate_episode_audio(episode_script: Dict, out_mp3: Path, work_dir: Path) -> float:
-    """Synthesize all dialogue chunks with Gemini TTS and mix into a loudness-normalized MP3."""
-    client = _get_client()
+def generate_episode_audio(episode_script: Dict, out_mp3: Path, work_dir: Path, max_workers: int = 3) -> float:
+    """Synthesize all dialogue chunks with Gemini TTS (in parallel) and mix into a loudness-normalized MP3."""
     work_dir.mkdir(parents=True, exist_ok=True)
     stings = _ensure_stings()
 
     playlist: List[Path] = [stings["intro"], stings["pause"]]
     segments = episode_script.get("segments", [])
 
-    total_chunks = sum(len(_chunk_dialogue(s.get("dialogue", []))) for s in segments)
-    chunk_idx = 0
+    # Build ordered playlist and list of synthesis jobs
+    jobs: List[Tuple[int, str, List[Dict[str, str]], Path]] = []
+    job_idx = 0
 
     for seg_idx, seg in enumerate(segments):
         dialogue = seg.get("dialogue", [])
@@ -227,23 +231,33 @@ def generate_episode_audio(episode_script: Dict, out_mp3: Path, work_dir: Path) 
 
         chunks = _chunk_dialogue(dialogue, max_chars=650)
         for c_idx, chunk in enumerate(chunks):
-            chunk_idx += 1
+            job_idx += 1
             wav_path = work_dir / f"seg{seg_idx:02d}_chunk{c_idx:02d}.wav"
-            if wav_path.exists() and wav_path.stat().st_size > 1000:
-                print(f"[tts] Reusing cached chunk {chunk_idx}/{total_chunks}: {wav_path.name}")
-            else:
-                chars = sum(len(t["text"]) for t in chunk)
-                print(f"[tts] Synthesizing chunk {chunk_idx}/{total_chunks} ({seg['title']}, {chars} chars)...")
-                _synthesize_chunk(client, chunk, wav_path)
-                # Gentle pacing to avoid hitting RPM rate limits
-                time.sleep(1.5)
-
+            jobs.append((job_idx, seg["title"], chunk, wav_path))
             playlist.append(wav_path)
             if c_idx < len(chunks) - 1:
                 playlist.append(stings["pause"])
 
     playlist.append(stings["pause"])
     playlist.append(stings["outro"])
+
+    total_chunks = len(jobs)
+
+    def _run_job(job: Tuple[int, str, List[Dict[str, str]], Path]) -> None:
+        idx, title, chunk, wav_path = job
+        if wav_path.exists() and wav_path.stat().st_size > 1000:
+            print(f"[tts] Reusing cached chunk {idx}/{total_chunks}: {wav_path.name}", flush=True)
+            return
+        chars = sum(len(t["text"]) for t in chunk)
+        print(f"[tts] Synthesizing chunk {idx}/{total_chunks} ({title}, {chars} chars)...", flush=True)
+        client = _get_client()
+        _synthesize_chunk(client, chunk, wav_path)
+        print(f"[tts] Completed chunk {idx}/{total_chunks}: {wav_path.name}", flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [executor.submit(_run_job, job) for job in jobs]
+        for fut in concurrent.futures.as_completed(futures):
+            fut.result()
 
     # Build ffmpeg concat list
     concat_file = work_dir / "concat.txt"
