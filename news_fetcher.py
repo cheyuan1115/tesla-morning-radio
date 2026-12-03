@@ -148,11 +148,11 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
 
 
 def fetch_us_market_status() -> Dict:
-    """Query Yahoo Finance for ^GSPC, ^IXIC, ^DJI, NVDA, TSLA, TSM to detect real US open/holiday status and verified closes."""
+    """Query Yahoo Finance for SPY, QQQ, DIA, NVDA, TSLA, TSM to detect real US open/holiday status and 1-day verified closes."""
     symbols = [
-        ("^GSPC", "S&P 500"),
-        ("^IXIC", "Nasdaq"),
-        ("^DJI", "道瓊工業指數"),
+        ("SPY", "S&P 500 ETF (SPY)"),
+        ("QQQ", "Nasdaq 100 ETF (QQQ)"),
+        ("DIA", "道瓊 ETF (DIA)"),
         ("NVDA", "NVIDIA"),
         ("TSLA", "Tesla"),
         ("TSM", "台積電 ADR (TSM)"),
@@ -167,13 +167,14 @@ def fetch_us_market_status() -> Dict:
             r = requests.get(url, headers=HEADERS, timeout=6)
             if r.status_code != 200:
                 continue
-            meta = r.json()["chart"]["result"][0]["meta"]
-            price = meta.get("regularMarketPrice")
-            prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+            result = r.json()["chart"]["result"][0]
+            meta = result["meta"]
             ts = meta.get("regularMarketTime")
-            if ts and sym == "^GSPC":
+            if ts and latest_close_utc is None:
                 latest_close_utc = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
-            if price is not None and prev:
+            closes = [c for c in result["indicators"]["quote"][0].get("close", []) if c is not None]
+            if len(closes) >= 2:
+                price, prev = closes[-1], closes[-2]
                 pct = ((price - prev) / prev) * 100.0
                 quotes.append(f"{label}: {price:,.2f} ({pct:+.2f}%)")
         except Exception:
@@ -184,7 +185,7 @@ def fetch_us_market_status() -> Dict:
     last_close_date = "未知"
     if latest_close_utc:
         hours_since_close = (now_utc - latest_close_utc).total_seconds() / 3600.0
-        # US market closes at 20:00/21:00 UTC; at 05:07 Taipei (21:07 UTC) it closed < 18h ago if it traded
+        # US market closes at 20:00/21:00 UTC; within 18h means it traded in the last US session
         is_open_recently = hours_since_close <= 18.0
         last_close_date = latest_close_utc.strftime("%Y-%m-%d")
 
