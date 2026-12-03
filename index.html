@@ -142,6 +142,32 @@
       </div>
     </div>
 
+    <!-- 特別節目製作機 -->
+    <div class="card" style="border-color: rgba(56, 189, 248, 0.45);">
+      <h2>🎬 製作特別節目（單一主題深度對談）</h2>
+      <div class="hint" style="margin-top:0; margin-bottom:12px;">
+        輸入任何想深入了解的主題，小安與阿凱會透過 Google 搜尋深度查證，產出獨立一集【特別企劃】自動上架到你的 Spotify（不會覆蓋平日新聞）。
+      </div>
+      <div class="grid-2" style="grid-template-columns: 1fr 140px; align-items:end;">
+        <div>
+          <label>專題主題</label>
+          <input id="specialTopic" type="text" placeholder="例：深入解析 SpaceX 星艦與低軌衛星商機、台積電 CoWoS 是什麼" />
+        </div>
+        <div>
+          <label>節目時長</label>
+          <select id="specialMinutes">
+            <option value="10">10 分鐘</option>
+            <option value="15">15 分鐘</option>
+            <option value="20" selected>20 分鐘（推薦）</option>
+            <option value="30">30 分鐘</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <button id="specialBtn" class="btn btn-primary" onclick="triggerSpecialEpisode()">🎬 立即製作特別節目</button>
+      </div>
+    </div>
+
     <!-- 基本設定 -->
     <div class="card">
       <h2>⏱️ 節目時長與主持人</h2>
@@ -545,6 +571,47 @@
         showStatus("🚀 已開始在雲端產出新一集！可點右上角「⚙️ 執行紀錄」查看即時進度，完成後會自動同步到 Spotify。", "ok");
       } catch (err) {
         showStatus("❌ 觸發失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function triggerSpecialEpisode() {
+      const token = getToken();
+      if (!token) {
+        showStatus("⚠️ 請先在最上方貼上 GitHub Token 才能製作特別節目！", "err");
+        return;
+      }
+      const topic = document.getElementById("specialTopic").value.trim();
+      const minutes = document.getElementById("specialMinutes").value;
+      if (!topic) {
+        showStatus("⚠️ 請先輸入你想聽的特別節目主題！", "err");
+        return;
+      }
+      const btn = document.getElementById("specialBtn");
+      btn.disabled = true;
+      showStatus(`🎬 正在雲端製作特別企劃「${topic}」（約 ${minutes} 分鐘，產出需 4～7 分鐘）...`, "info");
+      try {
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/daily-radio.yml/dispatches`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: "application/vnd.github.v3+json",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            ref: BRANCH,
+            inputs: { mode: "full", topic, minutes: String(minutes) },
+          }),
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.message || `HTTP ${res.status}`);
+        }
+        document.getElementById("specialTopic").value = "";
+        showStatus(`🎬 特別企劃「${topic}」已開始在雲端製作！完成後會自動以【特別企劃】上架到你的 Spotify，可點右上角「⚙️ 執行紀錄」查看進度。`, "ok");
+      } catch (err) {
+        showStatus("❌ 觸發特別節目失敗：" + err.message, "err");
       } finally {
         btn.disabled = false;
       }
