@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0">
+  <channel>
+    <title>早安國際財經科技｜晨間對談</title>
+    <link>https://cheyuan1115.github.io/tesla-morning-radio</link>
+    <language>zh-tw</language>
+    <description>專為通勤打造的每日晨間雙人對談廣播。涵蓋美股盤後與總經焦點、國際地緣政治、科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。</description>
+    <itunes:subtitle>每天早上 30 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動</itunes:subtitle>
+    <itunes:author>晨間新聞實驗室</itunes:author>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:image href="https://cheyuan1115.github.io/tesla-morning-radio/cover.jpg" />
+    <itunes:owner>
+      <itunes:name>晨間新聞實驗室</itunes:name>
+      <itunes:email>cheyuan@gmail.com</itunes:email>
+    </itunes:owner>
+    <itunes:category text="News" />
+    <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>[2026-12-03] 華倫巴菲特傳奇殞落、輝達華盛頓GTC大秀擴大美國製造、Salesforce財報引發AI成長焦慮</title>
+      <description>本集節目重點關注傳奇投資人巴菲特逝世與其一生帶來的投資啟示；美股科技巨頭Salesforce財報重挫引發市場對AI變現速度的擔憂；輝達執行長黃仁勳現身華盛頓GTC大會並宣布擴大與台積電、美光等供應鏈夥伴的美國在地製造布局。</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-03</guid>
+      <pubDate>Thu, 03 Dec 2026 09:09:29 +0800</pubDate>
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-03.mp3" length="33606888" type="audio/mpeg" />
+      <itunes:duration>35:00</itunes:duration>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+  </channel>
+</rss>
