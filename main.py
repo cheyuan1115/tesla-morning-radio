@@ -9,7 +9,11 @@ from audio_generator import generate_episode_audio
 from config import OUTPUT_DIR
 from news_fetcher import fetch_all_news, format_news_digest
 from rss_builder import build_rss_feed
-from script_generator import generate_full_episode_script, generate_special_episode_script
+from script_generator import (
+    generate_full_episode_script,
+    generate_special_episode_script,
+    generate_topic_suggestions,
+)
 
 TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
 
@@ -105,6 +109,15 @@ def main() -> None:
             digest = format_news_digest(news_by_cat)
             # 2. Generate Daily News Script
             script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
+            # 2b. Refresh timely special-episode suggestions for the Web Console
+            try:
+                suggestions = generate_topic_suggestions(digest, date_label)
+                (OUTPUT_DIR / "suggestions.json").write_text(
+                    json.dumps({"updated_at": args.date, "items": suggestions}, ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+            except Exception as e:
+                print(f"[warn] Could not refresh suggestions.json: {e}")
 
         script_data["date"] = args.date
         script_json_path.write_text(json.dumps(script_data, ensure_ascii=False, indent=2), encoding="utf-8")

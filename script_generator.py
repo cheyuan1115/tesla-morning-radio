@@ -493,3 +493,49 @@ def generate_special_episode_script(topic: str, date_str: str, minutes: int = 20
         "total_chars": total_chars,
         "segments": episode_segments,
     }
+
+
+def generate_topic_suggestions(news_digest: str, date_str: str) -> List[Dict[str, str]]:
+    """Generate 6 timely, high-value deep-dive special episode suggestions based on current news."""
+    client = _get_client()
+    prompt = f"""
+今天是 {date_str}。請根據以下最新國際財經、科技 AI 與產業新聞，搭配 Google 搜尋確認近期最火熱、最值得花 20 分鐘深度拆解的 **6 個特別企劃專題題目**。
+
+【新聞素材】
+{news_digest[:8000]}
+
+【要求】
+1. 涵蓋美股財經、AI 科技、國際地緣經濟、台灣半導體/供應鏈四大方向，嚴格排除台灣國內政治。
+2. 每個題目要具體、有好奇心鉤子（不要太泛），並附上一句 20 字以內的推薦理由。
+3. 全程使用道地台灣繁體中文，嚴禁中國大陸用語。
+4. 以純 JSON 陣列回覆：
+[
+  {{"topic": "專題題目1", "tag": "美股財經", "reason": "一句話推薦理由"}},
+  ...
+]
+"""
+    print("[suggestions] Generating timely special-episode suggestions...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.35,
+        ),
+    )
+    text = resp.text.strip()
+    match = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    if not json_str.startswith("["):
+        start, end = json_str.find("["), json_str.rfind("]")
+        if start != -1 and end != -1:
+            json_str = json_str[start : end + 1]
+    items = json.loads(json_str)
+    cleaned = []
+    for item in items[:6]:
+        cleaned.append({
+            "topic": _sanitize_taiwan_terms(str(item.get("topic", ""))),
+            "tag": _sanitize_taiwan_terms(str(item.get("tag", "焦點"))),
+            "reason": _sanitize_taiwan_terms(str(item.get("reason", ""))),
+        })
+    return cleaned
