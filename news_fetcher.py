@@ -87,7 +87,7 @@ def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8
     return items
 
 
-def fetch_all_news(max_per_category: int = 12) -> Dict[str, List[Dict]]:
+def fetch_all_news(max_per_category: int = 16) -> Dict[str, List[Dict]]:
     """Fetch RSS feeds in parallel and return categorized news items."""
     results: Dict[str, List[Dict]] = {cat: [] for cat in RSS_FEEDS}
     tasks = []
