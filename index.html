@@ -247,10 +247,11 @@
 
     <!-- 額外主題 -->
     <div class="card">
-      <h2>➕ 額外想加聽的主題</h2>
+      <h2>➕ 明天想加聽的主題（一次性・播完自動清空）</h2>
+      <div class="hint" style="margin-top:0; margin-bottom:10px;">這裡新增的主題只會在下一集平日早安新聞中播報一次，播完後系統會自動清空。</div>
       <div id="extraTopicsTags" class="tag-list"></div>
       <div class="add-row">
-        <input id="extraTopicsInput" type="text" placeholder="例：日本經濟與日圓匯率、加密貨幣、能源轉型" onkeydown="if(event.key==='Enter') addTag('extra_topics')" />
+        <input id="extraTopicsInput" type="text" placeholder="例：順便聊聊日圓匯率、Tesla FSD 最新更新（按 Enter 新增）" onkeydown="if(event.key==='Enter') addTag('extra_topics')" />
         <button class="btn btn-secondary" onclick="addTag('extra_topics')">＋ 新增</button>
       </div>
     </div>
