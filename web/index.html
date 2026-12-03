@@ -153,13 +153,18 @@
 
       <div class="grid-2" style="margin-top:16px;">
         <div>
-          <label>節目名稱</label>
+          <label>節目名稱（顯示在 Spotify）</label>
           <input id="podcastTitle" type="text" />
         </div>
         <div>
           <label>作者 / 頻道名稱</label>
           <input id="podcastAuthor" type="text" />
         </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label>頻道介紹（顯示在 Spotify 節目說明頁）</label>
+        <input id="podcastDescription" type="text" />
       </div>
 
       <div class="grid-2" style="margin-top:14px;">
@@ -331,6 +336,7 @@
 
       document.getElementById("podcastTitle").value = d.podcast?.title || "";
       document.getElementById("podcastAuthor").value = d.podcast?.author || "";
+      document.getElementById("podcastDescription").value = d.podcast?.description || "";
 
       document.getElementById("hostAName").value = d.hosts?.host_a?.name || "小安";
       document.getElementById("hostAVoice").value = d.hosts?.host_a?.voice || "Kore";
@@ -441,6 +447,7 @@
       currentData.podcast = {
         title: document.getElementById("podcastTitle").value.trim(),
         author: document.getElementById("podcastAuthor").value.trim(),
+        description: document.getElementById("podcastDescription").value.trim(),
       };
       currentData.hosts = {
         host_a: {

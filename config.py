@@ -52,9 +52,10 @@ SEGMENTS_CONFIG = SETTINGS.get("segments", {})
 _pod = SETTINGS.get("podcast", {})
 PODCAST_TITLE = os.environ.get("PODCAST_TITLE") or _pod.get("title", "早安國際財經科技｜晨間對談")
 PODCAST_SUBTITLE = f"每天早上 {EPISODE_MINUTES} 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動"
-PODCAST_DESCRIPTION = (
+PODCAST_DESCRIPTION = _pod.get(
+    "description",
     "專為通勤打造的每日晨間雙人對談廣播。涵蓋美股盤後與總經焦點、國際地緣政治、"
-    "科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。"
+    "科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。",
 )
 PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR") or _pod.get("author", "晨間新聞實驗室")
 PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")

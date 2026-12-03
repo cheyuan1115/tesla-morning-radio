@@ -2,8 +2,8 @@ name: Daily Tesla Morning Radio
 
 on:
   schedule:
-    # 每天 05:15 台北時間（UTC 21:15）自動產出 30 分鐘早安節目，確保 06:00 前同步至 Spotify
-    - cron: "15 21 * * *"
+    # 台灣時間週一～週五 05:15（UTC 週日～週四 21:15）自動產出節目，週末美股休市不跑
+    - cron: "15 21 * * 0-4"
   workflow_dispatch:
     inputs:
       mode:
