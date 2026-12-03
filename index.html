@@ -166,6 +166,12 @@
       <div style="margin-top:12px;">
         <button id="specialBtn" class="btn btn-primary" onclick="triggerSpecialEpisode()">🎬 立即製作特別節目</button>
       </div>
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div class="hint" style="margin:0 0 8px; color:var(--text); font-weight:600;">
+          🔥 近期熱門專題靈感 <span id="suggestionsDate" style="color:var(--muted); font-weight:400;"></span>（點一下自動填入）
+        </div>
+        <div id="suggestionsList" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+      </div>
     </div>
 
     <!-- 基本設定 -->
@@ -617,7 +623,40 @@
       }
     }
 
+    async function loadSuggestions() {
+      const box = document.getElementById("suggestionsList");
+      try {
+        const res = await fetch(`./suggestions.json?t=${Date.now()}`);
+        if (!res.ok) throw new Error("no suggestions");
+        const data = await res.json();
+        if (data.updated_at) {
+          document.getElementById("suggestionsDate").textContent = `（更新於 ${data.updated_at}）`;
+        }
+        box.innerHTML = "";
+        (data.items || []).forEach(item => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.style.cssText = "text-align:left; background:#0b1120; border:1px solid var(--border); border-radius:10px; padding:10px 12px; color:var(--text); cursor:pointer; transition:0.15s;";
+          btn.onmouseover = () => { btn.style.borderColor = "var(--accent)"; };
+          btn.onmouseout = () => { btn.style.borderColor = "var(--border)"; };
+          btn.innerHTML = `
+            <div style="font-size:11px; color:var(--accent); font-weight:600; margin-bottom:3px;">${escapeHtml(item.tag || "焦點")}</div>
+            <div style="font-size:13px; font-weight:600; line-height:1.4;">${escapeHtml(item.topic)}</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:3px;">${escapeHtml(item.reason || "")}</div>
+          `;
+          btn.onclick = () => {
+            document.getElementById("specialTopic").value = item.topic;
+            document.getElementById("specialTopic").focus();
+          };
+          box.appendChild(btn);
+        });
+      } catch (_) {
+        box.innerHTML = `<div class="hint">尚無近期推薦，下次自動更新新聞後會自動出現。</div>`;
+      }
+    }
+
     loadSettings();
+    loadSuggestions();
   </script>
 </body>
 </html>
