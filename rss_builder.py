@@ -1,11 +1,13 @@
 import datetime
 import email.utils
 import json
+import shutil
 import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from config import (
+    BASE_DIR,
     MAX_EPISODES_IN_FEED,
     OUTPUT_DIR,
     PODCAST_AUTHOR,
@@ -24,8 +26,12 @@ ATOM_NS = "http://www.w3.org/2005/Atom"
 
 
 def ensure_cover_image(output_dir: Path = OUTPUT_DIR) -> Path:
-    """Create a clean 1400x1400 square cover.jpg (Spotify/Apple Podcasts requirement) if missing."""
+    """Copy custom web/cover.jpg if available, else generate a clean 1400x1400 fallback."""
     cover_path = output_dir / "cover.jpg"
+    custom_cover = BASE_DIR / "web" / "cover.jpg"
+    if custom_cover.exists():
+        shutil.copy2(custom_cover, cover_path)
+        return cover_path
     if cover_path.exists():
         return cover_path
 

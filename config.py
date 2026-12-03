@@ -62,7 +62,7 @@ PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")
 PODCAST_LANGUAGE = "zh-tw"
 PODCAST_CATEGORY = "News"
 PODCAST_BASE_URL = os.environ.get("PODCAST_BASE_URL", "https://example.com/podcast").rstrip("/")
-PODCAST_COVER_URL = os.environ.get("PODCAST_COVER_URL", f"{PODCAST_BASE_URL}/cover.jpg")
+PODCAST_COVER_URL = os.environ.get("PODCAST_COVER_URL", f"{PODCAST_BASE_URL}/cover.jpg?v=2")
 MAX_EPISODES_IN_FEED = 14
 
 # Curated RSS Feeds by Category (loaded from settings.yaml)
