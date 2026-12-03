@@ -16,6 +16,17 @@
     <itunes:category text="News" />
     <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>[2026-12-04] 輝達黃仁勳參院聽證風暴、加密貨幣因AI加密威脅急挫、台積電龍科三期核定</title>
+      <description>早安！今天的財經焦點鎖定美股最新震盪：輝達執行長黃仁勳赴參院接受拷問、比特幣受AI威脅加密技術警告而雪崩；國際間聚焦美俄烏局勢與中東動態；科技前沿關注AI代理與資安衝擊；國內則迎來台積電擴廠重大進展。
+
+【今日參考來源】WSJ &amp; FT &amp; CNBC：美股盤後與輝達聽證、比特幣重挫 / NYT &amp; BBC &amp; Nikkei Asia：黃仁勳參院聽證、俄烏及中東地緣政治 / TechCrunch &amp; Ars Technica：AI前沿動態與量子安全加密轉型 / TechNews &amp; iThome：台積電龍科三期核定與資安新制</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-04</guid>
+      <pubDate>Fri, 04 Dec 2026 06:40:27 +0800</pubDate>
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-04.mp3" length="27707393" type="audio/mpeg" />
+      <itunes:duration>28:52</itunes:duration>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
       <title>[2026-12-03] 【特別企劃】輝達晶片轉運風暴與國會聽證：黃仁勳如何應對出口管制風暴與地緣政治審查？</title>
       <description>本集深度解析輝達執行長黃仁勳面對美國國會馬拉松式聽證與晶片走私指控的關鍵轉折。我們將拆解Megaspeed轉運爭議、司法部傳票調查，以及美中科技角力下台灣供應鏈與全球AI投資面臨的全新變局。
 
