@@ -87,34 +87,46 @@ def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8
     return items
 
 
-def fetch_all_news(max_per_category: int = 16) -> Dict[str, List[Dict]]:
-    """Fetch RSS feeds in parallel and return categorized news items."""
-    results: Dict[str, List[Dict]] = {cat: [] for cat in RSS_FEEDS}
-    tasks = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as executor:
+def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
+    """Fetch RSS feeds in parallel and round-robin interleave so every paper's #1-#3 front-page stories are always included."""
+    feed_buckets: Dict[str, List[List[Dict]]] = {cat: [] for cat in RSS_FEEDS}
+    future_meta = {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=12) as executor:
         for category, feeds in RSS_FEEDS.items():
-            for source_name, url in feeds:
-                tasks.append(executor.submit(_fetch_single_feed, category, source_name, url))
+            for idx, (source_name, url) in enumerate(feeds):
+                fut = executor.submit(_fetch_single_feed, category, source_name, url, 8)
+                future_meta[fut] = (category, idx)
 
-        for future in concurrent.futures.as_completed(tasks):
-            for item in future.result():
-                results[item["category"]].append(item)
+        ordered_buckets: Dict[str, Dict[int, List[Dict]]] = {cat: {} for cat in RSS_FEEDS}
+        for future in concurrent.futures.as_completed(future_meta):
+            cat, idx = future_meta[future]
+            ordered_buckets[cat][idx] = future.result()
 
-    # Deduplicate by normalized title and cap per category
-    for cat in results:
+    results: Dict[str, List[Dict]] = {cat: [] for cat in RSS_FEEDS}
+    for cat in RSS_FEEDS:
+        lists = [ordered_buckets[cat].get(i, []) for i in range(len(RSS_FEEDS[cat]))]
         seen = set()
-        deduped = []
-        for item in results[cat]:
-            key = item["title"].lower()[:50]
-            if key not in seen:
-                seen.add(key)
-                deduped.append(item)
-        results[cat] = deduped[:max_per_category]
+        interleaved = []
+        max_len = max((len(lst) for lst in lists), default=0)
+        for rank in range(max_len):
+            for lst in lists:
+                if rank < len(lst):
+                    item = lst[rank]
+                    key = item["title"].lower()[:50]
+                    if key not in seen:
+                        seen.add(key)
+                        interleaved.append(item)
+                        if len(interleaved) >= max_per_category:
+                            break
+            if len(interleaved) >= max_per_category:
+                break
+        results[cat] = interleaved
 
-    # Enrich top 3 articles per category with full article body snippets (in parallel)
+    # Enrich top 4 articles per category (now guaranteed to include #1 from each major paper!)
     enrich_targets = []
     for cat, items in results.items():
-        for item in items[:3]:
+        for item in items[:4]:
             enrich_targets.append(item)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:

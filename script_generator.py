@@ -105,7 +105,7 @@ FULL_SEGMENTS = [
         "id": "world_politics",
         "title": "國際政治與地緣局勢",
         "target_chars": 1750,
-        "instructions": "深入討論 2 到 3 則過去 24 小時最重要的國際政治與地緣經濟新聞（例如美中關係、歐洲局勢、中東動態、貿易關稅、能源或主要國家政策），不只唸新聞，要分析各方動機與對全球市場的連鎖效應。",
+        "instructions": "必須優先挑選國際大報（NYT、WSJ、BBC、Nikkei Asia）頭版最重要的「硬核國際政治、軍事衝突、外交與區域危機」（例如中東/伊朗、俄烏戰爭、美歐/美中外交、能源航道與重大國際政策），深入分析各方動機與全球連鎖效應。切勿把晶片或科技股新聞塞進本單元（科技新聞留給下一個單元）。",
     },
     {
         "id": "tech_ai",
@@ -175,7 +175,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
     segments_spec = _build_segments_spec(mode)
 
     watchlist_note = (
-        "\n【聽眾特別關注清單（有相關新聞請優先納入深入討論）】\n"
+        "\n【聽眾特別關注清單（適用於美股財經、科技 AI 與台灣產業單元；請勿讓科技股擠掉「國際政治與地緣局勢」的軍事、外交與區域頭版大事）】\n"
         + "\n".join(f"- {w}" for w in WATCHLIST)
         if WATCHLIST
         else ""
