@@ -147,55 +147,85 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
     return results
 
 
-def fetch_us_market_status() -> Dict:
-    """Query Yahoo Finance for SPY, QQQ, DIA, NVDA, TSLA, TSM to detect real US open/holiday status and 1-day verified closes."""
-    symbols = [
-        ("SPY", "S&P 500 ETF (SPY)"),
-        ("QQQ", "Nasdaq 100 ETF (QQQ)"),
-        ("DIA", "道瓊 ETF (DIA)"),
-        ("NVDA", "NVIDIA"),
-        ("TSLA", "Tesla"),
-        ("TSM", "台積電 ADR (TSM)"),
-    ]
-    now_utc = datetime.datetime.now(datetime.timezone.utc)
-    quotes = []
-    latest_close_utc = None
+def _easter_sunday(year: int) -> datetime.date:
+    """Anonymous Gregorian algorithm for Easter Sunday (to compute NYSE Good Friday)."""
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month, day = divmod(h + l - 7 * m + 114, 31)
+    return datetime.date(year, month, day + 1)
 
-    for sym, label in symbols:
-        try:
-            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d"
-            r = requests.get(url, headers=HEADERS, timeout=6)
-            if r.status_code != 200:
-                continue
-            result = r.json()["chart"]["result"][0]
-            meta = result["meta"]
-            ts = meta.get("regularMarketTime")
-            if ts and latest_close_utc is None:
-                latest_close_utc = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
-            closes = [c for c in result["indicators"]["quote"][0].get("close", []) if c is not None]
-            if len(closes) >= 2:
-                price, prev = closes[-1], closes[-2]
-                pct = ((price - prev) / prev) * 100.0
-                quotes.append(f"{label}: {price:,.2f} ({pct:+.2f}%)")
-        except Exception:
-            continue
 
-    is_open_recently = False
-    hours_since_close = None
-    last_close_date = "未知"
-    if latest_close_utc:
-        hours_since_close = (now_utc - latest_close_utc).total_seconds() / 3600.0
-        # US market closes at 20:00/21:00 UTC; within 18h means it traded in the last US session
-        is_open_recently = hours_since_close <= 18.0
-        last_close_date = latest_close_utc.strftime("%Y-%m-%d")
+def _observed(d: datetime.date) -> datetime.date:
+    if d.weekday() == 5:  # Saturday -> Friday
+        return d - datetime.timedelta(days=1)
+    if d.weekday() == 6:  # Sunday -> Monday
+        return d + datetime.timedelta(days=1)
+    return d
+
+
+def _nth_weekday(year: int, month: int, weekday: int, n: int) -> datetime.date:
+    first = datetime.date(year, month, 1)
+    offset = (weekday - first.weekday()) % 7
+    return first + datetime.timedelta(days=offset + (n - 1) * 7)
+
+
+def _last_weekday(year: int, month: int, weekday: int) -> datetime.date:
+    nxt = datetime.date(year + (month // 12), (month % 12) + 1, 1)
+    last = nxt - datetime.timedelta(days=1)
+    offset = (last.weekday() - weekday) % 7
+    return last - datetime.timedelta(days=offset)
+
+
+def _nyse_holidays(year: int) -> Dict[datetime.date, str]:
+    easter = _easter_sunday(year)
+    return {
+        _observed(datetime.date(year, 1, 1)): "元旦（New Year's Day）",
+        _nth_weekday(year, 1, 0, 3): "馬丁路德金恩紀念日（MLK Day）",
+        _nth_weekday(year, 2, 0, 3): "總統日（Presidents' Day）",
+        easter - datetime.timedelta(days=2): "耶穌受難日（Good Friday）",
+        _last_weekday(year, 5, 0): "陣亡將士紀念日（Memorial Day）",
+        _observed(datetime.date(year, 6, 19)): "六月節（Juneteenth）",
+        _observed(datetime.date(year, 7, 4)): "美國獨立紀念日（Independence Day）",
+        _nth_weekday(year, 9, 0, 1): "美國勞動節（Labor Day）",
+        _nth_weekday(year, 11, 3, 4): "感恩節（Thanksgiving Day）",
+        _observed(datetime.date(year, 12, 25)): "聖誕節（Christmas Day）",
+    }
+
+
+def fetch_us_market_status(taipei_date: datetime.date = None) -> Dict:
+    """Deterministically check whether US stock market (NYSE/Nasdaq) traded in the US session right before this Taipei morning."""
+    if taipei_date is None:
+        taipei_tz = datetime.timezone(datetime.timedelta(hours=8))
+        taipei_date = datetime.datetime.now(taipei_tz).date()
+
+    # Taipei morning (e.g. Tue 05:07) corresponds to the US session on the previous calendar date (Mon)
+    us_session_date = taipei_date - datetime.timedelta(days=1)
+    holidays = _nyse_holidays(us_session_date.year)
+
+    reason = ""
+    if us_session_date.weekday() >= 5:
+        is_open = False
+        reason = "週末休市"
+    elif us_session_date in holidays:
+        is_open = False
+        reason = f"美國國定假日休市（{holidays[us_session_date]}）"
+    else:
+        is_open = True
+        reason = "正常開盤並已收盤"
 
     status = {
-        "is_open_recently": is_open_recently,
-        "last_close_date_utc": last_close_date,
-        "hours_since_close": round(hours_since_close, 1) if hours_since_close is not None else None,
-        "quotes": quotes,
+        "is_open_recently": is_open,
+        "us_session_date": us_session_date.isoformat(),
+        "reason": reason,
     }
-    print(f"[market] US market open recently={is_open_recently} (last_close={last_close_date}, {status['hours_since_close']}h ago, {len(quotes)} quotes)")
+    print(f"[market] Taipei {taipei_date} -> US session {us_session_date}: open={is_open} ({reason})")
     return status
 
 
@@ -205,14 +235,15 @@ def format_news_digest(news_by_cat: Dict[str, List[Dict]], market_status: Dict =
     if market_status:
         lines.append("=== VERIFIED US MARKET STATUS ===")
         if market_status.get("is_open_recently"):
-            lines.append(f"狀態：美股剛剛收盤（最近收盤日 UTC：{market_status['last_close_date_utc']}）")
-            if market_status.get("quotes"):
-                lines.append("最新官方收盤參考數據：" + " | ".join(market_status["quotes"]))
+            lines.append(
+                f"狀態：美股（美東日期 {market_status['us_session_date']}）{market_status['reason']}。"
+                "請透過 Google 搜尋確認該日精準收盤數據後簡潔播報。"
+            )
         else:
             lines.append(
-                f"狀態：美股昨日休市（週末或美國國定假日；上次收盤為 UTC {market_status.get('last_close_date_utc')}，"
-                f"距今已超過 {market_status.get('hours_since_close')} 小時）。"
-                "【嚴格禁止】捏造昨夜美股收盤或把舊盤面當成昨晚！請將財經單元改為總經深度趨勢或本週財經前瞻（Week Ahead）。"
+                f"狀態：美股（美東日期 {market_status['us_session_date']}）**{market_status['reason']}**，昨夜沒有美股交易！"
+                "【嚴格禁止】捏造昨夜美股收盤或把前幾個交易日的舊盤面當成昨晚！"
+                "請將財經單元改為「本週財經大事前瞻（Week Ahead）與深度總經趨勢分析」。"
             )
         lines.append("")
     for cat, items in news_by_cat.items():
