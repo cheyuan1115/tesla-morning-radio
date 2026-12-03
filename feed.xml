@@ -4,11 +4,11 @@
     <title>早安國際財經科技｜晨間對談</title>
     <link>https://cheyuan1115.github.io/tesla-morning-radio</link>
     <language>zh-tw</language>
-    <description>專為通勤打造的每日晨間雙人對談廣播。涵蓋美股盤後與總經焦點、國際地緣政治、科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。</description>
+    <description>每個平日清晨，陪你握著方向盤掌握世界脈動。兩位主持人以輕鬆自然的台灣口語對談，為你拆解昨夜美股收盤與總經風向、關鍵國際地緣政治、AI 科技前沿，以及台灣半導體與全球供應鏈動態——沒有口水、只有深度與觀點。</description>
     <itunes:subtitle>每天早上 30 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動</itunes:subtitle>
     <itunes:author>晨間新聞實驗室</itunes:author>
     <itunes:explicit>false</itunes:explicit>
-    <itunes:image href="https://cheyuan1115.github.io/tesla-morning-radio/cover.jpg" />
+    <itunes:image href="https://cheyuan1115.github.io/tesla-morning-radio/cover.jpg?v=2" />
     <itunes:owner>
       <itunes:name>晨間新聞實驗室</itunes:name>
       <itunes:email>cheyuan@gmail.com</itunes:email>
