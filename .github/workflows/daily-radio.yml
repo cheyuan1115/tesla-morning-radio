@@ -1,0 +1,58 @@
+name: Daily Tesla Morning Radio
+
+on:
+  schedule:
+    # 每天 05:15 台北時間（UTC 21:15）自動產出 30 分鐘早安節目，確保 06:00 前同步至 Spotify
+    - cron: "15 21 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Episode length mode (full = ~30m, preview = ~6m)"
+        required: false
+        default: "full"
+
+permissions:
+  contents: write
+
+jobs:
+  generate-podcast:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore existing episodes from gh-pages (for 14-day history)
+        run: |
+          mkdir -p output
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages --depth=1
+            git archive origin/gh-pages | tar -x -C output
+          fi
+
+      - name: Install ffmpeg and Python dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+
+      - name: Generate daily episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PODCAST_BASE_URL: ${{ vars.PODCAST_BASE_URL }}
+          PODCAST_EMAIL: ${{ vars.PODCAST_EMAIL }}
+        run: |
+          MODE="${{ github.event.inputs.mode || 'full' }}"
+          python main.py --mode "$MODE"
+
+      - name: Prune episodes older than 14 days
+        run: |
+          find output -name "*.mp3" -mtime +14 -delete
+          find output -name "*_meta.json" -mtime +14 -delete
+          find output -name "*_script.*" -mtime +14 -delete
+          PODCAST_BASE_URL="${{ vars.PODCAST_BASE_URL }}" PODCAST_EMAIL="${{ vars.PODCAST_EMAIL }}" python -c "from rss_builder import build_rss_feed; build_rss_feed()"
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./output
+          keep_files: false

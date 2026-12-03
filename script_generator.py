@@ -1,0 +1,300 @@
+import json
+import re
+from typing import Dict, List
+
+from google import genai
+from google.genai import types
+
+from config import GEMINI_API_KEY, HOST_A_NAME, HOST_B_NAME, SCRIPT_MODEL
+
+STYLE_RULES = f"""
+【語言與風格鐵則 — 必須嚴格遵守】
+1. 全程使用道地「台灣繁體中文」口語風格，**絕對禁止**任何中國大陸用語、網路流行語或商業黑話：
+   - 嚴禁詞彙（不可出現）：乾貨、賽道、重磅、壓力山大、賦能、抓手、內捲、底層邏輯、破圈、出圈、閉環、硬核、天花板、打法、心智、買單、倒逼、刷屏、吃瓜、躺平、小作文。
+   - 必用台灣詞彙：晶片（非芯片）、軟體（非軟件）、硬體（非硬件）、伺服器（非服務器）、網路（非網絡/互聯網）、影片（非視頻）、品質（非質量）、資訊（非信息）、回饋（非反饋）、專案（非項目）、募資（非融資）、人工智慧或 AI（非人工智能）、聯準會（非美聯儲）、輝達或 NVIDIA（非英偉達）、台積電或 TSMC、通膨（非通脹）、曝光機（非光刻機）、螢幕（非屏幕）、預設（非默認）。
+2. 自然夾雜英文專有名詞與財經/科技術語（例如 NVIDIA、TSMC、Fed、S&P 500、Nasdaq、CPI、GDP、OpenAI、GPU、AI、Cloud、ADR、IPO 等），就像台灣科技業與財經圈朋友聊天一樣自然。
+3. 兩位主持人角色設定：
+   - HostA（{HOST_A_NAME}，女性）：親切有活力，負責掌握節奏、拋出聽眾關心的問題、補充生活或投資人視角、適時接話互動（例如「欸真的假的」、「這個點很關鍵耶」、「那對一般投資人來說…」）。
+   - HostB（{HOST_B_NAME}，男性）：沉穩有洞察力的財經與科技分析師，負責講解背後脈絡、數據、產業供應鏈影響、地緣政治邏輯，語氣輕鬆但言之有物，不說教。
+4. 嚴格禁止任何台灣國內政治議題（不可提及台灣政黨、立法院、選舉、罷免、國內政治人物或政治口水）。台灣相關新聞只談半導體、AI 供應鏈、經濟數據、科技產業與國際經貿位置。
+5. 這是「開車收聽的廣播節目」，不要寫出「請看畫面」、「如下表所示」等視覺用語，也不要輸出任何括號動作指示（例如不要寫「（笑）」、「（停頓）」、「（音效）」），也不要用 Markdown 粗體或項目符號。
+6. 嚴格輸出格式：每一行必須以 `HostA: ` 或 `HostB: ` 開頭，不要有其他前綴、標題或說明文字。
+"""
+
+# Programmatic safety net: replace any Mainland terms that slip past the LLM
+MAINLAND_TO_TAIWAN_MAP = [
+    ("滿滿的乾貨", "滿滿的重點內容"),
+    ("乾貨", "重點內容"),
+    ("壓力山大", "壓力超大"),
+    ("賽道", "領域"),
+    ("重磅", "重量級"),
+    ("賦能", "助力"),
+    ("內捲", "惡性競爭"),
+    ("底層邏輯", "核心邏輯"),
+    ("破圈", "打入大眾市場"),
+    ("出圈", "爆紅"),
+    ("硬核", "硬派"),
+    ("反饋", "回饋"),
+    ("融資", "募資"),
+    ("芯片", "晶片"),
+    ("軟件", "軟體"),
+    ("硬件", "硬體"),
+    ("服務器", "伺服器"),
+    ("互聯網", "網路"),
+    ("網絡", "網路"),
+    ("視頻", "影片"),
+    ("質量", "品質"),
+    ("信息", "資訊"),
+    ("美聯儲", "聯準會"),
+    ("英偉達", "輝達"),
+    ("通脹", "通膨"),
+    ("光刻機", "曝光機"),
+    ("人工智能", "人工智慧"),
+    ("屏幕", "螢幕"),
+    ("默認", "預設"),
+    ("項目", "專案"),
+    ("數據庫", "資料庫"),
+    ("操作系統", "作業系統"),
+    ("烏國內戰", "俄烏戰爭"),
+]
+
+FULL_SEGMENTS = [
+    {
+        "id": "us_markets",
+        "title": "美股盤後與總經焦點",
+        "target_chars": 1750,
+        "instructions": "開場打招呼（早安，祝開車順利），接著深入討論最新美股收盤表現（S&P 500、Nasdaq、Dow、科技巨頭或半導體股如 NVIDIA、TSMC ADR）、重要財報、以及聯準會（Fed）利率政策或總經數據對市場的影響。",
+    },
+    {
+        "id": "world_politics",
+        "title": "國際政治與地緣局勢",
+        "target_chars": 1750,
+        "instructions": "深入討論 2 到 3 則過去 24 小時最重要的國際政治與地緣經濟新聞（例如美中關係、歐洲局勢、中東動態、貿易關稅、能源或主要國家政策），不只唸新聞，要分析各方動機與對全球市場的連鎖效應。",
+    },
+    {
+        "id": "tech_ai",
+        "title": "科技與 AI 前沿動態",
+        "target_chars": 1650,
+        "instructions": "深入討論 2 到 3 則最新科技與 AI 重大消息（例如大模型進展、AI 晶片競爭、雲端大廠資本支出、自動駕駛或消費性電子趨勢），剖析技術亮點與商業模式變化。",
+    },
+    {
+        "id": "taiwan_industry",
+        "title": "台灣產業與全球供應鏈",
+        "target_chars": 1350,
+        "instructions": "討論 2 則與台灣相關的科技、半導體、AI 供應鏈或總體經濟新聞，切入台灣在全球產業鏈中的關鍵角色。嚴格禁止提及任何台灣國內政治、政黨、立法院或選舉議題。",
+    },
+    {
+        "id": "wrap_up",
+        "title": "今日重點整理與結尾",
+        "target_chars": 550,
+        "instructions": "簡潔回顧今天最值得關注的 3 個觀察重點（Takeaways），並用溫暖輕鬆的語氣跟聽眾道別，祝今天工作與行車一切順利。",
+    },
+]
+
+PREVIEW_SEGMENTS = [
+    {
+        "id": "us_markets_and_world",
+        "title": "美股總經與國際焦點",
+        "target_chars": 750,
+        "instructions": "簡短早安開場（歡迎收聽早安國際財經科技），接著快速深入聊 1 則最新美股/總經焦點與 1 則重大國際政治新聞。",
+    },
+    {
+        "id": "tech_ai_and_taiwan",
+        "title": "科技 AI 與台灣供應鏈",
+        "target_chars": 750,
+        "instructions": "接著聊 1 則最新科技/AI 焦點與 1 則台灣半導體/產業鏈新聞（嚴禁台灣國內政治），最後簡短溫暖收尾祝開車順利。",
+    },
+]
+
+
+def _get_client() -> genai.Client:
+    if not GEMINI_API_KEY:
+        raise RuntimeError("Missing GEMINI_API_KEY or GOOGLE_API_KEY environment variable.")
+    return genai.Client(api_key=GEMINI_API_KEY)
+
+
+def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") -> Dict:
+    """Use Gemini with Google Search grounding to verify today's top stories and create a structured rundown."""
+    client = _get_client()
+    segments_spec = FULL_SEGMENTS if mode == "full" else PREVIEW_SEGMENTS
+
+    prompt = f"""
+今天是 {date_str}（台灣時間早上）。你是頂級財經與國際新聞 Podcast 的總編輯。
+請結合以下剛抓取的 RSS 新聞摘要，並運用 Google 搜尋補充過去 24 小時最新、最精準的數據（特別是最新美股收盤數字、重要國際事件與 AI 科技新聞），為今天的節目規劃一份深度採訪大綱（Editorial Brief）。
+
+【節目單元規劃】
+{json.dumps(segments_spec, ensure_ascii=False, indent=2)}
+
+【RSS 新聞素材】
+{news_digest}
+
+【嚴格要求】
+1. 每個單元挑選最具代表性、有討論深度的真實新聞，附上具體數據、公司名稱、人名與事件背景。
+2. 嚴格排除任何台灣國內政治、政黨、立法院或選舉新聞。
+3. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
+{{
+  "episode_title": "簡短吸引人的單集標題（含3個關鍵字，例如：美股輝達創高、歐洲關稅新局、台積電先進封裝動態）",
+  "episode_summary": "100字以內的單集簡介，將顯示在 Spotify 節目說明欄",
+  "segments": [
+    {{
+      "id": "對應單元 id",
+      "title": "單元名稱",
+      "talking_points": ["重點1（含具體數據與脈絡）", "重點2...", "重點3..."]
+    }}
+  ]
+}}
+"""
+    print(f"[script] Generating editorial brief with Google Search grounding ({SCRIPT_MODEL})...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.4,
+        ),
+    )
+    text = resp.text.strip()
+    # Extract JSON block if wrapped in ```json ... ```
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    # Fallback: find outermost { ... }
+    if not json_str.startswith("{"):
+        start = json_str.find("{")
+        end = json_str.rfind("}")
+        if start != -1 and end != -1:
+            json_str = json_str[start : end + 1]
+    brief = json.loads(json_str)
+    if "episode_title" in brief:
+        brief["episode_title"] = _sanitize_taiwan_terms(brief["episode_title"])
+    if "episode_summary" in brief:
+        brief["episode_summary"] = _sanitize_taiwan_terms(brief["episode_summary"])
+    print(f"[script] Episode title: {brief.get('episode_title')}")
+    return brief
+
+
+def _sanitize_taiwan_terms(text: str) -> str:
+    for src, dst in MAINLAND_TO_TAIWAN_MAP:
+        text = text.replace(src, dst)
+    return text
+
+
+def _clean_dialogue_lines(raw_text: str) -> List[Dict[str, str]]:
+    lines = []
+    for line in raw_text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        # Normalize bold or colons
+        line = re.sub(r"^\*\*|\*\*$", "", line)
+        m = re.match(r"^(HostA|HostB)\s*[:：]\s*(.+)$", line)
+        if m:
+            speaker = m.group(1)
+            text = m.group(2).strip()
+            # Remove stage directions in parentheses
+            text = re.sub(r"[（(][^）)]{1,15}[）)]", "", text).strip()
+            text = _sanitize_taiwan_terms(text)
+            if text:
+                lines.append({"speaker": speaker, "text": text})
+    return lines
+
+
+def generate_segment_script(
+    segment_spec: Dict,
+    brief_segment: Dict,
+    date_str: str,
+    is_first: bool,
+    is_last: bool,
+    previous_closing: str = "",
+) -> List[Dict[str, str]]:
+    """Generate a deep, natural two-host dialogue for one segment."""
+    client = _get_client()
+    target_chars = segment_spec["target_chars"]
+
+    continuity_note = ""
+    if is_first:
+        continuity_note = f"這是節目的第一個單元，請由 HostA（{HOST_A_NAME}）先親切跟正在開車通勤的聽眾說早安並報出日期（{date_str}）。"
+    else:
+        continuity_note = (
+            f"這是節目中段的新單元，前面剛剛播放完 1 秒轉場音效。請自然開啟本單元新話題，不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
+            f"（僅供語境參考，上一段結尾是：{previous_closing}）"
+        )
+    if is_last:
+        continuity_note += "\n這是最後一個單元，請自然收尾並祝福聽眾行車平安、今天順利。"
+    else:
+        continuity_note += "\n這不是最後一個單元，結尾時請自然過場預告下一個主題，不要跟聽眾說再見。"
+
+    prompt = f"""
+你正在撰寫台灣最受歡迎的晨間財經國際科技 Podcast 雙人對談腳本。
+
+【本單元資訊】
+- 單元名稱：{segment_spec['title']}
+- 單元任務：{segment_spec['instructions']}
+- 本單元新聞素材與討論重點：
+{json.dumps(brief_segment.get('talking_points', []), ensure_ascii=False, indent=2)}
+
+【銜接要求】
+{continuity_note}
+
+【字數目標】
+- 請紮實寫滿約 **{target_chars} 個中文字**（誤差 ±15% 以內），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然互動來充實內容，不要草草帶過，也不要無意義重複。
+- 每句台詞長度適中（約 30～110 字交替），讓對談有來有往、節奏流暢。
+
+{STYLE_RULES}
+"""
+    print(f"[script] Writing segment '{segment_spec['title']}' (target ~{target_chars} chars)...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0.75,
+        ),
+    )
+    dialogue = _clean_dialogue_lines(resp.text)
+    char_count = sum(len(d["text"]) for d in dialogue)
+    print(f"[script] Segment '{segment_spec['title']}' done: {len(dialogue)} turns, {char_count} chars.")
+    return dialogue
+
+
+def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
+    """Orchestrate editorial brief + segmented scriptwriting."""
+    brief = create_editorial_brief(news_digest, date_str, mode=mode)
+    segments_spec = FULL_SEGMENTS if mode == "full" else PREVIEW_SEGMENTS
+    brief_map = {s["id"]: s for s in brief.get("segments", [])}
+
+    episode_segments = []
+    previous_closing = ""
+    total_chars = 0
+
+    for idx, spec in enumerate(segments_spec):
+        b_seg = brief_map.get(spec["id"]) or (
+            brief["segments"][idx] if idx < len(brief.get("segments", [])) else {"talking_points": []}
+        )
+        dialogue = generate_segment_script(
+            segment_spec=spec,
+            brief_segment=b_seg,
+            date_str=date_str,
+            is_first=(idx == 0),
+            is_last=(idx == len(segments_spec) - 1),
+            previous_closing=previous_closing,
+        )
+        if dialogue:
+            # Safeguard: drop first line if LLM accidentally echoed previous closing
+            if previous_closing and dialogue[0]["text"] in previous_closing:
+                dialogue = dialogue[1:]
+        if dialogue:
+            previous_closing = f"{dialogue[-1]['speaker']}: {dialogue[-1]['text']}"
+            total_chars += sum(len(d["text"]) for d in dialogue)
+        episode_segments.append({
+            "id": spec["id"],
+            "title": spec["title"],
+            "dialogue": dialogue,
+        })
+
+    return {
+        "date": date_str,
+        "mode": mode,
+        "episode_title": brief.get("episode_title", f"{date_str} 早安國際財經科技"),
+        "episode_summary": brief.get("episode_summary", ""),
+        "total_chars": total_chars,
+        "segments": episode_segments,
+    }
