@@ -5,18 +5,33 @@ from typing import Dict, List
 from google import genai
 from google.genai import types
 
-from config import GEMINI_API_KEY, HOST_A_NAME, HOST_B_NAME, SCRIPT_MODEL
+from config import (
+    EPISODE_MINUTES,
+    EXCLUDE_TOPICS,
+    EXTRA_TOPICS,
+    GEMINI_API_KEY,
+    HOST_A_NAME,
+    HOST_B_NAME,
+    SCRIPT_MODEL,
+    SEGMENTS_CONFIG,
+    USER_BANNED_WORDS,
+    WATCHLIST,
+)
+
+_extra_banned = "、".join(USER_BANNED_WORDS) if USER_BANNED_WORDS else "乾貨、賽道、重磅"
+_exclude_block = "\n".join(f"   - {t}" for t in EXCLUDE_TOPICS) if EXCLUDE_TOPICS else "   - 台灣國內政治、政黨、立法院、選舉"
 
 STYLE_RULES = f"""
 【語言與風格鐵則 — 必須嚴格遵守】
 1. 全程使用道地「台灣繁體中文」口語風格，**絕對禁止**任何中國大陸用語、網路流行語或商業黑話：
-   - 嚴禁詞彙（不可出現）：乾貨、賽道、重磅、壓力山大、賦能、抓手、內捲、底層邏輯、破圈、出圈、閉環、硬核、天花板、打法、心智、買單、倒逼、刷屏、吃瓜、躺平、小作文。
+   - 嚴禁詞彙（不可出現）：{_extra_banned}、抓手、內捲、底層邏輯、破圈、出圈、閉環、硬核、天花板、打法、心智、買單、倒逼、刷屏、吃瓜、躺平、小作文。
    - 必用台灣詞彙：晶片（非芯片）、軟體（非軟件）、硬體（非硬件）、伺服器（非服務器）、網路（非網絡/互聯網）、影片（非視頻）、品質（非質量）、資訊（非信息）、回饋（非反饋）、專案（非項目）、募資（非融資）、人工智慧或 AI（非人工智能）、聯準會（非美聯儲）、輝達或 NVIDIA（非英偉達）、台積電或 TSMC、通膨（非通脹）、曝光機（非光刻機）、螢幕（非屏幕）、預設（非默認）。
 2. 自然夾雜英文專有名詞與財經/科技術語（例如 NVIDIA、TSMC、Fed、S&P 500、Nasdaq、CPI、GDP、OpenAI、GPU、AI、Cloud、ADR、IPO 等），就像台灣科技業與財經圈朋友聊天一樣自然。
 3. 兩位主持人角色設定：
    - HostA（{HOST_A_NAME}，女性）：親切有活力，負責掌握節奏、拋出聽眾關心的問題、補充生活或投資人視角、適時接話互動（例如「欸真的假的」、「這個點很關鍵耶」、「那對一般投資人來說…」）。
    - HostB（{HOST_B_NAME}，男性）：沉穩有洞察力的財經與科技分析師，負責講解背後脈絡、數據、產業供應鏈影響、地緣政治邏輯，語氣輕鬆但言之有物，不說教。
-4. 嚴格禁止任何台灣國內政治議題（不可提及台灣政黨、立法院、選舉、罷免、國內政治人物或政治口水）。台灣相關新聞只談半導體、AI 供應鏈、經濟數據、科技產業與國際經貿位置。
+4. 嚴格排除以下主題（絕對不可提及）：
+{_exclude_block}
 5. 這是「開車收聽的廣播節目」，不要寫出「請看畫面」、「如下表所示」等視覺用語，也不要輸出任何括號動作指示（例如不要寫「（笑）」、「（停頓）」、「（音效）」），也不要用 Markdown 粗體或項目符號。
 6. 嚴格輸出格式：每一行必須以 `HostA: ` 或 `HostB: ` 開頭，不要有其他前綴、標題或說明文字。
 """
@@ -113,10 +128,49 @@ def _get_client() -> genai.Client:
     return genai.Client(api_key=GEMINI_API_KEY)
 
 
+def _build_segments_spec(mode: str) -> List[Dict]:
+    if mode != "full":
+        return PREVIEW_SEGMENTS
+
+    # Total target chars calibrated for EPISODE_MINUTES (~220 target chars/min -> ~300 actual chars/min)
+    total_target = max(1200, int(EPISODE_MINUTES * 220))
+    enabled_specs = []
+    weights = []
+    for seg in FULL_SEGMENTS:
+        cfg = SEGMENTS_CONFIG.get(seg["id"], {})
+        if cfg.get("enabled", True):
+            enabled_specs.append(dict(seg))
+            weights.append(float(cfg.get("weight", 20)))
+
+    weight_sum = sum(weights) or 1.0
+    for seg, w in zip(enabled_specs, weights):
+        seg["target_chars"] = max(350, int(total_target * (w / weight_sum)))
+    return enabled_specs
+
+
 def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Use Gemini with Google Search grounding to verify today's top stories and create a structured rundown."""
     client = _get_client()
-    segments_spec = FULL_SEGMENTS if mode == "full" else PREVIEW_SEGMENTS
+    segments_spec = _build_segments_spec(mode)
+
+    watchlist_note = (
+        "\n【聽眾特別關注清單（有相關新聞請優先納入深入討論）】\n"
+        + "\n".join(f"- {w}" for w in WATCHLIST)
+        if WATCHLIST
+        else ""
+    )
+    extra_note = (
+        "\n【額外指定主題（請融入適合的單元討論）】\n"
+        + "\n".join(f"- {t}" for t in EXTRA_TOPICS)
+        if EXTRA_TOPICS
+        else ""
+    )
+    exclude_note = (
+        "\n【嚴格排除主題（絕對不可收錄）】\n"
+        + "\n".join(f"- {t}" for t in EXCLUDE_TOPICS)
+        if EXCLUDE_TOPICS
+        else ""
+    )
 
     prompt = f"""
 今天是 {date_str}（台灣時間早上）。你是頂級財經與國際新聞 Podcast 的總編輯。
@@ -124,13 +178,16 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 
 【節目單元規劃】
 {json.dumps(segments_spec, ensure_ascii=False, indent=2)}
+{watchlist_note}
+{extra_note}
+{exclude_note}
 
 【RSS 新聞素材】
 {news_digest}
 
 【嚴格要求】
 1. 每個單元挑選最具代表性、有討論深度的真實新聞，附上具體數據、公司名稱、人名與事件背景。
-2. 嚴格排除任何台灣國內政治、政黨、立法院或選舉新聞。
+2. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 3. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
 {{
   "episode_title": "簡短吸引人的單集標題（含3個關鍵字，例如：美股輝達創高、歐洲關稅新局、台積電先進封裝動態）",
@@ -258,7 +315,7 @@ def generate_segment_script(
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Orchestrate editorial brief + segmented scriptwriting."""
     brief = create_editorial_brief(news_digest, date_str, mode=mode)
-    segments_spec = FULL_SEGMENTS if mode == "full" else PREVIEW_SEGMENTS
+    segments_spec = _build_segments_spec(mode)
     brief_map = {s["id"]: s for s in brief.get("segments", [])}
 
     episode_segments = []

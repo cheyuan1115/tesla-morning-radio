@@ -1,5 +1,8 @@
 import os
 from pathlib import Path
+from typing import Any, Dict
+
+import yaml
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -10,6 +13,17 @@ ASSETS_DIR = BASE_DIR / "assets"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 ASSETS_DIR.mkdir(parents=True, exist_ok=True)
 
+SETTINGS_PATH = BASE_DIR / "settings.yaml"
+
+
+def load_settings() -> Dict[str, Any]:
+    if SETTINGS_PATH.exists():
+        return yaml.safe_load(SETTINGS_PATH.read_text(encoding="utf-8")) or {}
+    return {}
+
+
+SETTINGS = load_settings()
+
 # API Keys
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 
@@ -17,21 +31,32 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_
 SCRIPT_MODEL = os.environ.get("SCRIPT_MODEL", "gemini-2.5-flash")
 TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-2.5-flash-preview-tts")
 
-# Host voices (Gemini Prebuilt Voices)
-# Kore: warm, articulate female voice; Puck: natural, upbeat male voice
-HOST_A_NAME = "小安"
-HOST_B_NAME = "阿凱"
-HOST_A_VOICE = os.environ.get("HOST_A_VOICE", "Kore")
-HOST_B_VOICE = os.environ.get("HOST_B_VOICE", "Puck")
+# Episode target duration (minutes)
+EPISODE_MINUTES = int(SETTINGS.get("episode_minutes", 30))
+
+# Host voices & names
+_hosts = SETTINGS.get("hosts", {})
+HOST_A_NAME = _hosts.get("host_a", {}).get("name", "小安")
+HOST_B_NAME = _hosts.get("host_b", {}).get("name", "阿凱")
+HOST_A_VOICE = os.environ.get("HOST_A_VOICE") or _hosts.get("host_a", {}).get("voice", "Kore")
+HOST_B_VOICE = os.environ.get("HOST_B_VOICE") or _hosts.get("host_b", {}).get("voice", "Puck")
+
+# Editorial customization from settings.yaml
+WATCHLIST = SETTINGS.get("watchlist", [])
+EXTRA_TOPICS = SETTINGS.get("extra_topics", []) or []
+EXCLUDE_TOPICS = SETTINGS.get("exclude_topics", []) or []
+USER_BANNED_WORDS = SETTINGS.get("banned_words", []) or []
+SEGMENTS_CONFIG = SETTINGS.get("segments", {})
 
 # Podcast Metadata (for Spotify for Creators / RSS)
-PODCAST_TITLE = os.environ.get("PODCAST_TITLE", "早安國際財經科技｜晨間對談")
-PODCAST_SUBTITLE = "每天早上 30 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動"
+_pod = SETTINGS.get("podcast", {})
+PODCAST_TITLE = os.environ.get("PODCAST_TITLE") or _pod.get("title", "早安國際財經科技｜晨間對談")
+PODCAST_SUBTITLE = f"每天早上 {EPISODE_MINUTES} 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動"
 PODCAST_DESCRIPTION = (
     "專為通勤打造的每日晨間雙人對談廣播。涵蓋美股盤後與總經焦點、國際地緣政治、"
     "科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。"
 )
-PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR", "晨間新聞實驗室")
+PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR") or _pod.get("author", "晨間新聞實驗室")
 PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")
 PODCAST_LANGUAGE = "zh-tw"
 PODCAST_CATEGORY = "News"
@@ -39,29 +64,11 @@ PODCAST_BASE_URL = os.environ.get("PODCAST_BASE_URL", "https://example.com/podca
 PODCAST_COVER_URL = os.environ.get("PODCAST_COVER_URL", f"{PODCAST_BASE_URL}/cover.jpg")
 MAX_EPISODES_IN_FEED = 14
 
-# Curated RSS Feeds by Category
+# Curated RSS Feeds by Category (loaded from settings.yaml)
+_raw_feeds = SETTINGS.get("rss_feeds", {})
 RSS_FEEDS = {
-    "us_markets": [
-        ("CNBC Markets", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"),
-        ("CNBC Top News", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"),
-        ("CNBC Finance", "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"),
-        ("MarketWatch", "https://feeds.content.dowjones.io/public/rss/mw_topstories"),
-    ],
-    "world_politics": [
-        ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
-        ("NPR World", "https://feeds.npr.org/1004/rss.xml"),
-        ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
-    ],
-    "tech_ai": [
-        ("TechCrunch", "https://techcrunch.com/feed/"),
-        ("The Verge", "https://www.theverge.com/rss/index.xml"),
-        ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/technology-lab"),
-    ],
-    "taiwan_industry": [
-        ("TechNews 科技新報", "https://technews.tw/feed/"),
-        ("INSIDE 硬塞的網路趨勢觀察", "https://www.inside.com.tw/feed"),
-        ("iThome", "https://www.ithome.com.tw/rss"),
-    ],
+    cat: [(entry["name"], entry["url"]) for entry in entries]
+    for cat, entries in _raw_feeds.items()
 }
 
 # Keywords to exclude from Taiwan news (strictly no Taiwan domestic politics)

@@ -1,0 +1,102 @@
+# ============================================================
+# Tesla 晨間廣播設定檔（可直接於 GitHub 網頁編輯，隔天 05:15 自動生效）
+# ============================================================
+
+# 節目目標時長（分鐘），建議 10 ~ 40，預設 30
+episode_minutes: 30
+
+# 節目基本資訊
+podcast:
+  title: "早安國際財經科技｜晨間對談"
+  author: "晨間新聞實驗室"
+
+# 主持人設定
+# Google 可選女聲：Kore（溫暖知性）、Aoede（自然輕快）、Leda（沉穩柔美）
+# Google 可選男聲：Puck（活潑自然）、Charon（低沉穩重）、Fenrir（渾厚有磁性）
+hosts:
+  host_a:
+    name: "小安"
+    voice: "Kore"
+  host_b:
+    name: "阿凱"
+    voice: "Puck"
+
+# 特別關注清單（有相關新聞時優先納入深入討論）
+watchlist:
+  - "TSLA (Tesla / 電動車與自動駕駛)"
+  - "NVDA (NVIDIA / AI 晶片)"
+  - "TSMC (台積電 / 半導體先進製程)"
+  - "Fed (美國聯準會利率與通膨)"
+  - "OpenAI / Google / Anthropic AI 進展"
+
+# 額外想加聽的主題（留空 [] 代表不特別增加）
+extra_topics: []
+  # 範例：
+  # - "加密貨幣與比特幣"
+  # - "日本經濟與日圓匯率"
+
+# 嚴格排除的主題（絕對不要聊）
+exclude_topics:
+  - "台灣國內政治、政黨攻防、立法院、選舉、罷免、政治人物口水"
+  - "娛樂八卦與地方社會案件"
+
+# 個人禁用詞清單（聽到不喜歡的中國用語或口頭禪，直接加進來就會被擋掉）
+banned_words:
+  - "乾貨"
+  - "賽道"
+  - "重磅"
+  - "壓力山大"
+  - "賦能"
+  - "抓手"
+  - "內捲"
+  - "底層邏輯"
+  - "破圈"
+  - "出圈"
+  - "硬核"
+
+# 各單元開關與時間比重（設為 false 可關閉該單元）
+segments:
+  us_markets:
+    enabled: true
+    weight: 26   # 佔比（%）
+  world_politics:
+    enabled: true
+    weight: 26
+  tech_ai:
+    enabled: true
+    weight: 24
+  taiwan_industry:
+    enabled: true
+    weight: 18
+  wrap_up:
+    enabled: true
+    weight: 6
+
+# 新聞來源 RSS（可自由增減網址）
+rss_feeds:
+  us_markets:
+    - name: "CNBC Markets"
+      url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"
+    - name: "CNBC Top News"
+      url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114"
+    - name: "MarketWatch"
+      url: "https://feeds.content.dowjones.io/public/rss/mw_topstories"
+  world_politics:
+    - name: "BBC World"
+      url: "https://feeds.bbci.co.uk/news/world/rss.xml"
+    - name: "NPR World"
+      url: "https://feeds.npr.org/1004/rss.xml"
+    - name: "Al Jazeera"
+      url: "https://www.aljazeera.com/xml/rss/all.xml"
+  tech_ai:
+    - name: "TechCrunch"
+      url: "https://techcrunch.com/feed/"
+    - name: "The Verge"
+      url: "https://www.theverge.com/rss/index.xml"
+    - name: "Ars Technica"
+      url: "https://feeds.arstechnica.com/arstechnica/technology-lab"
+  taiwan_industry:
+    - name: "TechNews 科技新報"
+      url: "https://technews.tw/feed/"
+    - name: "iThome"
+      url: "https://www.ithome.com.tw/rss"
