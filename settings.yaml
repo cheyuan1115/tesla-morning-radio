@@ -39,13 +39,13 @@ segments:
     weight: 20
   world_politics:
     enabled: true
-    weight: 35
+    weight: 45
   tech_ai:
     enabled: true
-    weight: 20
+    weight: 18
   taiwan_industry:
     enabled: true
-    weight: 20
+    weight: 12
   wrap_up:
     enabled: true
     weight: 5

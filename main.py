@@ -7,7 +7,7 @@ from typing import Dict
 
 from audio_generator import generate_episode_audio
 from config import OUTPUT_DIR
-from news_fetcher import fetch_all_news, format_news_digest
+from news_fetcher import fetch_all_news, fetch_us_market_status, format_news_digest
 from rss_builder import build_rss_feed
 from script_generator import (
     generate_full_episode_script,
@@ -104,9 +104,10 @@ def main() -> None:
                 minutes=max(8, min(40, args.minutes)),
             )
         else:
-            # 1. Fetch News
+            # 1. Fetch News & Verified US Market Open/Holiday Status
             news_by_cat = fetch_all_news()
-            digest = format_news_digest(news_by_cat)
+            market_status = fetch_us_market_status()
+            digest = format_news_digest(news_by_cat, market_status=market_status)
             # 2. Generate Daily News Script
             script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
             # 2b. Refresh timely special-episode suggestions for the Web Console

@@ -147,9 +147,73 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
     return results
 
 
-def format_news_digest(news_by_cat: Dict[str, List[Dict]]) -> str:
-    """Format fetched news into a readable digest string for Gemini."""
+def fetch_us_market_status() -> Dict:
+    """Query Yahoo Finance for ^GSPC, ^IXIC, ^DJI, NVDA, TSLA, TSM to detect real US open/holiday status and verified closes."""
+    symbols = [
+        ("^GSPC", "S&P 500"),
+        ("^IXIC", "Nasdaq"),
+        ("^DJI", "道瓊工業指數"),
+        ("NVDA", "NVIDIA"),
+        ("TSLA", "Tesla"),
+        ("TSM", "台積電 ADR (TSM)"),
+    ]
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    quotes = []
+    latest_close_utc = None
+
+    for sym, label in symbols:
+        try:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=5d&interval=1d"
+            r = requests.get(url, headers=HEADERS, timeout=6)
+            if r.status_code != 200:
+                continue
+            meta = r.json()["chart"]["result"][0]["meta"]
+            price = meta.get("regularMarketPrice")
+            prev = meta.get("chartPreviousClose") or meta.get("previousClose")
+            ts = meta.get("regularMarketTime")
+            if ts and sym == "^GSPC":
+                latest_close_utc = datetime.datetime.fromtimestamp(ts, tz=datetime.timezone.utc)
+            if price is not None and prev:
+                pct = ((price - prev) / prev) * 100.0
+                quotes.append(f"{label}: {price:,.2f} ({pct:+.2f}%)")
+        except Exception:
+            continue
+
+    is_open_recently = False
+    hours_since_close = None
+    last_close_date = "未知"
+    if latest_close_utc:
+        hours_since_close = (now_utc - latest_close_utc).total_seconds() / 3600.0
+        # US market closes at 20:00/21:00 UTC; at 05:07 Taipei (21:07 UTC) it closed < 18h ago if it traded
+        is_open_recently = hours_since_close <= 18.0
+        last_close_date = latest_close_utc.strftime("%Y-%m-%d")
+
+    status = {
+        "is_open_recently": is_open_recently,
+        "last_close_date_utc": last_close_date,
+        "hours_since_close": round(hours_since_close, 1) if hours_since_close is not None else None,
+        "quotes": quotes,
+    }
+    print(f"[market] US market open recently={is_open_recently} (last_close={last_close_date}, {status['hours_since_close']}h ago, {len(quotes)} quotes)")
+    return status
+
+
+def format_news_digest(news_by_cat: Dict[str, List[Dict]], market_status: Dict = None) -> str:
+    """Format fetched news + verified US market status into a readable digest string for Gemini."""
     lines = []
+    if market_status:
+        lines.append("=== VERIFIED US MARKET STATUS ===")
+        if market_status.get("is_open_recently"):
+            lines.append(f"狀態：美股剛剛收盤（最近收盤日 UTC：{market_status['last_close_date_utc']}）")
+            if market_status.get("quotes"):
+                lines.append("最新官方收盤參考數據：" + " | ".join(market_status["quotes"]))
+        else:
+            lines.append(
+                f"狀態：美股昨日休市（週末或美國國定假日；上次收盤為 UTC {market_status.get('last_close_date_utc')}，"
+                f"距今已超過 {market_status.get('hours_since_close')} 小時）。"
+                "【嚴格禁止】捏造昨夜美股收盤或把舊盤面當成昨晚！請將財經單元改為總經深度趨勢或本週財經前瞻（Week Ahead）。"
+            )
+        lines.append("")
     for cat, items in news_by_cat.items():
         lines.append(f"=== {cat.upper()} ===")
         for i, item in enumerate(items, 1):

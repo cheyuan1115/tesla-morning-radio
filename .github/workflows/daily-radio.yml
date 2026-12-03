@@ -2,9 +2,9 @@ name: Daily Tesla Morning Radio
 
 on:
   schedule:
-    # 台灣時間週一～週五 05:07 主排程 + 05:37 備援排程（避開 :00/:15 尖峰，防 GitHub 漏觸發）
-    - cron: "07 21 * * 0-4"
-    - cron: "37 21 * * 0-4"
+    # 台灣時間每天（含六日）05:07 主排程 + 05:37 備援排程（避開 :00/:15 尖峰，防 GitHub 漏觸發）
+    - cron: "07 21 * * *"
+    - cron: "37 21 * * *"
   workflow_dispatch:
     inputs:
       mode:
