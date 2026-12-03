@@ -9,7 +9,7 @@ from audio_generator import generate_episode_audio
 from config import OUTPUT_DIR
 from news_fetcher import fetch_all_news, format_news_digest
 from rss_builder import build_rss_feed
-from script_generator import generate_full_episode_script
+from script_generator import generate_full_episode_script, generate_special_episode_script
 
 TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
 
@@ -56,33 +56,56 @@ def main() -> None:
         action="store_true",
         help="Reuse existing script JSON for this date/mode if present",
     )
+    parser.add_argument(
+        "--topic",
+        default="",
+        help="Optional special episode topic (skips daily news and creates a deep-dive episode)",
+    )
+    parser.add_argument(
+        "--minutes",
+        type=int,
+        default=20,
+        help="Target duration in minutes for --topic special episodes (default: 20)",
+    )
     args = parser.parse_args()
 
-    suffix = "_preview" if args.mode == "preview" else ""
-    base_name = f"{args.date}{suffix}"
+    now_taipei = datetime.datetime.now(TAIPEI_TZ)
+    is_special = bool(args.topic.strip())
+    if is_special:
+        base_name = f"{args.date}_special_{now_taipei.strftime('%H%M')}"
+    else:
+        suffix = "_preview" if args.mode == "preview" else ""
+        base_name = f"{args.date}{suffix}"
+
     script_json_path = OUTPUT_DIR / f"{base_name}_script.json"
     script_md_path = OUTPUT_DIR / f"{base_name}_script.md"
     mp3_path = OUTPUT_DIR / f"{base_name}.mp3"
     meta_path = OUTPUT_DIR / f"{base_name}_meta.json"
     work_dir = OUTPUT_DIR / f"_work_{base_name}"
 
-    print(f"=== Tesla Morning Radio ({args.date}, mode={args.mode}) ===")
+    print(f"=== Tesla Morning Radio ({args.date}, {'special: ' + args.topic if is_special else 'mode=' + args.mode}) ===")
 
     if args.reuse_script and script_json_path.exists():
         print(f"[script] Reusing existing script: {script_json_path}")
         script_data = json.loads(script_json_path.read_text(encoding="utf-8"))
     else:
-        # 1. Fetch News
-        news_by_cat = fetch_all_news()
-        digest = format_news_digest(news_by_cat)
-
-        # Format date with exact Chinese weekday so Gemini never guesses wrong
         dt_obj = datetime.date.fromisoformat(args.date)
         weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
         date_label = f"{args.date}（{weekdays[dt_obj.weekday()]}）"
 
-        # 2. Generate Script
-        script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
+        if is_special:
+            script_data = generate_special_episode_script(
+                topic=args.topic.strip(),
+                date_str=date_label,
+                minutes=max(8, min(40, args.minutes)),
+            )
+        else:
+            # 1. Fetch News
+            news_by_cat = fetch_all_news()
+            digest = format_news_digest(news_by_cat)
+            # 2. Generate Daily News Script
+            script_data = generate_full_episode_script(digest, date_label, mode=args.mode)
+
         script_data["date"] = args.date
         script_json_path.write_text(json.dumps(script_data, ensure_ascii=False, indent=2), encoding="utf-8")
         save_readable_script(script_data, script_md_path)

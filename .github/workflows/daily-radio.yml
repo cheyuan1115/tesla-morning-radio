@@ -7,9 +7,17 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Episode length mode (full = ~30m, preview = ~6m)"
+        description: "Episode length mode (full = daily show, preview = ~6m)"
         required: false
         default: "full"
+      topic:
+        description: "Optional special episode topic (leave blank for normal daily news)"
+        required: false
+        default: ""
+      minutes:
+        description: "Target minutes for special episode (default 20)"
+        required: false
+        default: "20"
 
 permissions:
   contents: write
@@ -44,9 +52,15 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PODCAST_BASE_URL: ${{ vars.PODCAST_BASE_URL }}
           PODCAST_EMAIL: ${{ vars.PODCAST_EMAIL }}
+          INPUT_MODE: ${{ github.event.inputs.mode || 'full' }}
+          INPUT_TOPIC: ${{ github.event.inputs.topic || '' }}
+          INPUT_MINUTES: ${{ github.event.inputs.minutes || '20' }}
         run: |
-          MODE="${{ github.event.inputs.mode || 'full' }}"
-          python main.py --mode "$MODE"
+          if [ -n "$INPUT_TOPIC" ]; then
+            python main.py --topic "$INPUT_TOPIC" --minutes "$INPUT_MINUTES"
+          else
+            python main.py --mode "$INPUT_MODE"
+          fi
 
       - name: Prune episodes older than 14 days
         run: |

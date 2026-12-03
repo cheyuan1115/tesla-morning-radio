@@ -382,3 +382,114 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
         "total_chars": total_chars,
         "segments": episode_segments,
     }
+
+
+def generate_special_episode_script(topic: str, date_str: str, minutes: int = 20) -> Dict:
+    """Deep-dive special episode generator for any custom topic using Google Search grounding."""
+    client = _get_client()
+    total_target = max(1200, int(minutes * 220))
+
+    chapter_templates = [
+        {"id": "ch1_intro", "weight": 26, "role": "破題開場與背景脈絡：為什麼這個主題現在這麼重要？用生活化方式帶聽眾入門，交代關鍵背景與歷史起點。"},
+        {"id": "ch2_core", "weight": 32, "role": "核心拆解與深度剖析：深入講解背後的技術原理、商業模式、關鍵數據或運作邏輯，把複雜概念講得通俗透徹。"},
+        {"id": "ch3_impact", "weight": 28, "role": "產業格局、風險與投資/市場視角：有哪些主要玩家、競爭優勢與潛在風險？對台灣供應鏈、美股或一般人有什麼實際影響？"},
+        {"id": "ch4_wrap", "weight": 14, "role": "未來觀察指標與收尾總結：整理 3 個未來值得持續追蹤的關鍵指標，自然溫暖道別祝行車順利。"},
+    ]
+    for ch in chapter_templates:
+        ch["target_chars"] = max(400, int(total_target * (ch["weight"] / 100.0)))
+
+    research_prompt = f"""
+今天是 {date_str}。你是台灣最受歡迎的財經科技深度 Podcast 總編輯。
+請針對聽眾指定的特別企劃主題：「{topic}」，運用 Google 搜尋進行最新、深入的事實查證，規劃一集約 {minutes} 分鐘的深度雙人對談大綱。
+
+【章節架構】
+{json.dumps([{"id": c["id"], "role": c["role"]} for c in chapter_templates], ensure_ascii=False, indent=2)}
+
+【嚴格要求】
+1. 所有數據、公司、人名、時間軸與案例必須經過 Google 搜尋查證，嚴禁編造。
+2. 全程使用道地台灣繁體中文，嚴禁中國大陸用語。
+3. 請以純 JSON 格式回覆：
+{{
+  "episode_title": "吸引人的專題標題（不用加【特別企劃】，系統會自動加上）",
+  "episode_summary": "100字以內的專題簡介",
+  "sources": ["來源媒體或機構1：主題", "來源2：主題", "來源3：主題"],
+  "segments": [
+    {{
+      "id": "對應章節 id",
+      "title": "吸引人的章節小標",
+      "talking_points": ["查證後的具體重點1（含數據與案例）", "重點2...", "重點3..."]
+    }}
+  ]
+}}
+"""
+    print(f"[special] Researching topic '{topic}' with Google Search grounding ({SCRIPT_MODEL})...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=research_prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.25,
+        ),
+    )
+    text = resp.text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    if not json_str.startswith("{"):
+        start, end = json_str.find("{"), json_str.rfind("}")
+        if start != -1 and end != -1:
+            json_str = json_str[start : end + 1]
+    brief = json.loads(json_str)
+
+    raw_title = _sanitize_taiwan_terms(brief.get("episode_title", topic))
+    episode_title = raw_title if raw_title.startswith("【特別企劃】") else f"【特別企劃】{raw_title}"
+    summary = _sanitize_taiwan_terms(brief.get("episode_summary", f"深度專題對談：{topic}"))
+    sources = brief.get("sources") or []
+    if sources:
+        src_text = " / ".join(_sanitize_taiwan_terms(str(s)) for s in sources[:8])
+        summary = f"{summary}\n\n【專題參考來源】{src_text}"
+
+    print(f"[special] Title: {episode_title}")
+    brief_map = {s["id"]: s for s in brief.get("segments", [])}
+
+    episode_segments = []
+    previous_closing = ""
+    total_chars = 0
+
+    for idx, ch in enumerate(chapter_templates):
+        b_seg = brief_map.get(ch["id"]) or (
+            brief["segments"][idx] if idx < len(brief.get("segments", [])) else {"title": ch["id"], "talking_points": []}
+        )
+        spec = {
+            "id": ch["id"],
+            "title": b_seg.get("title", ch["id"]),
+            "target_chars": ch["target_chars"],
+            "instructions": f"本集特別企劃主題是「{topic}」。本段任務：{ch['role']}",
+        }
+        dialogue = generate_segment_script(
+            segment_spec=spec,
+            brief_segment=b_seg,
+            date_str=date_str,
+            is_first=(idx == 0),
+            is_last=(idx == len(chapter_templates) - 1),
+            previous_closing=previous_closing,
+        )
+        if dialogue and previous_closing and dialogue[0]["text"] in previous_closing:
+            dialogue = dialogue[1:]
+        if dialogue:
+            previous_closing = f"{dialogue[-1]['speaker']}: {dialogue[-1]['text']}"
+            total_chars += sum(len(d["text"]) for d in dialogue)
+        episode_segments.append({
+            "id": spec["id"],
+            "title": spec["title"],
+            "dialogue": dialogue,
+        })
+
+    return {
+        "date": date_str,
+        "mode": "special",
+        "topic": topic,
+        "episode_title": episode_title,
+        "episode_summary": summary,
+        "total_chars": total_chars,
+        "segments": episode_segments,
+    }
