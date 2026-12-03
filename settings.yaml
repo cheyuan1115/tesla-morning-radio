@@ -68,8 +68,6 @@ rss_feeds:
       url: https://asia.nikkei.com/rss/feed/nar
     - name: BBC World
       url: https://feeds.bbci.co.uk/news/world/rss.xml
-    - name: 中央社國際
-      url: https://feeds.feedburner.com/rsscna/intworld
   tech_ai:
     - name: TechCrunch
       url: https://techcrunch.com/feed/
@@ -78,10 +76,6 @@ rss_feeds:
     - name: Ars Technica
       url: https://feeds.arstechnica.com/arstechnica/technology-lab
   taiwan_industry:
-    - name: 經濟日報
-      url: https://money.udn.com/rssfeed/news/1001/5591/5612?ch=money
-    - name: 中央社財經
-      url: https://feeds.feedburner.com/rsscna/finance
     - name: TechNews 科技新報
       url: https://technews.tw/feed/
     - name: iThome
