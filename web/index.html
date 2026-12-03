@@ -130,6 +130,21 @@
 
     <div id="statusBox" class="status"></div>
 
+    <!-- 雲端執行即時狀態列 -->
+    <div id="runTracker" class="card" style="padding:14px 18px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span id="runDot" style="width:10px; height:10px; border-radius:50%; background:var(--muted); display:inline-block;"></span>
+        <div>
+          <div id="runTitle" style="font-size:14px; font-weight:600;">正在讀取雲端任務狀態...</div>
+          <div id="runSub" style="font-size:12px; color:var(--muted);"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-secondary" style="padding:6px 12px; font-size:12px;" onclick="pollWorkflowStatus()">🔄 立即重整</button>
+        <a id="runLink" class="btn btn-secondary" style="padding:6px 12px; font-size:12px; display:none;" target="_blank">查看 Log</a>
+      </div>
+    </div>
+
     <!-- GitHub Token 連線設定 -->
     <div class="card">
       <h2>🔐 儲存連線（只需設定一次，存在你自己的瀏覽器）</h2>
@@ -575,7 +590,8 @@
           const errBody = await res.json().catch(() => ({}));
           throw new Error(errBody.message || `HTTP ${res.status}`);
         }
-        showStatus("🚀 已開始在雲端產出新一集！可點右上角「⚙️ 執行紀錄」查看即時進度，完成後會自動同步到 Spotify。", "ok");
+        showStatus("🚀 已開始在雲端產出新一集！上方狀態列會每 10 秒自動更新進度。", "ok");
+        setTimeout(pollWorkflowStatus, 3500);
       } catch (err) {
         showStatus("❌ 觸發失敗：" + err.message, "err");
       } finally {
@@ -616,7 +632,8 @@
           throw new Error(errBody.message || `HTTP ${res.status}`);
         }
         document.getElementById("specialTopic").value = "";
-        showStatus(`🎬 特別企劃「${topic}」已開始在雲端製作！完成後會自動以【特別企劃】上架到你的 Spotify，可點右上角「⚙️ 執行紀錄」查看進度。`, "ok");
+        showStatus(`🎬 特別企劃「${topic}」已開始在雲端製作！上方狀態列會每 10 秒自動更新進度。`, "ok");
+        setTimeout(pollWorkflowStatus, 3500);
       } catch (err) {
         showStatus("❌ 觸發特別節目失敗：" + err.message, "err");
       } finally {
@@ -656,8 +673,69 @@
       }
     }
 
+    let pollTimer = null;
+
+    async function pollWorkflowStatus() {
+      const dot = document.getElementById("runDot");
+      const title = document.getElementById("runTitle");
+      const sub = document.getElementById("runSub");
+      const link = document.getElementById("runLink");
+
+      try {
+        const token = getToken();
+        const headers = { Accept: "application/vnd.github.v3+json" };
+        if (token) headers.Authorization = `Bearer ${token}`;
+        const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/daily-radio.yml/runs?per_page=1&t=${Date.now()}`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const run = (data.workflow_runs || [])[0];
+        if (!run) {
+          dot.style.background = "var(--muted)";
+          title.textContent = "目前尚無雲端執行紀錄";
+          sub.textContent = "平日早上 05:15 自動執行，或可隨時手動觸發";
+          return;
+        }
+
+        link.href = run.html_url;
+        link.style.display = "inline-flex";
+        const started = new Date(run.run_started_at || run.created_at);
+        const updated = new Date(run.updated_at);
+        const fmtTime = dt => dt.toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+        if (run.status === "in_progress" || run.status === "queued") {
+          const elapsedSec = Math.max(0, Math.floor((Date.now() - started.getTime()) / 1000));
+          const m = Math.floor(elapsedSec / 60);
+          const s = String(elapsedSec % 60).padStart(2, "0");
+          dot.style.background = "#f59e0b";
+          dot.style.boxShadow = "0 0 10px #f59e0b";
+          title.textContent = run.status === "queued" ? "⏳ 雲端排隊啟動中..." : `🟡 正在雲端製作節目中（已執行 ${m} 分 ${s} 秒）`;
+          sub.textContent = `開始時間：${fmtTime(started)}・每 10 秒自動更新狀態`;
+          if (pollTimer) clearTimeout(pollTimer);
+          pollTimer = setTimeout(pollWorkflowStatus, 10000);
+        } else if (run.conclusion === "success") {
+          const durSec = Math.max(0, Math.floor((updated.getTime() - started.getTime()) / 1000));
+          const m = Math.floor(durSec / 60);
+          const s = String(durSec % 60).padStart(2, "0");
+          dot.style.background = "var(--success)";
+          dot.style.boxShadow = "none";
+          title.textContent = `🟢 最近一次製作已完成（耗時 ${m} 分 ${s} 秒）`;
+          sub.textContent = `完成時間：${fmtTime(updated)}・已更新至 RSS，Spotify 將自動同步`;
+        } else {
+          dot.style.background = "var(--danger)";
+          dot.style.boxShadow = "none";
+          title.textContent = `🔴 最近一次執行失敗（${run.conclusion || run.status}）`;
+          sub.textContent = `時間：${fmtTime(updated)}・請點右側查看 Log`;
+        }
+      } catch (err) {
+        dot.style.background = "var(--muted)";
+        title.textContent = "無法取得雲端狀態";
+        sub.textContent = err.message;
+      }
+    }
+
     loadSettings();
     loadSuggestions();
+    pollWorkflowStatus();
   </script>
 </body>
 </html>
