@@ -51,11 +51,10 @@ SEGMENTS_CONFIG = SETTINGS.get("segments", {})
 # Podcast Metadata (for Spotify for Creators / RSS)
 _pod = SETTINGS.get("podcast", {})
 PODCAST_TITLE = os.environ.get("PODCAST_TITLE") or _pod.get("title", "早安國際財經科技｜晨間對談")
-PODCAST_SUBTITLE = f"每天早上 {EPISODE_MINUTES} 分鐘，陪你開車掌握國際政治、美股財經、科技 AI 與台灣產業脈動"
+PODCAST_SUBTITLE = f"每天 {EPISODE_MINUTES} 分鐘，深度對談全球財經、科技巨頭、國際地緣與亞洲供應鏈"
 PODCAST_DESCRIPTION = _pod.get(
     "description",
-    "專為通勤打造的每日晨間雙人對談廣播。涵蓋美股盤後與總經焦點、國際地緣政治、"
-    "科技與 AI 前沿動態，以及台灣半導體與供應鏈產業新聞（不含台灣政治口水）。",
+    "每日國際新聞與財經深度對談頻道。兩位主持人以輕鬆自然的台灣口語對談，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲半導體供應鏈。",
 )
 PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR") or _pod.get("author", "晨間新聞實驗室")
 PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")
