@@ -116,7 +116,7 @@ FULL_SEGMENTS = [
         "id": "world_politics",
         "title": "國際頭版與地緣大局",
         "target_chars": 2700,
-        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **3 到 4 則不同國際政治、軍事衝突、大國外交與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等），每則剖析背後動機與對全球經濟的連鎖影響。",
+        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **3 到 4 則純國際政治、軍事衝突、大國外交與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等）。**本單元絕對不可再聊輝達、OpenAI、特斯拉等科技公司新聞**（那些歸第一單元）。",
     },
     {
         "id": "asia_taiwan",
@@ -341,75 +341,76 @@ def generate_segment_script(
             + "\n".join(f"- {t}" for t in covered_topics)
         )
 
-    target_turns = max(14, int(target_chars / 68))
+    # For long segments (>2200 chars) with >=4 talking points, split talking_points into 2 disjoint halves
+    # so we get full length with ZERO story repetition!
+    all_points = brief_segment.get("talking_points", []) or []
+    if target_chars > 2200 and len(all_points) >= 4:
+        mid = len(all_points) // 2
+        part_specs = [
+            (all_points[:mid], target_chars // 2, is_first, False),
+            (all_points[mid:], target_chars - target_chars // 2, False, is_last),
+        ]
+    else:
+        part_specs = [(all_points, target_chars, is_first, is_last)]
 
-    prompt = f"""
+    full_dialogue: List[Dict[str, str]] = []
+    for p_idx, (pts, p_target, p_first, p_last) in enumerate(part_specs):
+        p_turns = max(14, int(p_target / 68))
+        if p_idx == 0:
+            p_continuity = continuity_note if len(part_specs) == 1 else (
+                continuity_note.split("\n這不是最後一個單元")[0]
+                + "\n這是本單元上半場，聊完這幾則新聞就好，**不要道別、不要說「休息一下」、不要總結單元**，讓下半場無縫接著聊下一則新話題。"
+            )
+        else:
+            tail_ctx = "\n".join(f"{d['speaker']}: {d['text']}" for d in full_dialogue[-3:])
+            already_pts = "\n".join(f"- {x}" for x in part_specs[0][0])
+            end_rule = (
+                "聊完後用 1～2 句自然簡潔道別收尾（例如感謝收聽、我們下一集見），絕對不要說進廣告。"
+                if p_last
+                else "聊完後用 1 句自然過場（「我們先休息一下，馬上回來」），不要說再見、不要說進廣告。"
+            )
+            p_continuity = (
+                f"這是「{segment_spec['title']}」的下半場，請無縫承接前文最後 3 句，**直接切換到下方全新的新聞素材**。\n"
+                f"【嚴格禁止重複】上半場已經聊過以下新聞，下半場**一個字都不要重複**：\n{already_pts}\n"
+                f"【前文最後 3 句】\n{tail_ctx}\n"
+                f"【結尾要求】{end_rule}"
+            )
+
+        prompt = f"""
 你正在撰寫台灣最受歡迎的國際新聞與財經 Podcast 雙人對談腳本。
 
 【本單元資訊】
-- 單元名稱：{segment_spec['title']}
+- 單元名稱：{segment_spec['title']}（第 {p_idx+1}/{len(part_specs)} 部分）
 - 單元任務：{segment_spec['instructions']}
-- 本單元新聞素材與討論重點：
-{json.dumps(brief_segment.get('talking_points', []), ensure_ascii=False, indent=2)}
+- 本部分專屬新聞素材（請全部聊完、不要漏掉）：
+{json.dumps(pts, ensure_ascii=False, indent=2)}
 {dedup_note}
 
 【銜接要求】
-{continuity_note}
+{p_continuity}
 
 【字數與回合數硬性目標】
-- 請務必紮實寫滿約 **{target_chars} 個中文字**（至少 **{int(target_chars * 0.85)} 字**，約 **{target_turns} 輪**一來一往對話），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然聊天互動來充實內容，**絕對不要提早收尾**。
-- **嚴禁車軲轆話與重複繞圈**：同一個觀點講一次就往前推進到下一個新面向或下一則新聞，不要一直重複「沒錯你說得非常關鍵」、「這點真的值得大家深思」這類灌水廢話。
-- 每輪台詞維持輕快聊天節奏（約 40～95 字交替），靠足夠的「回合數」與「多面向延伸討論」達到目標字數。
+- 請紮實寫滿約 **{p_target} 個中文字**（至少 **{int(p_target * 0.85)} 字**，約 **{p_turns} 輪**短回合一來一往對話），**絕對不要提早收尾**。
+- **嚴禁重複繞圈與進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞，也絕對不要說「進廣告」。
+- 每輪台詞維持 35～85 字輕快好朋友聊天節奏。
 
 {STYLE_RULES}
 """
-    print(f"[script] Writing segment '{segment_spec['title']}' (target ~{target_chars} chars, ~{target_turns} turns)...")
-    resp = client.models.generate_content(
-        model=SCRIPT_MODEL,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            temperature=0.65,
-            max_output_tokens=8192,
-        ),
-    )
-    dialogue = _clean_dialogue_lines(resp.text)
-    char_count = sum(len(d["text"]) for d in dialogue)
-
-    # If Gemini stopped too short (< 75% of target_chars), ask it to expand with a seamless continuation
-    if char_count < int(target_chars * 0.75) and len(dialogue) >= 4:
-        missing = target_chars - char_count
-        extra_turns = max(10, int(missing / 68))
-        print(f"[script] Segment '{segment_spec['title']}' came in short ({char_count}/{target_chars} chars); extending +{missing} chars...")
-        tail_ctx = "\n".join(f"{d['speaker']}: {d['text']}" for d in dialogue[-4:])
-        ext_prompt = f"""
-請無縫接續下面這段尚未講完的「{segment_spec['title']}」雙人對談，再補充約 **{missing} 個中文字**（約 **{extra_turns} 輪**短回合來回對話）：
-- 繼續深挖本單元還沒講透的新聞面向、歷史對照、投資人影響或產業鏈延伸，不要重複前面講過的句子。
-- **絕對禁止說「進廣告」、「工商時間」、「不要轉台」**（本節目全程無廣告）。
-- 如果原本最後一句有過場或道別，請忽略它、直接從新面向接著聊，最後再自然收尾（{"用 1～2 句自然道別收尾，例如感謝收聽、我們下一集見" if is_last else "用 1 句自然過場，說我們先休息一下、稍後馬上回來，不要說再見"}）。
-- 本單元完整素材參考：
-{json.dumps(brief_segment.get('talking_points', []), ensure_ascii=False, indent=2)}
-
-【接續前文最後 4 句】
-{tail_ctx}
-
-{STYLE_RULES}
-"""
-        ext_resp = client.models.generate_content(
+        print(f"[script] Writing segment '{segment_spec['title']}' part {p_idx+1}/{len(part_specs)} (target ~{p_target} chars, ~{p_turns} turns)...")
+        resp = client.models.generate_content(
             model=SCRIPT_MODEL,
-            contents=ext_prompt,
+            contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.65,
                 max_output_tokens=8192,
             ),
         )
-        ext_dialogue = _clean_dialogue_lines(ext_resp.text)
-        if ext_dialogue:
-            # Drop the premature closing turn if present before appending continuation
-            dialogue = dialogue[:-1] + ext_dialogue
-            char_count = sum(len(d["text"]) for d in dialogue)
+        part_dialogue = _clean_dialogue_lines(resp.text)
+        full_dialogue.extend(part_dialogue)
 
-    print(f"[script] Segment '{segment_spec['title']}' done: {len(dialogue)} turns, {char_count} chars.")
-    return dialogue
+    char_count = sum(len(d["text"]) for d in full_dialogue)
+    print(f"[script] Segment '{segment_spec['title']}' done: {len(full_dialogue)} turns, {char_count} chars.")
+    return full_dialogue
 
 
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
