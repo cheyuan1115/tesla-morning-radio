@@ -104,6 +104,16 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("千萬別轉台", "我們先休息一下"),
     ("不要轉台", "先休息一下"),
     ("別轉台", "先休息一下"),
+    ("科技板塊", "科技類股"),
+    ("半導體板塊", "半導體類股"),
+    ("金融板塊", "金融類股"),
+    ("能源板塊", "能源類股"),
+    ("板塊輪動", "類股輪動"),
+    ("宏觀經濟", "總體經濟"),
+    ("用戶數據", "用戶資料"),
+    ("佈署", "部署"),
+    ("佈局", "布局"),
+    ("甚麼", "什麼"),
     ("哈囉", "嗨"),
 ]
 
@@ -261,7 +271,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 4. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
 {{
-  "episode_title": "簡短吸引人的單集標題（含3個關鍵字，例如：美股輝達創高、歐洲關稅新局、台積電先進封裝動態）",
+  "episode_title": "簡短吸引人的單集標題（含3個關鍵字，**必須嚴格取自下方 segments 的 talking_points 實際收錄的 3 則主新聞**，絕對不可放入未收錄的新聞）",
   "episode_summary": "100字以內的單集簡介，將顯示在 Spotify 節目說明欄",
   "sources": ["CNBC：新聞主題1", "BBC：新聞主題2", "TechNews：新聞主題3"],
   "segments": [
@@ -345,24 +355,30 @@ def generate_segment_script(
     client = _get_client()
     target_chars = segment_spec["target_chars"]
 
-    continuity_note = ""
+    # Build base opening continuity (WITHOUT ending/goodbye instructions — those belong ONLY to the final part!)
     if is_first:
         opener = _pick_daily_opener(date_str)
-        continuity_note = (
+        opening_note = (
             f"這是節目的第一個單元，**開場務必精簡，兩輪內直接切入第一則新聞**：\n"
             f"- 第 1 輪 HostA（{HOST_A_NAME}）：一次說完「嗨，大家好！今天是 {date_str}，我是 {HOST_A_NAME}。」＋今天的開場金句「{opener}」。\n"
             f"- 第 2 輪 HostB（{HOST_B_NAME}）：用「嗨大家好，我是 {HOST_B_NAME}，」開頭，**同一句直接點出並切入今天第一則重量級新聞**（寫滿 40～70 字）。\n"
             f"- **嚴禁在開場多聊「今天咖啡很熱、新聞超精彩、我們別浪費時間」等冗長寒暄**，第 3 輪起就必須已經在深入聊第一則新聞內容。"
         )
     else:
-        continuity_note = (
+        opening_note = (
             f"這是節目中段的新單元，請自然開啟本單元新話題（例如「休息回來，我們接著看…」），不要提到「轉場音樂／音效」、不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
             f"（僅供語境參考，上一段結尾是：{previous_closing}）"
         )
-    if is_last:
-        continuity_note += "\n這是本集最後一個單元，聊完本單元主題後，只需用 1～2 句自然簡潔道別（例如「感謝大家的收聽，祝今天一切順利，我們下一集見」），不要提到行車或通勤，**絕對不要重唸前面各單元的重點總結**。"
-    else:
-        continuity_note += "\n這不是最後一個單元，結尾時用 1 句簡短自然過場即可，不要跟聽眾說再見。"
+
+    final_ending_note = (
+        "這是本集最後一個單元的最後部分，聊完本部分主題後，只需用 1～2 句自然簡潔道別"
+        "（例如「感謝大家的收聽，祝今天一切順利，我們下一集見」），不要提到行車或通勤，**絕對不要重唸前面各單元的重點總結**。"
+        if is_last
+        else "這是本單元的最後部分（但後面還有下一個單元），聊完後只需用 1 句簡短自然過場（「我們先休息一下，馬上回來」），不要跟聽眾說再見、不要說進廣告。"
+    )
+    mid_part_ending_note = (
+        "【極重要：這還不是本單元結尾！】聊完本部分新聞就好，**絕對禁止**道別、**絕對禁止**說「感謝收聽／下一集見／休息一下／稍後馬上回來／先聊到這邊／上半場／下半場」，讓下一部分無縫接著聊新話題。"
+    )
 
     dedup_note = ""
     if covered_topics:
@@ -371,39 +387,62 @@ def generate_segment_script(
             + "\n".join(f"- {t}" for t in covered_topics)
         )
 
-    # For long segments (>=1800 chars) with >=2 talking points, split talking_points into 2 disjoint halves
-    # so we reliably hit full ~30-min length with ZERO story repetition!
+    # Split long segments into disjoint talking_points chunks (~1,300-1,800 target chars per chunk)
+    # so Gemini reliably produces full ~28-30 min episodes (~8,500+ actual chars) with ZERO story repetition!
     all_points = brief_segment.get("talking_points", []) or []
-    if target_chars >= 1800 and len(all_points) >= 2:
-        mid = len(all_points) // 2
-        part_specs = [
-            (all_points[:mid], target_chars // 2, is_first, False),
-            (all_points[mid:], target_chars - target_chars // 2, False, is_last),
-        ]
+    if target_chars >= 3200 and len(all_points) >= 3:
+        num_parts = 3
+    elif target_chars >= 1800 and len(all_points) >= 2:
+        num_parts = 2
     else:
+        num_parts = 1
+
+    part_specs = []
+    if num_parts == 1:
         part_specs = [(all_points, target_chars, is_first, is_last)]
+    else:
+        base_n, rem_n = divmod(len(all_points), num_parts)
+        idx = 0
+        for pi in range(num_parts):
+            cnt = base_n + (1 if pi < rem_n else 0)
+            chunk_pts = all_points[idx : idx + cnt]
+            idx += cnt
+            p_target = target_chars // num_parts
+            part_specs.append((chunk_pts, p_target, is_first and pi == 0, is_last and pi == num_parts - 1))
+
+    _MID_STOP_KEYWORDS = (
+        "下次見", "下集見", "下一集見", "明天見", "感謝大家的收聽", "感謝收聽",
+        "今天節目就", "訂閱跟分享", "稍後馬上回來", "休息一下", "先聊到這邊", "先聊到這裡", "進廣告",
+    )
+
+    def _is_duplicate_turn(text: str, recent_texts: List[str]) -> bool:
+        norm = re.sub(r"[，。！？、、「」\s]", "", text)
+        if not norm:
+            return True
+        for prev in recent_texts:
+            pnorm = re.sub(r"[，。！？、、「」\s]", "", prev)
+            if norm == pnorm or (len(norm) >= 12 and (norm in pnorm or pnorm in norm)):
+                return True
+        return False
 
     full_dialogue: List[Dict[str, str]] = []
+    prior_points: List[str] = []
     for p_idx, (pts, p_target, p_first, p_last) in enumerate(part_specs):
-        p_turns = max(14, int(p_target / 68))
+        is_last_part = p_idx == len(part_specs) - 1
+        p_turns = max(18, int(p_target / 58))
+        end_rule = final_ending_note if is_last_part else mid_part_ending_note
+
         if p_idx == 0:
-            p_continuity = continuity_note if len(part_specs) == 1 else (
-                continuity_note.split("\n這不是最後一個單元")[0]
-                + "\n聊完這幾則新聞就好，**不要道別、不要說「休息一下」、不要說「上半場／下半場」、不要總結單元**，讓後面無縫接著聊下一則新話題。"
-            )
+            p_continuity = f"{opening_note}\n【本部分結尾要求】{end_rule}"
         else:
-            tail_ctx = "\n".join(f"{d['speaker']}: {d['text']}" for d in full_dialogue[-3:])
-            already_pts = "\n".join(f"- {x}" for x in part_specs[0][0])
-            end_rule = (
-                "聊完後用 1～2 句自然簡潔道別收尾（例如感謝收聽、我們下一集見），絕對不要說「上半場／下半場」或「進廣告」。"
-                if p_last
-                else "聊完後用 1 句自然過場（「我們先休息一下，馬上回來」），絕對不要說「上半場／下半場」、不要說再見、不要說進廣告。"
-            )
+            last_turn = full_dialogue[-1] if full_dialogue else {"speaker": "HostA", "text": ""}
+            next_spk = "HostB" if last_turn["speaker"] == "HostA" else "HostA"
+            already_pts = "\n".join(f"- {x}" for x in prior_points)
             p_continuity = (
-                f"請繼續「{segment_spec['title']}」的討論，無縫承接前文最後 3 句，**直接切換到下方全新的新聞素材**（不要說出「上半場／下半場」這種詞）。\n"
+                f"請繼續「{segment_spec['title']}」的討論，由 **{next_spk}** 直接開口承接並切入下方全新的新聞素材。\n"
+                f"【上一句僅供語境參考（絕對禁止抄寫或重複上一句！）】{last_turn['speaker']}: {last_turn['text']}\n"
                 f"【嚴格禁止重複】前面已經聊過以下新聞，接下來**一個字都不要重複**：\n{already_pts}\n"
-                f"【前文最後 3 句】\n{tail_ctx}\n"
-                f"【結尾要求】{end_rule}"
+                f"【本部分結尾要求】{end_rule}"
             )
 
         prompt = f"""
@@ -412,7 +451,7 @@ def generate_segment_script(
 【本單元資訊】
 - 單元名稱：{segment_spec['title']}（第 {p_idx+1}/{len(part_specs)} 部分）
 - 單元任務：{segment_spec['instructions']}
-- 本部分專屬新聞素材（請全部聊完、不要漏掉）：
+- 本部分專屬新聞素材（請全部深入聊透、不要漏掉）：
 {json.dumps(pts, ensure_ascii=False, indent=2)}
 {dedup_note}
 
@@ -420,9 +459,9 @@ def generate_segment_script(
 {p_continuity}
 
 【字數與回合數硬性目標】
-- 請紮實寫滿約 **{p_target} 個中文字**（至少 **{int(p_target * 0.85)} 字**，約 **{p_turns} 輪**短回合一來一往對話），**絕對不要提早收尾**。
-- **嚴禁重複繞圈與進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞，也絕對不要說「進廣告」。
-- 每輪台詞維持 35～85 字輕快好朋友聊天節奏。
+- 請紮實寫滿約 **{p_target} 個中文字**（至少 **{int(p_target * 0.9)} 字**，約 **{p_turns} 輪**短回合一來一往對話），把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角聊深聊透，**絕對不要提早收尾**。
+- **嚴禁重複繞圈、嚴禁抄寫前文最後幾句、嚴禁進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞。
+- 每輪台詞維持 40～85 字輕快好朋友聊天節奏。
 
 {STYLE_RULES}
 """
@@ -436,16 +475,29 @@ def generate_segment_script(
             ),
         )
         part_dialogue = _clean_dialogue_lines(resp.text)
+
+        # Programmatic seam dedup: drop any leading turns that repeat recent turns from previous part
+        if full_dialogue and part_dialogue:
+            recent_texts = [d["text"] for d in full_dialogue[-5:]]
+            while part_dialogue and _is_duplicate_turn(part_dialogue[0]["text"], recent_texts):
+                part_dialogue.pop(0)
+
+        # Programmatic mid-part guard: strip premature goodbye or fake break at end of non-final parts
+        if not is_last_part:
+            while part_dialogue and any(k in part_dialogue[-1]["text"] for k in _MID_STOP_KEYWORDS):
+                part_dialogue.pop()
+
         # Ensure speaker alternation across part boundary
         if full_dialogue and part_dialogue and full_dialogue[-1]["speaker"] == part_dialogue[0]["speaker"]:
             for d in part_dialogue:
                 d["speaker"] = "HostB" if d["speaker"] == "HostA" else "HostA"
         full_dialogue.extend(part_dialogue)
+        prior_points.extend(pts)
 
     # Programmatic guard: prevent premature goodbye in non-final segments
     if not is_last and full_dialogue:
         last_txt = full_dialogue[-1]["text"]
-        if any(k in last_txt for k in ("下次見", "下集見", "明天見", "今天節目就", "訂閱跟分享", "廣告")):
+        if any(k in last_txt for k in ("下次見", "下集見", "下一集見", "明天見", "感謝大家的收聽", "今天節目就", "訂閱跟分享", "廣告")):
             full_dialogue[-1]["text"] = "我們先休息一下，稍後馬上回來繼續聊下一個單元。"
 
     char_count = sum(len(d["text"]) for d in full_dialogue)
