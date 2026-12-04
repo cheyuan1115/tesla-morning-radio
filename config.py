@@ -29,7 +29,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_
 
 # Models
 SCRIPT_MODEL = os.environ.get("SCRIPT_MODEL", "gemini-2.5-flash")
-TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-3.1-flash-tts-preview")
+TTS_MODEL = os.environ.get("TTS_MODEL", "gemini-2.5-flash-preview-tts")
 
 # Episode target duration (minutes)
 EPISODE_MINUTES = int(SETTINGS.get("episode_minutes", 30))

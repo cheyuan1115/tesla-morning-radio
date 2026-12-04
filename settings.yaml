@@ -34,19 +34,30 @@ banned_words:
   - 出圈
   - 硬核
 segments:
-  world_politics:
-    enabled: true
-    weight: 40
-  global_society:
-    enabled: true
-    weight: 25
   tech_business:
     enabled: true
-    weight: 20
+    weight: 40
+  world_politics:
+    enabled: true
+    weight: 25
   asia_taiwan:
+    enabled: true
+    weight: 20
+  global_society:
     enabled: true
     weight: 15
 rss_feeds:
+  tech_business:
+    - name: Financial Times 金融時報頭版
+      url: https://www.ft.com/rss/home
+    - name: CNBC 財經與市場
+      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
+    - name: WSJ 華爾街日報商業
+      url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
+    - name: TechCrunch
+      url: https://techcrunch.com/feed/
+    - name: The Verge
+      url: https://www.theverge.com/rss/index.xml
   world_politics:
     - name: NYT 紐約時報頭版
       url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
@@ -54,22 +65,6 @@ rss_feeds:
       url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
     - name: BBC World
       url: https://feeds.bbci.co.uk/news/world/rss.xml
-  global_society:
-    - name: NPR 全球頭條與社會
-      url: https://feeds.npr.org/1001/rss.xml
-    - name: BBC World
-      url: https://feeds.bbci.co.uk/news/world/rss.xml
-    - name: Nikkei Asia 日經亞洲
-      url: https://asia.nikkei.com/rss/feed/nar
-  tech_business:
-    - name: Financial Times 金融時報頭版
-      url: https://www.ft.com/rss/home
-    - name: TechCrunch
-      url: https://techcrunch.com/feed/
-    - name: The Verge
-      url: https://www.theverge.com/rss/index.xml
-    - name: Ars Technica
-      url: https://feeds.arstechnica.com/arstechnica/technology-lab
   asia_taiwan:
     - name: Nikkei Asia 日經亞洲
       url: https://asia.nikkei.com/rss/feed/nar
@@ -77,3 +72,10 @@ rss_feeds:
       url: https://technews.tw/feed/
     - name: iThome
       url: https://www.ithome.com.tw/rss
+  global_society:
+    - name: NPR 全球頭條與社會
+      url: https://feeds.npr.org/1001/rss.xml
+    - name: BBC World
+      url: https://feeds.bbci.co.uk/news/world/rss.xml
+    - name: Nikkei Asia 日經亞洲
+      url: https://asia.nikkei.com/rss/feed/nar
