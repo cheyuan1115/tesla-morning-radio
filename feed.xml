@@ -16,14 +16,14 @@
     <itunes:category text="News" />
     <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>[2026-12-04] 輝達國會血戰、後量子加密危機與日本稀土雄心</title>
-      <description>本集聚焦全球地緣政治與科技巨震：輝達執行長黃仁勳在參議院經歷3小時嚴酷聽證；OpenAI與Anthropic突破引發美國政府警告加密技術威脅；日本砸3000億日圓開發南鳥島稀土與晶片在地化布局。
+      <title>[2026-12-04] 輝達國會聽證風暴、歐洲地緣火箭躍進、日本鎢與碳化鎢供應鏈衝擊</title>
+      <description>早安！今天的國際焦點深入解析：輝達執行長黃仁勳在美國參議院聽證會上面臨的嚴厲質詢與晶片走私爭議；歐洲為因應太空與地緣安全挑戰擴大火箭產能；日本中小企業在中國收緊鎢出口後面臨的產業鏈轉型；以及 Google 推出醫療 AI 代理人 MedGemma 2 的最新科技動態。
 
-【今日參考來源】NYT/WSJ/BBC：輝達執行長黃仁勳參議院聽證與晶片走私風暴 / Financial Times / Ars Technica：AI突破引發後量子加密威脅與科技巨頭聯合呼籲 / Nikkei Asia / TechNews：日本南鳥島3000億日圓海底稀土開發與Renesas收購Sharp廠房</description>
+【今日參考來源】CNBC：‘You sold out your country’: Six takeaways from the Nvidia CEO’s Senate hearing / WSJ：Far Behind in the Space Race, Europe Just Boosted Its Rocket Production / Nikkei Asia：China's carbide cutting tool exports to Japan double amid tungsten curbs / iThome：Google推出MedGemma 2，從醫療問答邁向AI代理人</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-04</guid>
-      <pubDate>Fri, 04 Dec 2026 09:12:29 +0800</pubDate>
-      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-04.mp3?v=202612040912" length="22355843" type="audio/mpeg" />
-      <itunes:duration>23:17</itunes:duration>
+      <pubDate>Fri, 04 Dec 2026 11:30:37 +0800</pubDate>
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-04.mp3?v=202612041130" length="24419726" type="audio/mpeg" />
+      <itunes:duration>25:26</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
     <item>
