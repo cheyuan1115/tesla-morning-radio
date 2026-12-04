@@ -17,9 +17,10 @@ from config import (
 )
 
 TTS_PROMPT_PREFIX = (
-    "請用自然親切、節奏流暢的台灣中文口音朗讀以下雙人 Podcast 對談，"
-    "兩位主持人互動要輕鬆自然、有說有聊，不要像機器人唸稿；"
-    "句中的英文專有名詞與縮寫（如 NVIDIA、TSMC、Fed、S&P 500、AI、CPI）請用自然標準的英文發音：\n\n"
+    "請用台灣知性晨間 Podcast 主持人的自然語氣朗讀以下雙人對談："
+    "溫暖從容、輕鬆有質感、節奏流暢，帶有適度自然的情緒起伏但不要過度亢奮或誇張大喊，"
+    "兩位主持人全程保持一致穩定的音色；"
+    "句中的英文專有名詞與縮寫（如 NVIDIA、TSMC、Fed、AI、NATO）請用自然標準的英文發音：\n\n"
 )
 
 
@@ -229,7 +230,7 @@ def generate_episode_audio(episode_script: Dict, out_mp3: Path, work_dir: Path, 
             playlist.append(stings["transition"])
             playlist.append(stings["pause"])
 
-        chunks = _chunk_dialogue(dialogue, max_chars=650)
+        chunks = _chunk_dialogue(dialogue, max_chars=1150)
         for c_idx, chunk in enumerate(chunks):
             job_idx += 1
             wav_path = work_dir / f"seg{seg_idx:02d}_chunk{c_idx:02d}.wav"

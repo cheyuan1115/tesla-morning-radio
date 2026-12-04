@@ -110,12 +110,13 @@ def build_rss_feed(output_dir: Path = OUTPUT_DIR) -> Path:
 
         pub_dt = datetime.datetime.fromisoformat(meta["published_iso"])
         ET.SubElement(item, "pubDate").text = email.utils.format_datetime(pub_dt)
+        ver_tag = pub_dt.strftime("%Y%m%d%H%M")
 
         ET.SubElement(
             item,
             "enclosure",
             {
-                "url": f"{PODCAST_BASE_URL}/{mp3_name}",
+                "url": f"{PODCAST_BASE_URL}/{mp3_name}?v={ver_tag}",
                 "length": str(mp3_path.stat().st_size),
                 "type": "audio/mpeg",
             },
