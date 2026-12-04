@@ -168,8 +168,8 @@ def _build_segments_spec(mode: str) -> List[Dict]:
     if mode != "full":
         return PREVIEW_SEGMENTS
 
-    # Total target chars calibrated for EPISODE_MINUTES (~220 target chars/min -> ~300 actual chars/min)
-    total_target = max(1200, int(EPISODE_MINUTES * 220))
+    # Total target chars calibrated for true EPISODE_MINUTES (~300 chars/min with pauses & stings -> 9,000 chars for 30 min)
+    total_target = max(1200, int(EPISODE_MINUTES * 300))
     enabled_specs = []
     weights = []
     for seg in FULL_SEGMENTS:
