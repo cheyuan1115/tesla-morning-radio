@@ -36,8 +36,8 @@ EPISODE_MINUTES = int(SETTINGS.get("episode_minutes", 30))
 
 # Host voices & names
 _hosts = SETTINGS.get("hosts", {})
-HOST_A_NAME = _hosts.get("host_a", {}).get("name", "小安")
-HOST_B_NAME = _hosts.get("host_b", {}).get("name", "阿凱")
+HOST_A_NAME = os.environ.get("HOST_A_NAME") or _hosts.get("host_a", {}).get("name", "小安")
+HOST_B_NAME = os.environ.get("HOST_B_NAME") or _hosts.get("host_b", {}).get("name", "阿凱")
 HOST_A_VOICE = os.environ.get("HOST_A_VOICE") or _hosts.get("host_a", {}).get("voice", "Kore")
 HOST_B_VOICE = os.environ.get("HOST_B_VOICE") or _hosts.get("host_b", {}).get("voice", "Puck")
 
@@ -51,10 +51,10 @@ SEGMENTS_CONFIG = SETTINGS.get("segments", {})
 # Podcast Metadata (for Spotify for Creators / RSS)
 _pod = SETTINGS.get("podcast", {})
 PODCAST_TITLE = os.environ.get("PODCAST_TITLE") or _pod.get("title", "早安國際財經科技｜晨間對談")
-PODCAST_SUBTITLE = f"每天 {EPISODE_MINUTES} 分鐘，深度對談全球財經、科技巨頭、國際地緣與亞洲供應鏈"
+PODCAST_SUBTITLE = f"喝杯咖啡、聊世界｜每天 {EPISODE_MINUTES} 分鐘國際財經與地緣對談"
 PODCAST_DESCRIPTION = _pod.get(
     "description",
-    "每日國際新聞與財經深度對談頻道。兩位主持人以輕鬆自然的台灣口語對談，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲半導體供應鏈。",
+    "像邊喝咖啡、邊聊世界一樣輕鬆有深度的每日國際新聞與財經對談頻道。兩位主持人以自然台灣口語一來一往，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲供應鏈。",
 )
 PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR") or _pod.get("author", "晨間新聞實驗室")
 PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")
