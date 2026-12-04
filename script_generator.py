@@ -316,8 +316,8 @@ def generate_segment_script(
     if is_first:
         opener = _pick_daily_opener(date_str)
         continuity_note = (
-            f"這是節目的第一個單元，請由 HostA（{HOST_A_NAME}）先用「嗨，大家好」親切打招呼並報出日期（{date_str}），"
-            f"接著自然帶入今天的開場金句：「{opener}」，然後由 HostB（{HOST_B_NAME}）接話直接切入今天焦點。"
+            f"這是節目的第一個單元，請務必由 HostA（{HOST_A_NAME}）先用「嗨，大家好！今天是 {date_str}，我是 {HOST_A_NAME}。」親切打招呼並自我介紹，"
+            f"接著自然唸出今天的開場金句：「{opener}」；下一句由 HostB（{HOST_B_NAME}）先用「嗨大家好，我是 {HOST_B_NAME}。」自我介紹後接話切入今天焦點。"
         )
     else:
         continuity_note = (
