@@ -172,8 +172,8 @@ def _build_segments_spec(mode: str) -> List[Dict]:
     if mode != "full":
         return PREVIEW_SEGMENTS
 
-    # Total target chars calibrated for true EPISODE_MINUTES (~300 chars/min with pauses & stings -> 9,000 chars for 30 min)
-    total_target = max(1200, int(EPISODE_MINUTES * 300))
+    # Calibrate target_chars to 380/min to compensate for Gemini's ~25% conciseness on short-turn banter -> ~8,500-9,200 actual chars (~29-31 min)
+    total_target = max(1200, int(EPISODE_MINUTES * 380))
     enabled_specs = []
     weights = []
     for seg in FULL_SEGMENTS:
@@ -355,7 +355,7 @@ def generate_segment_script(
         )
     else:
         continuity_note = (
-            f"這是節目中段的新單元，前面剛剛播放完 1 秒轉場音效。請自然開啟本單元新話題，不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
+            f"這是節目中段的新單元，請自然開啟本單元新話題（例如「休息回來，我們接著看…」），不要提到「轉場音樂／音效」、不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
             f"（僅供語境參考，上一段結尾是：{previous_closing}）"
         )
     if is_last:
@@ -388,19 +388,19 @@ def generate_segment_script(
         if p_idx == 0:
             p_continuity = continuity_note if len(part_specs) == 1 else (
                 continuity_note.split("\n這不是最後一個單元")[0]
-                + "\n這是本單元上半場，聊完這幾則新聞就好，**不要道別、不要說「休息一下」、不要總結單元**，讓下半場無縫接著聊下一則新話題。"
+                + "\n聊完這幾則新聞就好，**不要道別、不要說「休息一下」、不要說「上半場／下半場」、不要總結單元**，讓後面無縫接著聊下一則新話題。"
             )
         else:
             tail_ctx = "\n".join(f"{d['speaker']}: {d['text']}" for d in full_dialogue[-3:])
             already_pts = "\n".join(f"- {x}" for x in part_specs[0][0])
             end_rule = (
-                "聊完後用 1～2 句自然簡潔道別收尾（例如感謝收聽、我們下一集見），絕對不要說進廣告。"
+                "聊完後用 1～2 句自然簡潔道別收尾（例如感謝收聽、我們下一集見），絕對不要說「上半場／下半場」或「進廣告」。"
                 if p_last
-                else "聊完後用 1 句自然過場（「我們先休息一下，馬上回來」），不要說再見、不要說進廣告。"
+                else "聊完後用 1 句自然過場（「我們先休息一下，馬上回來」），絕對不要說「上半場／下半場」、不要說再見、不要說進廣告。"
             )
             p_continuity = (
-                f"這是「{segment_spec['title']}」的下半場，請無縫承接前文最後 3 句，**直接切換到下方全新的新聞素材**。\n"
-                f"【嚴格禁止重複】上半場已經聊過以下新聞，下半場**一個字都不要重複**：\n{already_pts}\n"
+                f"請繼續「{segment_spec['title']}」的討論，無縫承接前文最後 3 句，**直接切換到下方全新的新聞素材**（不要說出「上半場／下半場」這種詞）。\n"
+                f"【嚴格禁止重複】前面已經聊過以下新聞，接下來**一個字都不要重複**：\n{already_pts}\n"
                 f"【前文最後 3 句】\n{tail_ctx}\n"
                 f"【結尾要求】{end_rule}"
             )
