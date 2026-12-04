@@ -336,8 +336,10 @@ def generate_segment_script(
             + "\n".join(f"- {t}" for t in covered_topics)
         )
 
+    target_turns = max(14, int(target_chars / 68))
+
     prompt = f"""
-你正在撰寫台灣最受歡迎的晨間財經國際科技 Podcast 雙人對談腳本。
+你正在撰寫台灣最受歡迎的國際新聞與財經 Podcast 雙人對談腳本。
 
 【本單元資訊】
 - 單元名稱：{segment_spec['title']}
@@ -349,23 +351,57 @@ def generate_segment_script(
 【銜接要求】
 {continuity_note}
 
-【字數與精煉度目標】
-- 請紮實寫滿約 **{target_chars} 個中文字**（誤差 ±15% 以內），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然互動來充實內容。
+【字數與回合數硬性目標】
+- 請務必紮實寫滿約 **{target_chars} 個中文字**（至少 **{int(target_chars * 0.85)} 字**，約 **{target_turns} 輪**一來一往對話），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然聊天互動來充實內容，**絕對不要提早收尾**。
 - **嚴禁車軲轆話與重複繞圈**：同一個觀點講一次就往前推進到下一個新面向或下一則新聞，不要一直重複「沒錯你說得非常關鍵」、「這點真的值得大家深思」這類灌水廢話。
-- 每句台詞長度適中（約 30～110 字交替），讓對談有來有往、資訊密度高、節奏俐落。
+- 每輪台詞維持輕快聊天節奏（約 40～95 字交替），靠足夠的「回合數」與「多面向延伸討論」達到目標字數。
 
 {STYLE_RULES}
 """
-    print(f"[script] Writing segment '{segment_spec['title']}' (target ~{target_chars} chars)...")
+    print(f"[script] Writing segment '{segment_spec['title']}' (target ~{target_chars} chars, ~{target_turns} turns)...")
     resp = client.models.generate_content(
         model=SCRIPT_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0.65,
+            max_output_tokens=8192,
         ),
     )
     dialogue = _clean_dialogue_lines(resp.text)
     char_count = sum(len(d["text"]) for d in dialogue)
+
+    # If Gemini stopped too short (< 75% of target_chars), ask it to expand with a seamless continuation
+    if char_count < int(target_chars * 0.75) and len(dialogue) >= 4:
+        missing = target_chars - char_count
+        extra_turns = max(10, int(missing / 68))
+        print(f"[script] Segment '{segment_spec['title']}' came in short ({char_count}/{target_chars} chars); extending +{missing} chars...")
+        tail_ctx = "\n".join(f"{d['speaker']}: {d['text']}" for d in dialogue[-4:])
+        ext_prompt = f"""
+請無縫接續下面這段尚未講完的「{segment_spec['title']}」雙人對談，再補充約 **{missing} 個中文字**（約 **{extra_turns} 輪**短回合來回對話）：
+- 繼續深挖本單元還沒講透的新聞面向、歷史對照、投資人影響或產業鏈延伸，不要重複前面講過的句子。
+- 如果原本最後一句有過場或道別，請忽略它、直接從新面向接著聊，最後再自然過場（{"用 1～2 句自然道別收尾" if is_last else "用 1 句自然過場，不要說再見"}）。
+- 本單元完整素材參考：
+{json.dumps(brief_segment.get('talking_points', []), ensure_ascii=False, indent=2)}
+
+【接續前文最後 4 句】
+{tail_ctx}
+
+{STYLE_RULES}
+"""
+        ext_resp = client.models.generate_content(
+            model=SCRIPT_MODEL,
+            contents=ext_prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.65,
+                max_output_tokens=8192,
+            ),
+        )
+        ext_dialogue = _clean_dialogue_lines(ext_resp.text)
+        if ext_dialogue:
+            # Drop the premature closing turn if present before appending continuation
+            dialogue = dialogue[:-1] + ext_dialogue
+            char_count = sum(len(d["text"]) for d in dialogue)
+
     print(f"[script] Segment '{segment_spec['title']}' done: {len(dialogue)} turns, {char_count} chars.")
     return dialogue
 
