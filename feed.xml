@@ -16,14 +16,14 @@
     <itunes:category text="News" />
     <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>[2026-12-04] 輝達黃仁勳參院聽證風暴、加密貨幣因AI加密威脅急挫、台積電龍科三期核定</title>
-      <description>早安！今天的財經焦點鎖定美股最新震盪：輝達執行長黃仁勳赴參院接受拷問、比特幣受AI威脅加密技術警告而雪崩；國際間聚焦美俄烏局勢與中東動態；科技前沿關注AI代理與資安衝擊；國內則迎來台積電擴廠重大進展。
+      <title>[2026-12-04] 輝達國會血戰、後量子加密危機與日本稀土雄心</title>
+      <description>本集聚焦全球地緣政治與科技巨震：輝達執行長黃仁勳在參議院經歷3小時嚴酷聽證；OpenAI與Anthropic突破引發美國政府警告加密技術威脅；日本砸3000億日圓開發南鳥島稀土與晶片在地化布局。
 
-【今日參考來源】WSJ &amp; FT &amp; CNBC：美股盤後與輝達聽證、比特幣重挫 / NYT &amp; BBC &amp; Nikkei Asia：黃仁勳參院聽證、俄烏及中東地緣政治 / TechCrunch &amp; Ars Technica：AI前沿動態與量子安全加密轉型 / TechNews &amp; iThome：台積電龍科三期核定與資安新制</description>
+【今日參考來源】NYT/WSJ/BBC：輝達執行長黃仁勳參議院聽證與晶片走私風暴 / Financial Times / Ars Technica：AI突破引發後量子加密威脅與科技巨頭聯合呼籲 / Nikkei Asia / TechNews：日本南鳥島3000億日圓海底稀土開發與Renesas收購Sharp廠房</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-04</guid>
-      <pubDate>Fri, 04 Dec 2026 06:40:27 +0800</pubDate>
-      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-04.mp3" length="27707393" type="audio/mpeg" />
-      <itunes:duration>28:52</itunes:duration>
+      <pubDate>Fri, 04 Dec 2026 09:12:29 +0800</pubDate>
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-04.mp3?v=202612040912" length="22355843" type="audio/mpeg" />
+      <itunes:duration>23:17</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
     <item>
@@ -33,7 +33,7 @@
 【專題參考來源】彭博社與路透社：輝達面臨司法部傳票調查與出口管制最新動態 / 美國眾議院外交事務委員會與參議院銀行委員會：黃仁勳聽證會與書面證詞 / 數位時代與鉅亨網：黃仁勳立場大改口與台灣科技供應鏈衝擊分析</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-03_special_1325</guid>
       <pubDate>Thu, 03 Dec 2026 13:28:57 +0800</pubDate>
-      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-03_special_1325.mp3" length="21565065" type="audio/mpeg" />
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-03_special_1325.mp3?v=202612031328" length="21565065" type="audio/mpeg" />
       <itunes:duration>22:28</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
@@ -42,7 +42,7 @@
       <description>本集節目重點關注傳奇投資人巴菲特逝世與其一生帶來的投資啟示；美股科技巨頭Salesforce財報重挫引發市場對AI變現速度的擔憂；輝達執行長黃仁勳現身華盛頓GTC大會並宣布擴大與台積電、美光等供應鏈夥伴的美國在地製造布局。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-03</guid>
       <pubDate>Thu, 03 Dec 2026 09:09:29 +0800</pubDate>
-      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-03.mp3" length="33606888" type="audio/mpeg" />
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-03.mp3?v=202612030909" length="33606888" type="audio/mpeg" />
       <itunes:duration>35:00</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
