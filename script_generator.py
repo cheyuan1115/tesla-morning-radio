@@ -208,8 +208,9 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 
 【嚴格要求】
 1. **國際各大報頭版優先**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、Nikkei Asia、BBC）的頭版重大國際與財經新聞，確保聽眾不會漏掉今天全球最重要的頭條事件。所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
-2. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
-3. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
+2. **嚴格跨單元去重（極重要）**：每一則新聞、同一個人物或同一個事件**只能分配給最適合的 1 個單元**，絕對禁止在兩個不同單元重複安排同一新聞（例如：黃仁勳／輝達聽證若放進美股或科技單元，國際政治單元就**不可再提輝達**；加密威脅若放進科技單元，美股單元就不要重複展開）。每個單元必須呈現**完全不同的新題材**。
+3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
+4. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
 {{
   "episode_title": "簡短吸引人的單集標題（含3個關鍵字，例如：美股輝達創高、歐洲關稅新局、台積電先進封裝動態）",
   "episode_summary": "100字以內的單集簡介，將顯示在 Spotify 節目說明欄",
@@ -289,6 +290,7 @@ def generate_segment_script(
     is_first: bool,
     is_last: bool,
     previous_closing: str = "",
+    covered_topics: List[str] = None,
 ) -> List[Dict[str, str]]:
     """Generate a deep, natural two-host dialogue for one segment."""
     client = _get_client()
@@ -303,9 +305,16 @@ def generate_segment_script(
             f"（僅供語境參考，上一段結尾是：{previous_closing}）"
         )
     if is_last:
-        continuity_note += "\n這是最後一個單元，請自然收尾並祝福聽眾行車平安、今天順利。"
+        continuity_note += "\n這是本集最後一個單元，聊完本單元主題後，只需用 1～2 句簡短溫暖道別祝行車平安即可，**絕對不要重唸前面各單元的重點總結**。"
     else:
-        continuity_note += "\n這不是最後一個單元，結尾時請自然過場預告下一個主題，不要跟聽眾說再見。"
+        continuity_note += "\n這不是最後一個單元，結尾時用 1 句簡短自然過場即可，不要跟聽眾說再見。"
+
+    dedup_note = ""
+    if covered_topics:
+        dedup_note = (
+            "\n【嚴格去重提醒 — 前面單元已講過的內容，本單元絕對不要重複複述】\n"
+            + "\n".join(f"- {t}" for t in covered_topics)
+        )
 
     prompt = f"""
 你正在撰寫台灣最受歡迎的晨間財經國際科技 Podcast 雙人對談腳本。
@@ -315,13 +324,15 @@ def generate_segment_script(
 - 單元任務：{segment_spec['instructions']}
 - 本單元新聞素材與討論重點：
 {json.dumps(brief_segment.get('talking_points', []), ensure_ascii=False, indent=2)}
+{dedup_note}
 
 【銜接要求】
 {continuity_note}
 
-【字數目標】
-- 請紮實寫滿約 **{target_chars} 個中文字**（誤差 ±15% 以內），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然互動來充實內容，不要草草帶過，也不要無意義重複。
-- 每句台詞長度適中（約 30～110 字交替），讓對談有來有往、節奏流暢。
+【字數與精煉度目標】
+- 請紮實寫滿約 **{target_chars} 個中文字**（誤差 ±15% 以內），透過深入的背景分析、數據解讀、案例舉例與兩位主持人的自然互動來充實內容。
+- **嚴禁車軲轆話與重複繞圈**：同一個觀點講一次就往前推進到下一個新面向或下一則新聞，不要一直重複「沒錯你說得非常關鍵」、「這點真的值得大家深思」這類灌水廢話。
+- 每句台詞長度適中（約 30～110 字交替），讓對談有來有往、資訊密度高、節奏俐落。
 
 {STYLE_RULES}
 """
@@ -347,6 +358,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
 
     episode_segments = []
     previous_closing = ""
+    covered_topics: List[str] = []
     total_chars = 0
 
     for idx, spec in enumerate(segments_spec):
@@ -360,7 +372,10 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
             is_first=(idx == 0),
             is_last=(idx == len(segments_spec) - 1),
             previous_closing=previous_closing,
+            covered_topics=covered_topics,
         )
+        for pt in b_seg.get("talking_points", []):
+            covered_topics.append(str(pt)[:70])
         if dialogue:
             # Safeguard: drop first line if LLM accidentally echoed previous closing
             if previous_closing and dialogue[0]["text"] in previous_closing:

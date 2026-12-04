@@ -45,9 +45,9 @@ segments:
     weight: 18
   taiwan_industry:
     enabled: true
-    weight: 12
+    weight: 15
   wrap_up:
-    enabled: true
+    enabled: false
     weight: 5
 rss_feeds:
   us_markets:
