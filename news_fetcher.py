@@ -57,13 +57,30 @@ def _is_blocked_taiwan_politics(title: str, summary: str) -> bool:
     return False
 
 
+def _is_recent_entry(entry, max_age_hours: int = 48) -> bool:
+    """Keep entries published within max_age_hours (or without parseable timestamp)."""
+    tm = entry.get("published_parsed") or entry.get("updated_parsed")
+    if not tm:
+        return True
+    try:
+        pub_dt = datetime.datetime(*tm[:6], tzinfo=datetime.timezone.utc)
+        age = datetime.datetime.now(datetime.timezone.utc) - pub_dt
+        return age.total_seconds() <= max_age_hours * 3600
+    except Exception:
+        return True
+
+
 def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8) -> List[Dict]:
     items = []
     try:
         resp = requests.get(url, headers=HEADERS, timeout=10)
         resp.raise_for_status()
         parsed = feedparser.parse(resp.content)
-        for entry in parsed.entries[:limit]:
+        for entry in parsed.entries:
+            if len(items) >= limit:
+                break
+            if not _is_recent_entry(entry, max_age_hours=48):
+                continue
             title = _clean_html(entry.get("title", ""))
             summary = _clean_html(entry.get("summary", "") or entry.get("description", ""))
             link = entry.get("link", "")
@@ -123,10 +140,10 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
                 break
         results[cat] = interleaved
 
-    # Enrich top 4 articles per category (now guaranteed to include #1 from each major paper!)
+    # Enrich top 6 articles per category so Gemini has rich full-body details from non-paywalled major outlets
     enrich_targets = []
     for cat, items in results.items():
-        for item in items[:4]:
+        for item in items[:6]:
             enrich_targets.append(item)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
@@ -237,7 +254,7 @@ def format_news_digest(news_by_cat: Dict[str, List[Dict]], market_status: Dict =
         if market_status.get("is_open_recently"):
             lines.append(
                 f"狀態：美股（美東日期 {market_status['us_session_date']}）{market_status['reason']}。"
-                "請透過 Google 搜尋確認該日精準收盤數據後簡潔播報。"
+                "請點出市場大方向與有感波動（如科技股承壓、債市或金價異動）及背後原因，避免枯燥逐條唸小數點後的收盤報價。"
             )
         else:
             lines.append(

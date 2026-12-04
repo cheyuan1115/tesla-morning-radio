@@ -12,6 +12,7 @@ from config import (
     GEMINI_API_KEY,
     HOST_A_NAME,
     HOST_B_NAME,
+    OUTPUT_DIR,
     SCRIPT_MODEL,
     SEGMENTS_CONFIG,
     USER_BANNED_WORDS,
@@ -187,10 +188,37 @@ def _build_segments_spec(mode: str) -> List[Dict]:
     return enabled_specs
 
 
+def _load_recent_episodes_note(current_date_str: str, max_days: int = 2) -> str:
+    """Read recent *_meta.json in OUTPUT_DIR so today's editorial brief avoids rehashing yesterday's stories."""
+    cur_date = current_date_str[:10]
+    recent_lines = []
+    for p in sorted(OUTPUT_DIR.glob("*_meta.json"), reverse=True):
+        try:
+            meta = json.loads(p.read_text(encoding="utf-8"))
+            ep_date = str(meta.get("date", ""))[:10]
+            if not ep_date or ep_date >= cur_date:
+                continue
+            title = meta.get("episode_title", "").strip()
+            summary = meta.get("episode_summary", "").strip()
+            if title:
+                recent_lines.append(f"- [{ep_date}] {title}：{summary[:120]}")
+            if len(recent_lines) >= max_days:
+                break
+        except Exception:
+            continue
+    if not recent_lines:
+        return ""
+    return (
+        "\n【近期已播過主題（跨日去重 — 除非過去 24 小時有重大新進展，否則請跳過、不要重複炒冷飯）】\n"
+        + "\n".join(recent_lines)
+    )
+
+
 def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Use Gemini with Google Search grounding to verify today's top stories and create a structured rundown."""
     client = _get_client()
     segments_spec = _build_segments_spec(mode)
+    recent_note = _load_recent_episodes_note(date_str)
 
     watchlist_note = (
         "\n【聽眾特別關注清單（適用於美股財經、科技 AI 與台灣產業單元；請勿讓科技股擠掉「國際政治與地緣局勢」的軍事、外交與區域頭版大事）】\n"
@@ -214,13 +242,14 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
     prompt = f"""
 今天是 {date_str}（台灣時間早上）。你是頂級國際新聞與趨勢 Podcast（如台灣版《經濟學人》＋ BBC Global News）的總編輯。
 請結合以下剛抓取的國際大報 RSS 素材，並運用 Google 搜尋補充過去 24 小時最新、最精準的事實脈絡，為今天的節目規劃一份深度採訪大綱（Editorial Brief）。
-【重要鐵則】嚴格禁止播報每日股市點數或漲跌幅（不要唸道瓊/S&P 500/那斯達克幾點或漲跌幾趴），專注於重大國際事件、社會政策、商業轉折與科技趨勢！
+【市場報導原則】談論股市與總經時，只點出市場大方向與有感波動（例如那斯達克期指明顯回檔、債市或金價異動）與背後原因，避免枯燥逐條唸出一長串小數點後的指數報價。
 
 【節目單元規劃】
 {json.dumps(segments_spec, ensure_ascii=False, indent=2)}
 {watchlist_note}
 {extra_note}
 {exclude_note}
+{recent_note}
 
 【RSS 新聞素材】
 {news_digest}

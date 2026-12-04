@@ -45,27 +45,33 @@ segments:
     weight: 20
 rss_feeds:
   tech_business:
+    - name: CNBC 頭條財經
+      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
+    - name: CNBC 全球市場
+      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258
+    - name: BBC Business 商業財經
+      url: https://feeds.bbci.co.uk/news/business/rss.xml
+    - name: NPR Business 財經
+      url: https://feeds.npr.org/1006/rss.xml
     - name: Financial Times 金融時報頭版
       url: https://www.ft.com/rss/home
-    - name: CNBC 財經與市場
-      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
     - name: WSJ 華爾街日報商業
       url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
     - name: TechCrunch
       url: https://techcrunch.com/feed/
   world_politics:
-    - name: NYT 紐約時報頭版
-      url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
-    - name: WSJ 華爾街日報國際
-      url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
     - name: BBC World
       url: https://feeds.bbci.co.uk/news/world/rss.xml
     - name: NPR 全球頭條
       url: https://feeds.npr.org/1001/rss.xml
+    - name: NYT 紐約時報頭版
+      url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
+    - name: WSJ 華爾街日報國際
+      url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
   asia_taiwan:
+    - name: BBC Asia 亞洲頭條
+      url: https://feeds.bbci.co.uk/news/world/asia/rss.xml
     - name: Nikkei Asia 日經亞洲
       url: https://asia.nikkei.com/rss/feed/nar
     - name: Financial Times 亞太版
       url: https://www.ft.com/world/asia-pacific?format=rss
-    - name: WSJ 華爾街日報國際
-      url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
