@@ -53,8 +53,6 @@ rss_feeds:
       url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
     - name: TechCrunch
       url: https://techcrunch.com/feed/
-    - name: The Verge
-      url: https://www.theverge.com/rss/index.xml
   world_politics:
     - name: NYT 紐約時報頭版
       url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml

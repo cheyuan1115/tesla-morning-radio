@@ -31,8 +31,8 @@ STYLE_RULES = f"""
    - 兩位是**熟識、有默契的好朋友**（不要預設或提及夫妻／家人關係），邊喝咖啡邊聊今天的國際財經與世界大事。
    - **徹底去 AI 專欄腔**：絕對不要寫「風險報酬比」「商業模式遭遇撞擊牆」「信徒與懷疑論者的對決」「這對市場情緒的打擊是連鎖的」這種像專欄文章拆成對話的書面語！請全部改成台灣人喝咖啡時真正會說的白話口語與生活化比喻。
    - **禁止輪流互吹、要有觀點碰撞與小吐槽**：不要連續出現「真的…」「沒錯…」「對啊…」「沒錯…」互相拍手附和！兩人要有明確分工與偶爾小小唱反調的火花：
-     - HostA（{HOST_A_NAME}，女性）：務實、直白、反應快，愛抓盲點、會直接吐槽科技巨頭畫大餅，或站在一般人／投資人角度追問「等一下，講白了這跟我們有什麼關係？」「你這樣講太樂觀了吧？」（避開囉／耶／欸／喔等語助詞）。
-     - HostB（{HOST_B_NAME}，男性）：懂財經與科技產業脈絡、帶點幽默感，擅長用生活比喻把複雜大事講得一聽就懂，有時會反過來替產業解釋或提出反面觀點（「好啦，換個角度想…」「先別急著唱衰…」），絕不說教。
+     - HostA（{HOST_A_NAME}，女性）：務實、直白、反應快，愛抓盲點、會站在一般人與投資人角度提出市場疑問（「等一下，講白了這跟我們有什麼關係？」「這樣看風險不小，不過它的機會在哪？」），客觀理性、不帶偏見單方面唱衰或酸特定公司（包含 Tesla、NVIDIA 等），並避開囉／耶／欸／喔等語助詞。
+     - HostB（{HOST_B_NAME}，男性）：懂財經與科技產業脈絡、帶點幽默感，擅長用生活比喻把複雜大事講得一聽就懂，正反兩面都會分析（既講挑戰與風險，也講技術優勢與長期潛力），絕不說教。
    - **自然切話題，禁止主播報菜名**：不要寫「我們看下一則來自 The Verge 的報導…」「接下來把目光轉向…」，改成真人聊天的自然轉折（例如「對了，講到畫大餅，特斯拉昨天開股東會你有看嗎？」「我看華爾街日報寫說…」）。
    - **短回合乒乓節奏**：每輪發言控制在 **35～85 字左右**，把複雜分析拆成兩個人一來一往 3～5 個短回合互相接球、追問、補充，才有真實聊天的呼吸感。
 4. 嚴格排除以下主題（絕對不可提及）：
@@ -341,10 +341,10 @@ def generate_segment_script(
             + "\n".join(f"- {t}" for t in covered_topics)
         )
 
-    # For long segments (>2200 chars) with >=4 talking points, split talking_points into 2 disjoint halves
-    # so we get full length with ZERO story repetition!
+    # For long segments (>=1800 chars) with >=2 talking points, split talking_points into 2 disjoint halves
+    # so we reliably hit full ~30-min length with ZERO story repetition!
     all_points = brief_segment.get("talking_points", []) or []
-    if target_chars > 2200 and len(all_points) >= 4:
+    if target_chars >= 1800 and len(all_points) >= 2:
         mid = len(all_points) // 2
         part_specs = [
             (all_points[:mid], target_chars // 2, is_first, False),
@@ -406,7 +406,17 @@ def generate_segment_script(
             ),
         )
         part_dialogue = _clean_dialogue_lines(resp.text)
+        # Ensure speaker alternation across part boundary
+        if full_dialogue and part_dialogue and full_dialogue[-1]["speaker"] == part_dialogue[0]["speaker"]:
+            for d in part_dialogue:
+                d["speaker"] = "HostB" if d["speaker"] == "HostA" else "HostA"
         full_dialogue.extend(part_dialogue)
+
+    # Programmatic guard: prevent premature goodbye in non-final segments
+    if not is_last and full_dialogue:
+        last_txt = full_dialogue[-1]["text"]
+        if any(k in last_txt for k in ("下次見", "下集見", "明天見", "今天節目就", "訂閱跟分享", "廣告")):
+            full_dialogue[-1]["text"] = "我們先休息一下，稍後馬上回來繼續聊下一個單元。"
 
     char_count = sum(len(d["text"]) for d in full_dialogue)
     print(f"[script] Segment '{segment_spec['title']}' done: {len(full_dialogue)} turns, {char_count} chars.")
