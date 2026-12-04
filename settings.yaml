@@ -34,48 +34,45 @@ banned_words:
   - 出圈
   - 硬核
 segments:
-  us_markets:
-    enabled: true
-    weight: 20
   world_politics:
     enabled: true
-    weight: 45
-  tech_ai:
+    weight: 40
+  global_society:
     enabled: true
-    weight: 18
-  taiwan_industry:
+    weight: 25
+  tech_business:
+    enabled: true
+    weight: 20
+  asia_taiwan:
     enabled: true
     weight: 15
-  wrap_up:
-    enabled: false
-    weight: 5
 rss_feeds:
-  us_markets:
-    - name: WSJ 華爾街日報財經
-      url: https://feeds.content.dowjones.io/public/rss/RSSMarketsMain
-    - name: Financial Times 金融時報頭版
-      url: https://www.ft.com/rss/home
-    - name: CNBC Markets
-      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664
-    - name: MarketWatch
-      url: https://feeds.content.dowjones.io/public/rss/mw_topstories
   world_politics:
     - name: NYT 紐約時報頭版
       url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
     - name: WSJ 華爾街日報國際
       url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
-    - name: Nikkei Asia 日經亞洲
-      url: https://asia.nikkei.com/rss/feed/nar
     - name: BBC World
       url: https://feeds.bbci.co.uk/news/world/rss.xml
-  tech_ai:
+  global_society:
+    - name: NPR 全球頭條與社會
+      url: https://feeds.npr.org/1001/rss.xml
+    - name: BBC World
+      url: https://feeds.bbci.co.uk/news/world/rss.xml
+    - name: Nikkei Asia 日經亞洲
+      url: https://asia.nikkei.com/rss/feed/nar
+  tech_business:
+    - name: Financial Times 金融時報頭版
+      url: https://www.ft.com/rss/home
     - name: TechCrunch
       url: https://techcrunch.com/feed/
     - name: The Verge
       url: https://www.theverge.com/rss/index.xml
     - name: Ars Technica
       url: https://feeds.arstechnica.com/arstechnica/technology-lab
-  taiwan_industry:
+  asia_taiwan:
+    - name: Nikkei Asia 日經亞洲
+      url: https://asia.nikkei.com/rss/feed/nar
     - name: TechNews 科技新報
       url: https://technews.tw/feed/
     - name: iThome

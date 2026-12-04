@@ -71,7 +71,7 @@ def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8
 
             if not title:
                 continue
-            if category == "taiwan_industry" and _is_blocked_taiwan_politics(title, summary):
+            if category in ("taiwan_industry", "asia_taiwan") and _is_blocked_taiwan_politics(title, summary):
                 continue
 
             items.append({
