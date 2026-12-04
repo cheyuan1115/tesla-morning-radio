@@ -139,6 +139,25 @@ PREVIEW_SEGMENTS = [
 ]
 
 
+COFFEE_OPENERS = [
+    "今天的咖啡時間，讓我們喝杯美式，聊點大事。",
+    "今天的咖啡時間，讓我們一杯美式，看懂世事。",
+    "今天的咖啡時間，讓我們端杯拿鐵，看透世界。",
+    "今天的咖啡時間，讓我們咖啡加料，拆解頭條。",
+    "今天的咖啡時間，讓我們手沖一杯，財經起飛。",
+    "今天的咖啡時間，讓我們咖啡在手，趨勢帶著走。",
+    "今天的咖啡時間，讓我們配點咖啡香，看看國際新動向。",
+    "今天的咖啡時間，讓我們趁熱喝一口，把全球脈動聊個透。",
+    "今天的咖啡時間，讓我們輕啜一口，看全球風雲怎麼走。",
+    "今天的咖啡時間，讓我們放慢步調，聊聊國際大頭條。",
+]
+
+
+def _pick_daily_opener(date_str: str) -> str:
+    idx = sum(ord(ch) for ch in date_str) % len(COFFEE_OPENERS)
+    return COFFEE_OPENERS[idx]
+
+
 def _get_client() -> genai.Client:
     if not GEMINI_API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY or GOOGLE_API_KEY environment variable.")
@@ -295,7 +314,11 @@ def generate_segment_script(
 
     continuity_note = ""
     if is_first:
-        continuity_note = f"這是節目的第一個單元，請由 HostA（{HOST_A_NAME}）親切簡潔地歡迎聽眾收聽今天的國際新聞與財經對談並報出日期（{date_str}），不要提到開車或通勤，直接帶入今天焦點。"
+        opener = _pick_daily_opener(date_str)
+        continuity_note = (
+            f"這是節目的第一個單元，請由 HostA（{HOST_A_NAME}）先用「嗨，大家好」親切打招呼並報出日期（{date_str}），"
+            f"接著自然帶入今天的開場金句：「{opener}」，然後由 HostB（{HOST_B_NAME}）接話直接切入今天焦點。"
+        )
     else:
         continuity_note = (
             f"這是節目中段的新單元，前面剛剛播放完 1 秒轉場音效。請自然開啟本單元新話題，不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
