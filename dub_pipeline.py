@@ -111,8 +111,14 @@ def format_podcast_digest(episodes: List[Dict]) -> str:
         # brief copied them straight through and the hosts read out "DUCKWORTH
         # 和 DUBNER" on air.
         full = {"DUCKWORTH": "Angela Duckworth", "DUBNER": "Stephen Dubner",
-                "MAUGHAN": "Mike Maughan"}
-        name = lambda k: full.get(k, k.title())
+                "MAUGHAN": "Mike Maughan", "KONNIKOVA": "Maria Konnikova",
+                "LEE": "Edward Lee"}
+        # An unknown surname is passed through with a marker rather than tidied
+        # into a plausible-looking name. The model filled in "Maria Konnikova"
+        # correctly from a bare KONNIKOVA, but guessing is the same move that
+        # turned Chatham House into 柴門霍夫研究所, so the prompt is told to say
+        # only the surname when the given name is not in the material.
+        name = lambda k: full.get(k, f"{k.title()}（只知道姓）")
         body = " ".join(f"{name(t['speaker'])}: {t['text']}" for t in ep["turns"])
         lines += [
             f"{i}. [No Stupid Questions] {ep['title']}",
