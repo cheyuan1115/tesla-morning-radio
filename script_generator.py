@@ -204,6 +204,134 @@ def _thin_agreement_openers(episode: Dict, max_ratio: float = 0.12) -> int:
     return stripped
 
 
+_CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4,
+              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_CN_UNITS = {"十": 10, "百": 100, "千": 1000, "萬": 10 ** 4, "億": 10 ** 8}
+_NUM_PHRASE_RE = re.compile(
+    r"百分之[零〇一二三四五六七八九十百千點]{1,10}"
+    r"|[零〇一二三四五六七八九十百千萬億兩點]{1,12}"
+    r"|[0-9][0-9,]*(?:\.[0-9]+)?"
+)
+
+
+def _parse_cn_number(token: str):
+    """Parse a Chinese or Arabic numeral token into a float, or None."""
+    token = token.replace("百分之", "")
+    if re.fullmatch(r"[0-9][0-9,]*(?:\.[0-9]+)?", token):
+        try:
+            return float(token.replace(",", ""))
+        except ValueError:
+            return None
+    if "點" in token:
+        whole, _, frac = token.partition("點")
+        w = _parse_cn_number(whole) if whole else 0.0
+        if w is None or not frac or any(c not in _CN_DIGITS for c in frac):
+            return None
+        return w + float("0." + "".join(str(_CN_DIGITS[c]) for c in frac))
+    if not token or any(c not in _CN_DIGITS and c not in _CN_UNITS for c in token):
+        return None
+    # Year-style runs such as 二〇二六 are positional, not unit-based.
+    if all(c in _CN_DIGITS for c in token) and len(token) >= 3:
+        return float("".join(str(_CN_DIGITS[c]) for c in token))
+    total, section, last_digit = 0.0, 0.0, None
+    for ch in token:
+        if ch in _CN_DIGITS:
+            last_digit = _CN_DIGITS[ch]
+            section = last_digit
+        else:
+            unit = _CN_UNITS[ch]
+            if unit >= 10 ** 4:
+                # 五十億: 十 already flushed 50 into total, so carry nothing extra.
+                carry = section if section else (last_digit if last_digit is not None else 0)
+                total = (total + carry) * unit
+                section = 0.0
+            else:
+                section = (section or 1) * unit
+                total += section
+                section = 0.0
+            last_digit = None
+    return total + section
+
+
+# Numerals that are figures of speech, not quantities.
+_NUMBER_IDIOMS = (
+    "十萬八千里", "一五一十", "七上八下", "亂七八糟", "五花八門", "三言兩語",
+    "一石二鳥", "九牛一毛", "千篇一律", "三三兩兩", "十全十美", "一分一毫",
+    "千方百計", "萬無一失", "三番兩次", "千鈞一髮", "百分之百", "成千上萬",
+    "千頭萬緒", "三長兩短",
+)
+
+# Scale words, so a fact written "$265bn" reconciles with a script saying 兩千六百五十億.
+_SCALE_SUFFIX = (
+    (r"\s*(?:trillion|tn)\b", 1e12),
+    (r"\s*(?:billion|bn)\b", 1e9),
+    (r"\s*(?:million|mn)\b", 1e6),
+    (r"\s*兆", 1e12),
+    (r"\s*億", 1e8),
+    (r"\s*萬", 1e4),
+)
+
+
+def _significant_numbers(text: str):
+    """Numbers worth reconciling: percentages, basis points, and anything >= 100."""
+    found = set()
+    idioms_present = [w for w in _NUMBER_IDIOMS if w in text]
+    for m in _NUM_PHRASE_RE.finditer(text):
+        tok = m.group(0)
+        # A bare unit character ("百" out of "個百分點") is not a number.
+        if not tok[0].isdigit() and not any(c in _CN_DIGITS for c in tok):
+            continue
+        if any(tok in w for w in idioms_present):
+            continue
+        val = _parse_cn_number(tok)
+        if val is None or val == 0:
+            continue
+        # Calendar years carry no editorial risk and are not in key_facts.
+        if float(val).is_integer() and 1900 <= val <= 2100:
+            continue
+        tail = text[m.end(): m.end() + 12]
+        is_rate = (
+            tok.startswith("百分之")
+            or tail.startswith("%")
+            or tail.startswith("％")
+            or "基點" in tail[:4]
+            or "個百分點" in tail[:5]
+        )
+        if is_rate or val >= 100:
+            found.add(round(val, 4))
+        for pat, mult in _SCALE_SUFFIX:
+            if re.match(pat, tail, re.IGNORECASE):
+                found.add(round(val * mult, 4))
+                break
+    return found
+
+
+def _report_unsourced_numbers(episode: Dict, brief: Dict) -> List[str]:
+    """Flag numbers in the script that do not appear in that segment's key_facts.
+
+    Pure string/number comparison, no model call. Catches the class of error that
+    rules otherwise miss, e.g. the 2026-12-05 draft saying OpenAI's annualised
+    revenue was 五十億美元 when the sourced figure was 五百億.
+    """
+    brief_map = {s.get("id"): s for s in brief.get("segments", [])}
+    warnings: List[str] = []
+    for seg in episode.get("segments", []):
+        b = brief_map.get(seg.get("id"), {})
+        fact_text = json.dumps(b.get("talking_points", []), ensure_ascii=False)
+        sourced = _significant_numbers(fact_text)
+        for turn in seg.get("dialogue", []):
+            for val in sorted(_significant_numbers(turn["text"])):
+                if not any(abs(val - sv) < 0.01 for sv in sourced):
+                    warnings.append(f"[{seg.get('title','?')}] {val:g} ← {turn['text'][:54]}")
+    if warnings:
+        print(f"[script] ⚠ {len(warnings)} 個數字在本單元 key_facts 裡找不到來源：")
+        for w in warnings[:20]:
+            print(f"    {w}")
+    else:
+        print("[script] ✅ 稿中所有重要數字都能對回 key_facts")
+    return warnings
+
+
 def _dedupe_and_trim_episode(episode: Dict) -> Dict:
     """Episode-wide safety net applied after all segments are written.
 
@@ -445,7 +573,9 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 {news_digest}
 
 【嚴格要求】
-1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**在第一或第三單元刻意穿插 1～2 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），讓整集 30 分鐘聽起來有呼吸感、不會太沉重。**嚴格禁止收錄血腥兇殺、碎屍等令人不適的社會刑案**。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
+0. **事實紀律（最重要）**：`key_facts` 裡的每一項都會被下游寫稿階段當成唯一可用的事實來源，**寫稿階段不准自行補充任何 `key_facts` 以外的數字、人名、地名或機構**。所以請把這則新聞講清楚所需要的事實**完整列進 `key_facts`**，特別是**事件發生的地點與主事方**（例如「營區位於北韓元山」「是俄羅斯把兒童送過去」這種容易被寫成相反的關係），不要只寫半句讓下游自己填空。
+1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**刻意穿插 2～3 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），其中**至少 1 則請安排在第三單元的倒數第二則**，讓整集 30 分鐘有呼吸感、結尾不要壓在沉重新聞上。
+   **重大刑事案件與司法判決可以收錄**：只要確實是國際大報頭版等級的世界新聞（恐攻、重大槍擊事件、知名人士判決、戰爭罪或人權審判、國家級資安犯罪），就該收，不要因為題材敏感而跳過；但請聚焦制度、政策與國際影響，不要收錄血腥細節或碎屍等令人不適的描述，也**一律跳過地方性社會個案與名人八卦**。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
 2. **嚴格跨單元去重（極重要）**：每一則新聞、同一個人物或同一個事件**只能分配給最適合的 1 個單元**，絕對禁止在兩個不同單元重複安排同一新聞（例如：黃仁勳／輝達聽證若放進美股或科技單元，國際政治單元就**不可再提輝達**；加密威脅若放進科技單元，美股單元就不要重複展開）。每個單元必須呈現**完全不同的新題材**。
 3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 4. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
@@ -457,7 +587,16 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
     {{
       "id": "對應單元 id",
       "title": "單元名稱",
-      "talking_points": ["[來源媒體] 重點1（含查證後的具體數據與脈絡）", "[來源媒體] 重點2...", "[來源媒體] 重點3..."]
+      "talking_points": [
+        {{
+          "source": "來源媒體（例如 FT / WSJ / CNBC / BBC / Nikkei Asia）",
+          "headline": "這則新聞一句話講完是什麼",
+          "detail": "80～150 字的查證後脈絡：誰、在哪裡、做了什麼、為什麼重要",
+          "key_facts": ["每個具體數字／金額／百分比／人名／地名／機構名各列一條，且必須完全來自 RSS 素材或 Google 搜尋結果"],
+          "must_include": ["本則若涉及指控、爭議或單方面說法，請在此列出必須一併講出的當事方回應或否認；沒有就給空陣列"],
+          "tone": "hard 或 light（light = 輕鬆趣聞）"
+        }}
+      ]
     }}
   ]
 }}
@@ -492,6 +631,12 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
             summary = f"{summary}\n\n【今日參考來源】{src_text}"
         brief["episode_summary"] = summary
     print(f"[script] Episode title: {brief.get('episode_title')}")
+    try:
+        (OUTPUT_DIR / f"{date_str}_brief.json").write_text(
+            json.dumps(brief, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+    except Exception as exc:  # never let bookkeeping break the episode
+        print(f"[script] (could not save brief: {exc})")
     return brief
 
 
@@ -508,7 +653,28 @@ _SIMPLIFIED_CHARS = str.maketrans({
 })
 
 
+_FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
+_CN_TO_ARABIC = {"零": "0", "一": "1", "二": "2", "三": "3", "四": "4",
+                 "五": "5", "六": "6", "七": "7", "八": "8", "九": "9"}
+
+
+def _fix_mixed_numerals(text: str) -> str:
+    """Repair "五０個基點" -> "50個基點".
+
+    Gemini occasionally emits a Chinese digit followed by Arabic digits for a
+    single number. TTS reads that as two separate numbers, so normalise the
+    leading Chinese digit instead of leaving it to the voice model.
+    """
+    text = text.translate(_FULLWIDTH_DIGITS)
+    return re.sub(
+        r"([零一二三四五六七八九])(?=[0-9])",
+        lambda m: _CN_TO_ARABIC[m.group(1)],
+        text,
+    )
+
+
 def _sanitize_taiwan_terms(text: str) -> str:
+    text = _fix_mixed_numerals(text)
     text = text.translate(_SIMPLIFIED_CHARS)
     for src, dst in MAINLAND_TO_TAIWAN_MAP:
         text = text.replace(src, dst)
@@ -648,6 +814,12 @@ def generate_segment_script(
 - 單元任務：{segment_spec['instructions']}
 - 本部分專屬新聞素材（請全部深入聊透、不要漏掉）：
 {json.dumps(pts, ensure_ascii=False, indent=2)}
+
+【事實使用規則 — 違反就是不合格】
+- 所有具體數字、金額、百分比、人名、地名、機構名，**只能**用上方素材 `key_facts` 裡出現過的。素材沒給的，一律改用定性描述（「明顯承壓」「大幅波動」），**絕對不要自己推測或補一個看起來合理的數字**。
+- 特別注意**地點與主事方不可寫反**：誰對誰做了什麼、事情發生在哪一國，請照 `key_facts` 寫，不要憑印象改寫。
+- 素材的 `must_include` 若非空，**每一項都必須在對話中講出來**（通常是當事方的否認或回應）。報導具名個人或企業的指控卻不帶對方回應，就是不合格。
+- 不要在稿子裡留下自我更正的痕跡（例如「大跌九成…不對，是九％」），直接寫正確的那一個。
 {dedup_note}
 
 【銜接要求】
@@ -726,7 +898,8 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
             covered_topics=covered_topics,
         )
         for pt in b_seg.get("talking_points", []):
-            covered_topics.append(str(pt)[:70])
+            label = pt.get("headline") if isinstance(pt, dict) else str(pt)
+            covered_topics.append(str(label)[:70])
         if dialogue:
             # Safeguard: drop first line if LLM accidentally echoed previous closing
             if previous_closing and dialogue[0]["text"] in previous_closing:
@@ -740,7 +913,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
             "dialogue": dialogue,
         })
 
-    return _dedupe_and_trim_episode({
+    episode = _dedupe_and_trim_episode({
         "date": date_str,
         "mode": mode,
         "episode_title": brief.get("episode_title", f"{date_str} 早安國際財經科技"),
@@ -748,6 +921,8 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
         "total_chars": total_chars,
         "segments": episode_segments,
     })
+    episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
+    return episode
 
 
 def generate_special_episode_script(topic: str, date_str: str, minutes: int = 20) -> Dict:
