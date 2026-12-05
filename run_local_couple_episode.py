@@ -275,10 +275,10 @@ def main() -> None:
         if args.mode != "auto":
             mode = args.mode
         else:
-            # Sunday discusses someone else's podcast (2026-12-05: the user chose this
-    # over both the essay edition and a full translation). If no episode can be
-    # fetched the runner falls back to the light edition on its own.
-    mode = {5: "light", 6: "commentary"}.get(weekday, "news")
+            # Sunday discusses someone else's podcast (2026-12-05: the user
+            # chose this over both the essay edition and a full translation).
+            # If no episode can be fetched it falls back to the light edition.
+            mode = {5: "light", 6: "commentary"}.get(weekday, "news")
         if mode == "commentary":
             print(f"[local-ep] 週日 podcast 評論模式（--mode={args.mode}）")
             from dub_pipeline import (fetch_episode, format_podcast_digest,
