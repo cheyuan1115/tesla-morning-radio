@@ -475,8 +475,47 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
 
 _FUTURE_YEAR_RE = re.compile(
     r"(?:自|從|到|至|在)\s*([零〇一二三四五六七八九十百千兩\d]{2,8})\s*年"
-    r"[^。！？]{0,24}?(起|生效|實施|上路|導入|開徵|正式|將|預計|才會)"
+    r"[^。！？]{0,24}?(起|開始|生效|實施|施行|實行|上路|導入|開徵|課徵|適用|啟用|正式|將|預計|才會)"
 )
+
+
+def _repair_wrong_future_years(episode: Dict, brief: Dict) -> List[str]:
+    """Put the sourced year back when the dialogue states a past one as future.
+
+    Measured 2026-12-05: the California law takes effect in 2027 and went out as
+    "從兩千七年一月一日開始". The right answer is already in key_facts, so when a
+    segment names exactly one future year there, use it.
+    """
+    this_year = datetime.date.today().year
+    brief_map = {s.get("id"): s for s in brief.get("segments", [])}
+    fixed: List[str] = []
+    for seg in episode.get("segments", []):
+        facts = json.dumps(brief_map.get(seg.get("id"), {}), ensure_ascii=False)
+        future = sorted({int(y) for y in re.findall(r"\b(20\d\d)\b", facts)
+                         if this_year <= int(y) <= this_year + 25})
+        if len(future) != 1:
+            continue
+        want = "".join("零一二三四五六七八九"[int(c)] for c in str(future[0]))
+        # Find the wrong years with the guarded pattern, then replace every other
+        # mention of the same wrong year in this segment: the second mention is
+        # the same mistake, and it often lacks the lead particle the pattern
+        # needs ("我只希望二零零七年一月一日趕快到來").
+        wrong: Dict[str, float] = {}
+        for turn in seg.get("dialogue", []):
+            for m in _FUTURE_YEAR_RE.finditer(turn["text"]):
+                val = _parse_cn_number(m.group(1))
+                if val is not None and 1000 <= val < this_year:
+                    wrong[m.group(1)] = val
+        for token, val in wrong.items():
+            for turn in seg.get("dialogue", []):
+                if token + "年" in turn["text"]:
+                    turn["text"] = turn["text"].replace(token + "年", want + "年")
+                    fixed.append(f"[{seg.get('title')}] {int(val)} 年 → {future[0]} 年（依 key_facts）")
+    if fixed:
+        print(f"[script] ✎ 修正 {len(fixed)} 處講錯的年份：")
+        for f in fixed:
+            print(f"    {f}")
+    return fixed
 
 
 def _report_past_year_as_future(episode: Dict) -> List[str]:
@@ -1028,6 +1067,31 @@ def _report_suspicious_doubles(episode: Dict) -> List[str]:
     return problems
 
 
+# A year is read digit by digit, never as a cardinal. Measured 2026-12-05: the
+# California law was written "從兩千七年一月一日開始", which the voice reads as
+# "two thousand, seven" -- the user heard "2000 7年" at the nine-minute mark.
+# Guarded by context on both sides, so a duration ("兩千年歷史", "三十年來") and a
+# year already in digit form ("二零二六年") are left alone.
+_YEAR_RUN_RE = re.compile(r"(?<![零〇○一二三四五六七八九十百千萬億兩])([零〇○一二三四五六七八九十百千兩]{2,8})年")
+_YEAR_LEAD_RE = re.compile(r"(自|從|到|至|在|西元|公元|打從|直到)$")
+_YEAR_TAIL_RE = re.compile(r"^([一二三四五六七八九十]{1,3}月|起|開始|生效|實施|施行|實行|導入|上路|正式|課徵|開徵|適用|啟用|底|初|第)")
+
+
+def _fix_cardinal_years(text: str) -> str:
+    def _repl(m: re.Match) -> str:
+        val = _parse_cn_number(m.group(1))
+        if val is None or not 1000 <= val <= 2999 or val == 2000:
+            return m.group(0)
+        lead = _YEAR_LEAD_RE.search(text[:m.start()])
+        tail = _YEAR_TAIL_RE.match(text[m.end():])
+        if not lead and not tail:
+            return m.group(0)                      # a duration, not a year
+        spoken = "".join("零一二三四五六七八九"[int(c)] for c in str(int(val)))
+        return spoken + "年"
+
+    return _YEAR_RUN_RE.sub(_repl, text)
+
+
 def _strip_fake_stumbles(text: str) -> str:
     chunks = text.split("，")
     out: List[str] = []
@@ -1042,6 +1106,7 @@ def _strip_fake_stumbles(text: str) -> str:
 def _sanitize_taiwan_terms(text: str) -> str:
     text = _strip_fake_stumbles(text)
     text = _collapse_doubled_function_words(text)
+    text = _fix_cardinal_years(text)
     text = _fix_digit_string_numerals(text)
     text = _fix_mixed_numerals(text)
     text = _fix_zero_delta(text)
@@ -1486,6 +1551,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
     episode["quote_warnings"] = _verify_source_quotes(brief, news_digest)
     episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
+    episode["year_fixes"] = _repair_wrong_future_years(episode, brief)
     episode["year_warnings"] = _report_past_year_as_future(episode)
     episode["double_warnings"] = _report_suspicious_doubles(episode)
     episode["retold_warnings"] = _report_retold_stories(episode, brief)
