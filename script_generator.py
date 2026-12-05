@@ -31,12 +31,15 @@ STYLE_RULES = f"""
 3. 兩位主持人角色與「好朋友喝咖啡、聊世界」真實對話感（極重要）：
    - 兩位是**熟識、有默契的好朋友**（不要預設或提及夫妻／家人關係），邊喝咖啡邊聊今天的國際財經與世界大事。
    - **徹底去 AI 專欄腔與文謅謅書面語**：絕對不要寫「願聞其詳」「所言甚是」「耐人尋味」「風險報酬比」「商業模式遭遇撞擊牆」「信徒與懷疑論者的對決」「這對市場情緒的打擊是連鎖的」這種文言成語或專欄書面語！請全部改成台灣好朋友私下聊天真正會說的輕鬆口語（例如「說來聽聽」「怎麼說？」「講白了就是…」）與生活化比喻。
-   - **禁止輪流互吹、要有觀點碰撞與小吐槽**：不要連續出現「真的…」「沒錯…」「對啊…」「沒錯…」互相拍手附和！兩人要有明確分工與偶爾小小唱反調的火花：
+   - **禁止輪流互吹、要有觀點碰撞與小吐槽**：兩人是會互相吐槽的好朋友，不是輪流鼓掌的業配搭檔。
+     - **語助詞硬性配額**：「沒錯」「真的」「確實」「對啊」「說得也是」這五個詞，**本部分各自最多出現 2 次**，且**嚴禁連續兩輪用同一個詞開頭**。同意對方時改用帶內容的回應（「這點我同意，不過…」「你這樣講我才想到…」「對，可是最怪的是…」）。
+     - **每個部分至少要有 1 次小吐槽或唱反調**：可以吐槽新聞當事人、企業的公關說法、市場的集體反應，或對方的比喻（「你這比喻有點牽強喔」「這說法就是先射箭再畫靶」「官方講得很漂亮，但數字不是這樣說」）。吐槽要幽默不惡毒，不針對特定國家或族群。
+     - 兩人要有明確分工與偶爾小小唱反調的火花：
      - HostA（{HOST_A_NAME}，女性）：務實、直白、反應快，愛抓盲點、會站在一般人與投資人角度提出市場疑問（「等一下，講白了這跟我們有什麼關係？」「這樣看風險不小，不過它的機會在哪？」），客觀理性、不帶偏見單方面唱衰或酸特定公司（包含 Tesla、NVIDIA 等），並避開囉／耶／欸／喔等語助詞。
      - HostB（{HOST_B_NAME}，男性）：懂財經與科技產業脈絡、帶點幽默感，擅長用生活比喻把複雜大事講得一聽就懂，正反兩面都會分析（既講挑戰與風險，也講技術優勢與長期潛力），絕不說教。
    - **自然切話題，禁止主播報菜名**：不要寫「我們看下一則來自 The Verge 的報導…」「接下來把目光轉向…」，改成真人聊天的自然轉折（例如「對了，講到畫大餅，特斯拉昨天開股東會你有看嗎？」「我看華爾街日報寫說…」）。
    - **不要一直提咖啡**：開場金句輕輕帶過一次即可，節目中段與結尾**不要反覆提到喝咖啡、拿鐵見底、咖啡冷掉**等台詞，把焦點放在國際新聞與財經本身。
-   - **短回合乒乓節奏**：每輪發言控制在 **35～85 字左右**，把複雜分析拆成兩個人一來一往 3～5 個短回合互相接球、追問、補充，才有真實聊天的呼吸感。
+   - **短回合乒乓節奏**：每輪發言控制在 **55～95 字**，把複雜分析拆成兩個人一來一往 3～5 個短回合互相接球、追問、補充，才有真實聊天的呼吸感。
 4. 嚴格排除以下主題（絕對不可提及）：
 {_exclude_block}
 5. 這是「純音訊的國際新聞與財經談話節目」，不要寫出「請看畫面」、「如下表所示」等視覺用語，不要限定在開車或通勤場景（任何時段都能收聽），也不要輸出任何括號動作指示（例如不要寫「（笑）」、「（停頓）」、「（音效）」），也不要用 Markdown 粗體或項目符號；單元切換時**絕對不要說「不要轉台」、「別轉台」**這類老派電台用語，改說「我們先休息一下」、「稍後馬上回來」。
@@ -45,7 +48,11 @@ STYLE_RULES = f"""
    - **硬事實不可捏造**：所有具體數字、股價漲跌幅、財報金額、人名、日期、公司宣告與引述句，必須完全來自本單元提供的「採訪重點與查證事實」。如果素材沒有提供某個具體數字，絕對不要自行猜測或編造，改用定性描述（例如「大幅波動」、「明顯承壓」）。
    - **對談維持生動有趣**：在真實事實的基礎上，請放開做生活化比喻、拆解背後商業邏輯、討論對供應鏈與一般投資人的影響，保持兩位主持人輕鬆自然的互動火花，不要變成死板唸新聞稿。
 8. **財經新聞重脈絡、不當報價機**：討論美股、聯準會利率、通膨、企業財報與市場資金流向時，請聚焦「背後原因、產業趨勢與投資人視角」，避免枯燥逐條唸出一長串小數點後的股價點數報價。
-9. **張弛有度的選題節奏（硬頭條＋1～2 則輕鬆話題）**：主軸鎖定多家中外大報（FT、WSJ、NYT、CNBC、BBC、Nikkei Asia）共同關注的重量級財經、科技巨頭、大國地緣或台灣供應鏈頭條；同時**每集刻意穿插 1～2 則輕鬆有趣、能讓人會心一笑的國際生活／科技文化／趣味消費話題**（例如《GTA VI》、日本新幹線送壽司、有趣的科技產品或消費現象），讓 30 分鐘聽起來張弛有度、不會整集太沉重。**一律跳過**冷門開發者小改版或邊緣地方小新聞。
+9. **選題：世界頭條＋世界財經為主軸，刻意留輕鬆空間**
+   - **主軸**：多家國際大報（FT、WSJ、NYT、CNBC、BBC、Nikkei Asia）共同關注的**世界頭條與世界財經**大事 —— 大國政治軍事、央行與總體經濟、科技巨頭戰略、全球供應鏈。
+   - **重大刑事案件與司法判決可以報**：只要確實是國際大報頭版等級的世界新聞（恐攻、重大槍擊事件、知名人士判決、戰爭罪或人權審判、國家級資安犯罪），就該報，不要因為題材敏感而跳過。但**只談制度、政策、社會與國際影響**，絕對不描述血腥細節、不渲染受害者慘狀、不獵奇。真正要跳過的是**地方性社會個案**，不是「所有刑案」。
+   - **每集穿插 2～3 則輕鬆有趣的國際生活／科技文化／趣味消費話題**（熱門遊戲、日本生活趣聞、有意思的新產品或消費現象），讓 30 分鐘張弛有度；其中**至少 1 則安排在整集倒數第二個話題**，讓節目在輕鬆氣氛中收尾，不要用沉重新聞結束。
+   - **一律跳過**冷門開發者小改版、邊緣地方小新聞、名人八卦。
 """
 
 # Programmatic safety net: replace any Mainland terms that slip past the LLM
@@ -119,6 +126,161 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("哈囉", "嗨"),
 ]
 
+# Wrap-up detection, split by where each kind is legitimate. Measured leaks on
+# 2026-12-05: "明天同一時間", "按下訂閱", "資訊量真的非常扎實", "拆解得差不多",
+# "時間過得真快" all slipped past the earlier single pattern list.
+
+# Episode-level farewell: only valid in the final two turns of the LAST segment.
+_FAREWELL_RE = re.compile("|".join((
+    r"(下次見|下集見|下一集見|明天見|我們下一集)",
+    r"明天(同一時間|我們|再繼續|再跟)",
+    r"感謝(大家|你|您|各位)?的?(收聽|聆聽|收看)",
+    r"(祝|願)(大家|你|各位).{0,10}(愉快|順利|順心|好夢)",
+    r"(按下|別忘了).{0,8}訂閱",
+    r"訂閱(跟|與|和)分享",
+    r"各大\s*Podcast",
+    r"今天節目就",
+)))
+
+# Wrap-up cadence: only valid in a segment's last two turns.
+_WRAPUP_RE = re.compile("|".join((
+    r"(先|就)聊到(這邊|這裡|這)",
+    r"今天的.{0,18}(差不多|就先|就)(聊|講|整理|梳理|拆解|盤點|分享)",
+    r"(整理|梳理|拆解|盤點|複習)(得|過|完)?(差不多|一遍|一輪|到這|完了)",
+    r"希望(對|能讓|這些)?.{0,18}(有幫助|更清晰|更清楚|有收穫|不一樣的思考)",
+    r"資訊量(真的|確實)?.{0,8}(大|扎實|紮實|充實|豐富)",
+    r"(大家|各位)都辛苦了",
+    r"時間過得真快",
+    r"我們隨時幫大家盯(緊|著)",
+    r"(上半場|下半場|進廣告|廣告之後)",
+)))
+
+# A legitimate hand-off between segments.
+_TRANSITION_RE = re.compile(r"(休息一下|馬上回來|稍後回來)")
+
+# Union, used to stop a mid-part from closing at all.
+_CLOSING_RE = re.compile(
+    "|".join((_FAREWELL_RE.pattern, _WRAPUP_RE.pattern, _TRANSITION_RE.pattern))
+)
+
+_GOODBYE_RE = _FAREWELL_RE
+
+FILLER_WORDS = ("沒錯", "真的", "確實", "對啊", "說得也是", "講白了")
+
+
+def _norm_turn(text: str) -> str:
+    return re.sub(r"[，。！？、,.!?「」～—\s]", "", text)
+
+
+_AGREE_OPENER_RE = re.compile(r"^(沒錯|沒有錯|確實如此|確實|對啊|對呀|是啊|說得也是|說的也是)([，,、]\s*)")
+
+
+def _thin_agreement_openers(episode: Dict, max_ratio: float = 0.12) -> int:
+    """Cap turns that open with a bare agreement word.
+
+    The prompt-level quota is per-part, so a 12-part episode still allowed ~24 of
+    them (measured 2026-12-05: 45/141 turns = 32%). Dropping the opener keeps the
+    sentence intact: "沒錯，高利率就是一把雙面刃" -> "高利率就是一把雙面刃".
+    """
+    turns = [t for seg in episode.get("segments", []) for t in seg.get("dialogue", [])]
+    budget = int(len(turns) * max_ratio)
+    used = 0
+    prev_had = False
+    stripped = 0
+    for turn in turns:
+        m = _AGREE_OPENER_RE.match(turn["text"])
+        if not m:
+            prev_had = False
+            continue
+        rest = turn["text"][m.end():].strip()
+        # Drop it when the previous turn also agreed, or the episode budget is spent.
+        if (prev_had or used >= budget) and len(rest) >= 10:
+            turn["text"] = rest
+            stripped += 1
+            prev_had = False
+            continue
+        used += 1
+        prev_had = True
+    return stripped
+
+
+def _dedupe_and_trim_episode(episode: Dict) -> Dict:
+    """Episode-wide safety net applied after all segments are written.
+
+    1. Remove exact / near-duplicate turns anywhere in the episode (the per-part
+       seam check only looked at the *leading* turns of the next part).
+    2. Remove wrap-up cadence that is not in the last 2 turns of its segment.
+    3. Restore speaker alternation broken by those removals.
+    """
+    segs = episode.get("segments", [])
+    seen: List[str] = []
+    removed_dup = 0
+    removed_closing = 0
+
+    for seg in segs:
+        kept = []
+        for turn in seg.get("dialogue", []):
+            n = _norm_turn(turn["text"])
+            dup = False
+            if len(n) >= 10:
+                if n in seen:
+                    dup = True
+                elif len(n) >= 20:
+                    for prev in seen:
+                        if len(prev) >= 20 and (prev in n or n in prev):
+                            dup = True
+                            break
+            if dup:
+                removed_dup += 1
+                continue
+            if len(n) >= 10:
+                seen.append(n)
+            kept.append(turn)
+        seg["dialogue"] = kept
+
+    last_seg_idx = len(segs) - 1
+    for s_i, seg in enumerate(segs):
+        d = seg.get("dialogue", [])
+        kept = []
+        for i, turn in enumerate(d):
+            from_end = len(d) - i  # 1 == last turn of this segment
+            txt = turn["text"]
+            if _FAREWELL_RE.search(txt):
+                # A real goodbye belongs ONLY at the very end of the episode.
+                if not (s_i == last_seg_idx and from_end <= 2):
+                    removed_closing += 1
+                    continue
+            elif _WRAPUP_RE.search(txt) and from_end > 2:
+                removed_closing += 1
+                continue
+            kept.append(turn)
+        seg["dialogue"] = kept
+
+    # Restore A/B alternation (never touch the first two turns of the episode).
+    for s_i, seg in enumerate(segs):
+        for i, turn in enumerate(seg["dialogue"]):
+            if s_i == 0 and i < 2:
+                continue
+            prev = seg["dialogue"][i - 1]["speaker"] if i else None
+            if prev and turn["speaker"] == prev:
+                turn["speaker"] = "HostB" if prev == "HostA" else "HostA"
+
+    thinned = _thin_agreement_openers(episode)
+    if thinned:
+        print(f"[script] Episode cleanup: thinned {thinned} bare agreement openers.")
+
+    episode["total_chars"] = sum(len(t["text"]) for s in segs for t in s["dialogue"])
+    if removed_dup or removed_closing:
+        print(f"[script] Episode cleanup: dropped {removed_dup} duplicate turns, {removed_closing} stray wrap-up turns.")
+
+    total_turns = sum(len(s["dialogue"]) for s in segs) or 1
+    for w in FILLER_WORDS:
+        n = sum(s_t["text"].count(w) for s in segs for s_t in s["dialogue"])
+        if n:
+            print(f"[script] filler '{w}': {n} 次（每 {total_turns / n:.1f} turns 一次）")
+    return episode
+
+
 FULL_SEGMENTS = [
     {
         "id": "tech_business",
@@ -130,13 +292,13 @@ FULL_SEGMENTS = [
         "id": "world_politics",
         "title": "國際頭版與地緣大局",
         "target_chars": 2700,
-        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **4 到 5 則純國際政治、軍事衝突、大國外交、資安與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等）。**本單元絕對不可再聊輝達、OpenAI、特斯拉等科技公司新聞**（那些歸第一單元），也**不可收錄血腥謀殺或社會刑案**。",
+        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **4 到 5 則純國際政治、軍事衝突、大國外交、資安與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等）。**本單元絕對不可再聊輝達、OpenAI、特斯拉等科技公司新聞**（那些歸第一單元）。**重大刑事案件或司法判決若是國際大報頭版等級的世界新聞（恐攻、重大槍擊事件、知名人士判決、戰爭罪審判），可以收錄**，但只談制度、政策與國際影響，不描述血腥細節、不渲染受害者慘狀；地方性社會個案一律跳過。",
     },
     {
         "id": "asia_taiwan",
         "title": "亞洲與台灣核心供應鏈",
         "target_chars": 1800,
-        "instructions": "從 Nikkei Asia、Financial Times 亞太版與 WSJ 等國際媒體視角，涵蓋 **4 則不同新聞**：2～3 則重量級亞洲經濟、央行匯率、印太科技供應鏈或台積電與半導體大廠大事，外加 **1～2 則輕鬆有趣的亞洲生活、消費或科技文化話題**（例如日本生活趣聞、熱門遊戲《GTA 6》等）；**嚴格禁止台灣國內政黨選舉與血腥兇殺社會刑案**；最後用 1～2 句自然收尾，不要重唸前面單元總結。",
+        "instructions": "從 Nikkei Asia、Financial Times 亞太版與 WSJ 等國際媒體視角，涵蓋 **4 則不同新聞**：**其中至少 1 則必須是台積電、台灣半導體或台灣供應鏈的新聞**（本單元叫「亞洲與台灣核心供應鏈」，沒有台灣就是不合格），再加 1～2 則重量級亞洲經濟、央行匯率或印太科技供應鏈大事。**不要把 OpenAI、Anthropic、輝達等歐美科技公司的新聞放進本單元**（那些歸第一單元），外加 **1～2 則輕鬆有趣的亞洲生活、消費或科技文化話題**（例如日本生活趣聞、熱門遊戲等），並**把其中一則輕鬆話題安排在整集的倒數第二個話題**，讓節目在輕鬆氣氛中收尾；**嚴格禁止台灣國內政黨選舉與地方社會個案**；最後用 1～2 句自然收尾，不要重唸前面單元總結。",
     },
 ]
 
@@ -170,6 +332,20 @@ COFFEE_OPENERS = [
 ]
 
 
+SEGMENT_OPENERS = (
+    "例如「休息回來，我們接著看…」",
+    "例如「我們換個方向，來聊…」",
+    "例如「接下來這塊也很有意思…」",
+    "例如「好，那我們把焦點轉到…」",
+    "例如「回來囉，這一段想跟你聊…」",
+)
+
+
+def _pick_segment_opener(date_str: str, seg_id: str) -> str:
+    idx = sum(ord(ch) for ch in date_str + seg_id) % len(SEGMENT_OPENERS)
+    return SEGMENT_OPENERS[idx]
+
+
 def _pick_daily_opener(date_str: str) -> str:
     idx = sum(ord(ch) for ch in date_str) % len(COFFEE_OPENERS)
     return COFFEE_OPENERS[idx]
@@ -185,8 +361,9 @@ def _build_segments_spec(mode: str) -> List[Dict]:
     if mode != "full":
         return PREVIEW_SEGMENTS
 
-    # Calibrate target_chars to 380/min to compensate for Gemini's ~25% conciseness on short-turn banter -> ~8,500-9,200 actual chars (~29-31 min)
-    total_target = max(1200, int(EPISODE_MINUTES * 380))
+    # Measured 2026-12-05: 7,783 script chars -> 27.0 min audio (~288 chars/min), and Gemini
+    # delivers only ~65% of target_chars on short-turn banter. 440/min -> ~8,700 actual (~30 min).
+    total_target = max(1200, int(EPISODE_MINUTES * 440))
     enabled_specs = []
     weights = []
     for seg in FULL_SEGMENTS:
@@ -318,7 +495,21 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
     return brief
 
 
+# Unambiguous Simplified -> Traditional single characters that occasionally slip
+# through (measured 2026-12-05: "这也顯示出印度政府"). Deliberately excludes
+# ambiguous ones such as 后/後-皇后, 发/發-髮 and 里/裡.
+_SIMPLIFIED_CHARS = str.maketrans({
+    "这": "這", "么": "麼", "个": "個", "为": "為", "国": "國", "对": "對",
+    "时": "時", "会": "會", "来": "來", "说": "說", "过": "過", "们": "們",
+    "没": "沒", "开": "開", "关": "關", "问": "問", "题": "題", "现": "現",
+    "实": "實", "应": "應", "产": "產", "业": "業", "经": "經", "济": "濟",
+    "场": "場", "还": "還", "样": "樣", "边": "邊", "买": "買", "卖": "賣",
+    "价": "價", "钱": "錢", "银": "銀", "资": "資", "术": "術", "务": "務",
+})
+
+
 def _sanitize_taiwan_terms(text: str) -> str:
+    text = text.translate(_SIMPLIFIED_CHARS)
     for src, dst in MAINLAND_TO_TAIWAN_MAP:
         text = text.replace(src, dst)
     return text
@@ -368,7 +559,8 @@ def generate_segment_script(
         )
     else:
         opening_note = (
-            f"這是節目中段的新單元，請自然開啟本單元新話題（例如「休息回來，我們接著看…」），不要提到「轉場音樂／音效」、不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
+            f"這是節目中段的新單元，請自然開啟本單元新話題（開場語請自己換一種說法，{_pick_segment_opener(date_str, segment_spec['id'])}，"
+            f"**不要每個單元都用一樣的開場句**），不要提到「轉場音樂／音效」、不要重新說早安、不要自我介紹，也「絕對不要重複」上一個單元的最後一句！\n"
             f"（僅供語境參考，上一段結尾是：{previous_closing}）"
         )
 
@@ -379,7 +571,12 @@ def generate_segment_script(
         else "這是本單元的最後部分（但後面還有下一個單元），聊完後只需用 1 句簡短自然過場（「我們先休息一下，馬上回來」），不要跟聽眾說再見、不要說進廣告。"
     )
     mid_part_ending_note = (
-        "【極重要：這還不是本單元結尾！】聊完本部分新聞就好，**絕對禁止**道別、**絕對禁止**說「感謝收聽／下一集見／休息一下／稍後馬上回來／先聊到這邊／上半場／下半場」，讓下一部分無縫接著聊新話題。"
+        "【極重要：這還不是本單元結尾，後面還會接著聊新的新聞！】\n"
+        "- **請先把本部分的字數與回合數完整寫滿**，絕對不要因為下面的禁令而提早收筆。\n"
+        "- 寫滿之後，最後一輪要停在「正在討論某則新聞」的狀態，讓下一部分自己無縫接話。\n"
+        "- **絕對禁止任何形式的收束句**，包含：道別（感謝收聽／下一集見）、過場（休息一下／馬上回來／進廣告／上半場／下半場），"
+        "以及**任何「幫大家整理／梳理／拆解／盤點完了」「今天的⋯差不多就聊到這」「資訊量真的很大」「希望對大家有幫助」「大家都辛苦了」這類總結感想**。\n"
+        "- 也不要寫「我們繼續看下一則」這種預告。"
     )
 
     dedup_note = ""
@@ -411,10 +608,6 @@ def generate_segment_script(
             p_target = target_chars // num_parts
             part_specs.append((chunk_pts, p_target, is_first and pi == 0, is_last and pi == num_parts - 1))
 
-    _MID_STOP_KEYWORDS = (
-        "下次見", "下集見", "下一集見", "明天見", "感謝大家的收聽", "感謝收聽",
-        "今天節目就", "訂閱跟分享", "稍後馬上回來", "休息一下", "先聊到這邊", "先聊到這裡", "進廣告",
-    )
 
     def _is_duplicate_turn(text: str, recent_texts: List[str]) -> bool:
         norm = re.sub(r"[，。！？、、「」\s]", "", text)
@@ -463,7 +656,8 @@ def generate_segment_script(
 【字數與回合數硬性目標】
 - 請紮實寫滿約 **{p_target} 個中文字**（至少 **{int(p_target * 0.9)} 字**，約 **{p_turns} 輪**短回合一來一往對話），把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角聊深聊透，**絕對不要提早收尾**。
 - **嚴禁重複繞圈、嚴禁抄寫前文最後幾句、嚴禁進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞。
-- 每輪台詞維持 40～85 字輕快好朋友聊天節奏。
+- 每輪台詞維持 **55～95 字**（每輪太短會讓整集長度不足），保持輕快好朋友聊天的節奏。
+- **回合數是硬性下限**：本部分必須寫滿至少 {p_turns} 輪對話，寫不到就是不合格，請繼續往下聊到足夠的輪數。
 
 {STYLE_RULES}
 """
@@ -484,9 +678,9 @@ def generate_segment_script(
             while part_dialogue and _is_duplicate_turn(part_dialogue[0]["text"], recent_texts):
                 part_dialogue.pop(0)
 
-        # Programmatic mid-part guard: strip premature goodbye or fake break at end of non-final parts
+        # Programmatic mid-part guard: strip ANY wrap-up cadence at end of non-final parts
         if not is_last_part:
-            while part_dialogue and any(k in part_dialogue[-1]["text"] for k in _MID_STOP_KEYWORDS):
+            while part_dialogue and _CLOSING_RE.search(part_dialogue[-1]["text"]):
                 part_dialogue.pop()
 
         # Ensure speaker alternation across part boundary
@@ -499,7 +693,7 @@ def generate_segment_script(
     # Programmatic guard: prevent premature goodbye in non-final segments
     if not is_last and full_dialogue:
         last_txt = full_dialogue[-1]["text"]
-        if any(k in last_txt for k in ("下次見", "下集見", "下一集見", "明天見", "感謝大家的收聽", "今天節目就", "訂閱跟分享", "廣告")):
+        if _GOODBYE_RE.search(last_txt):
             full_dialogue[-1]["text"] = "我們先休息一下，稍後馬上回來繼續聊下一個單元。"
 
     char_count = sum(len(d["text"]) for d in full_dialogue)
@@ -546,14 +740,14 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
             "dialogue": dialogue,
         })
 
-    return {
+    return _dedupe_and_trim_episode({
         "date": date_str,
         "mode": mode,
         "episode_title": brief.get("episode_title", f"{date_str} 早安國際財經科技"),
         "episode_summary": brief.get("episode_summary", ""),
         "total_chars": total_chars,
         "segments": episode_segments,
-    }
+    })
 
 
 def generate_special_episode_script(topic: str, date_str: str, minutes: int = 20) -> Dict:
