@@ -205,12 +205,12 @@ def _thin_agreement_openers(episode: Dict, max_ratio: float = 0.12) -> int:
     return stripped
 
 
-_CN_DIGITS = {"零": 0, "〇": 0, "一": 1, "二": 2, "兩": 2, "三": 3, "四": 4,
-              "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+_CN_DIGITS = {"零": 0, "〇": 0, "○": 0, "一": 1, "二": 2, "兩": 2, "三": 3,
+              "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 _CN_UNITS = {"十": 10, "百": 100, "千": 1000, "萬": 10 ** 4, "億": 10 ** 8}
 _NUM_PHRASE_RE = re.compile(
-    r"百分之[零〇一二三四五六七八九十百千點]{1,10}"
-    r"|[零〇一二三四五六七八九十百千萬億兩點]{1,12}"
+    r"百分之[零〇○一二三四五六七八九十百千點]{1,10}"
+    r"|[零〇○一二三四五六七八九十百千萬億兩點]{1,12}"
     r"|[0-9][0-9,]*(?:\.[0-9]+)?"
 )
 
@@ -284,6 +284,9 @@ def _significant_numbers(text: str):
             continue
         if any(tok in w for w in idioms_present):
             continue
+        # "兩百多萬" is an approximation; the exact figure is not being asserted.
+        if text[m.end(): m.end() + 1] == "多":
+            continue
         val = _parse_cn_number(tok)
         if val is None or val == 0:
             continue
@@ -305,6 +308,71 @@ def _significant_numbers(text: str):
                 found.add(round(val * mult, 4))
                 break
     return found
+
+
+_GORE_RE = re.compile(
+    r"碎屍|分屍|肢解|屍塊|遺體|絞肉|斬首|姦殺|虐殺|焚屍|棄屍"
+    r"|dismember|mutilat|butcher|body parts|beheaded",
+    re.IGNORECASE,
+)
+# A homicide framed by a private relationship or a money dispute is a local case,
+# however widely it is covered. Measured 2026-12-05: the brief put the Hong Kong
+# Abby Choi murder in the Asia segment and the word 碎屍 in the episode title.
+_PRIVATE_HOMICIDE_RE = re.compile(
+    r"(謀殺|兇殺|命案|殺害|murder|homicide|killed her|killed him)"
+)
+_PRIVATE_MARKER_RE = re.compile(
+    r"名媛|網紅|influencer|socialite|前夫|前妻|丈夫|妻子|公婆|岳父|家族|遺產"
+    r"|情殺|家暴|ex-husband|ex-wife|in-laws|inheritance"
+)
+
+
+def _drop_unairable_stories(brief: Dict) -> List[str]:
+    """Remove gore and private-dispute homicides from the brief before writing.
+
+    The relaxed crime policy is meant to let genuine world headlines through, not
+    local murder cases. This is the deterministic backstop for the prompt rule.
+    """
+    dropped: List[str] = []
+    for seg in brief.get("segments", []):
+        kept = []
+        for pt in seg.get("talking_points", []):
+            blob = json.dumps(pt, ensure_ascii=False) if isinstance(pt, dict) else str(pt)
+            head = (pt.get("headline") if isinstance(pt, dict) else str(pt))
+            reason = ""
+            if _GORE_RE.search(blob):
+                reason = "血腥細節"
+            elif _PRIVATE_HOMICIDE_RE.search(blob) and _PRIVATE_MARKER_RE.search(blob):
+                reason = "私人恩怨命案（地方個案）"
+            if reason:
+                dropped.append(f"{reason}：{str(head)[:46]}")
+                continue
+            kept.append(pt)
+        seg["talking_points"] = kept
+
+    if dropped:
+        # The title may name a story that is now gone; rebuild it from what is left.
+        title = str(brief.get("episode_title", ""))
+        if _GORE_RE.search(title) or _PRIVATE_HOMICIDE_RE.search(title):
+            # One headline per segment, so the fallback title is not three
+            # variations on the same story.
+            heads = []
+            for seg in brief.get("segments", []):
+                for pt in seg.get("talking_points", []):
+                    if isinstance(pt, dict) and pt.get("headline"):
+                        heads.append(str(pt["headline"]))
+                        break
+            if heads:
+                brief["episode_title"] = "、".join(h[:20] for h in heads[:3])
+        summary = str(brief.get("episode_summary", ""))
+        if _GORE_RE.search(summary) or _PRIVATE_HOMICIDE_RE.search(summary):
+            brief["episode_summary"] = re.sub(
+                r"[，。、；]?[^，。、；]*(?:謀殺|兇殺|命案|碎屍|分屍)[^，。、；]*", "", summary
+            )
+        print(f"[script] ⛔ 選題過濾掉 {len(dropped)} 則不宜播出的新聞：")
+        for d in dropped:
+            print(f"    {d}")
+    return dropped
 
 
 def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
@@ -623,7 +691,12 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
    （實例：素材寫 "Ukrainian children were sent to a North Korean retreat"，意思是營區**在北韓**、兒童被送**過去**；寫成「北韓在海外設立的營區」就是把關係讀反了。）
 0. **事實紀律（最重要）**：`key_facts` 裡的每一項都會被下游寫稿階段當成唯一可用的事實來源，**寫稿階段不准自行補充任何 `key_facts` 以外的數字、人名、地名或機構**。所以請把這則新聞講清楚所需要的事實**完整列進 `key_facts`**，特別是**事件發生的地點與主事方**（例如「營區位於北韓元山」「是俄羅斯把兒童送過去」這種容易被寫成相反的關係），不要只寫半句讓下游自己填空。
 1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請**優先挑選有內文摘錄的新聞**（沒有 `⚠薄素材` 標記的），再從國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**刻意穿插 2～3 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），其中**至少 1 則請安排在第三單元的倒數第二則**，讓整集 30 分鐘有呼吸感、結尾不要壓在沉重新聞上。
-   **重大刑事案件與司法判決可以收錄**：只要確實是國際大報頭版等級的世界新聞（恐攻、重大槍擊事件、知名人士判決、戰爭罪或人權審判、國家級資安犯罪），就該收，不要因為題材敏感而跳過；但請聚焦制度、政策與國際影響，不要收錄血腥細節或碎屍等令人不適的描述，也**一律跳過地方性社會個案與名人八卦**。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
+   **刑案與司法判決的收錄判準：看它有沒有「國家或國際層級的意涵」，不是看討論度高不高。**
+   - **可以收**：恐怖攻擊、戰爭罪與人權審判、國家級資安或間諜犯罪、牽動政治格局或制度的重大判決（例如前國安顧問違法保存機密文件被判刑）、引發國際制裁或外交後果的案件。重點聊制度、政策與國際影響。
+   - **一律跳過**：單一受害者的謀殺、情殺、家庭或商業糾紛命案 —— **不論當事人多有名、社群討論度多高、幾家大報都報了，都跳過**。這種案子對世界局勢沒有意涵，只是社會新聞。
+     （負面實例：香港名媛蔡天鳳遭前夫家人殺害案 —— 即使 BBC Asia 連報兩則、全網熱議，**也不可收錄**，因為它是一起私人恩怨的個案。）
+     （正面實例：美國前國安顧問波頓因違法保存機密文件被判六個月 —— 可以收，因為它牽動美國政府對高層機密管控的制度。）
+   - **絕對禁止**出現遺體、分屍、碎屍、絞肉、虐殺等任何血腥細節，也不可寫進 `episode_title`。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
 2. **嚴格跨單元去重（極重要）**：每一則新聞、同一個人物或同一個事件**只能分配給最適合的 1 個單元**，絕對禁止在兩個不同單元重複安排同一新聞（例如：黃仁勳／輝達聽證若放進美股或科技單元，國際政治單元就**不可再提輝達**；加密威脅若放進科技單元，美股單元就不要重複展開）。每個單元必須呈現**完全不同的新題材**。
 3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 4. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
@@ -670,6 +743,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
         if start != -1 and end != -1:
             json_str = json_str[start : end + 1]
     brief = json.loads(json_str)
+    brief["dropped_stories"] = _drop_unairable_stories(brief)
     if "episode_title" in brief:
         brief["episode_title"] = _sanitize_taiwan_terms(brief["episode_title"])
     if "episode_summary" in brief:
@@ -702,24 +776,29 @@ _SIMPLIFIED_CHARS = str.maketrans({
 })
 
 
-_FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９", "0123456789")
-_CN_TO_ARABIC = {"零": "0", "一": "1", "二": "2", "三": "3", "四": "4",
+_FULLWIDTH_DIGITS = str.maketrans("０１２３４５６７８９○", "0123456789\u3007")
+_CN_TO_ARABIC = {"零": "0", "〇": "0", "一": "1", "二": "2", "三": "3", "四": "4",
                  "五": "5", "六": "6", "七": "7", "八": "8", "九": "9"}
+_MIXED_RUN_RE = re.compile(r"[零〇一二三四五六七八九0-9]{2,}")
 
 
 def _fix_mixed_numerals(text: str) -> str:
-    """Repair "五０個基點" -> "50個基點".
+    """Normalise a numeral run that mixes Chinese and Arabic digits.
 
-    Gemini occasionally emits a Chinese digit followed by Arabic digits for a
-    single number. TTS reads that as two separate numbers, so normalise the
-    leading Chinese digit instead of leaving it to the voice model.
+    Gemini emits these for single numbers: "五０個基點" and "二〇2七年" both
+    appeared on 2026-12-05. TTS reads the mixed run as two separate numbers, so
+    convert the whole run to Arabic whenever any Arabic digit is present.
+    An all-Chinese run is left alone, since that is how the show reads numbers.
     """
     text = text.translate(_FULLWIDTH_DIGITS)
-    return re.sub(
-        r"([零一二三四五六七八九])(?=[0-9])",
-        lambda m: _CN_TO_ARABIC[m.group(1)],
-        text,
-    )
+
+    def _repl(m: re.Match) -> str:
+        run = m.group(0)
+        if not any(c.isdigit() for c in run):
+            return run
+        return "".join(_CN_TO_ARABIC.get(c, c) for c in run)
+
+    return _MIXED_RUN_RE.sub(_repl, text)
 
 
 def _sanitize_taiwan_terms(text: str) -> str:
@@ -838,7 +917,11 @@ def generate_segment_script(
     prior_points: List[str] = []
     for p_idx, (pts, p_target, p_first, p_last) in enumerate(part_specs):
         is_last_part = p_idx == len(part_specs) - 1
-        p_turns = max(18, int(p_target / 58))
+        # Anchor on turns per story. Measured: a char-count target alone gets ~38%
+        # delivery, because the model writes a tight summary of the material and
+        # stops. 2026-12-05: asked for 6,600 chars in segment 1, got 2,527.
+        turns_per_story = 10
+        p_turns = max(14, turns_per_story * max(1, len(pts)))
         end_rule = final_ending_note if is_last_part else mid_part_ending_note
 
         if p_idx == 0:
@@ -874,8 +957,10 @@ def generate_segment_script(
 【銜接要求】
 {p_continuity}
 
-【字數與回合數硬性目標】
-- 請紮實寫滿約 **{p_target} 個中文字**（至少 **{int(p_target * 0.9)} 字**，約 **{p_turns} 輪**短回合一來一往對話），把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角聊深聊透，**絕對不要提早收尾**。
+【回合數硬性目標 — 這是最重要的量化要求】
+- 本部分有 **{len(pts)} 則**新聞，**每則新聞至少聊 {turns_per_story} 個回合**，本部分合計**至少 {p_turns} 個回合**。
+- 回合數不足就是不合格。每輪 55～95 字，{p_turns} 個回合約 {p_turns * 70} 字。
+- 請把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角都聊到，**絕對不要寫成摘要後就收尾**。
 - **嚴禁重複繞圈、嚴禁抄寫前文最後幾句、嚴禁進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞。
 - 每輪台詞維持 **55～95 字**（每輪太短會讓整集長度不足），保持輕快好朋友聊天的節奏。
 - **回合數是硬性下限**：本部分必須寫滿至少 {p_turns} 輪對話，寫不到就是不合格，請繼續往下聊到足夠的輪數。
@@ -960,15 +1045,20 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
 
     brief_map = {s.get("id"): s for s in brief.get("segments", [])}
     payload = []
+    index: Dict[str, Dict] = {}
+    counter = 0
     for seg in episode.get("segments", []):
+        turns_payload = []
+        for t in seg.get("dialogue", []):
+            tid = f"t{counter}"
+            counter += 1
+            index[tid] = t
+            turns_payload.append({"id": tid, "speaker": t["speaker"], "text": t["text"]})
         payload.append({
             "segment_id": seg.get("id"),
             "title": seg.get("title"),
             "sourced_material": brief_map.get(seg.get("id"), {}).get("talking_points", []),
-            "dialogue": [
-                {"turn": i, "speaker": t["speaker"], "text": t["text"]}
-                for i, t in enumerate(seg.get("dialogue", []))
-            ],
+            "dialogue": turns_payload,
         })
 
     prompt = f"""今天是 {date_str}。你是國際新聞 Podcast 的事實查核編輯。
@@ -989,11 +1079,10 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
 {{
   "corrections": [
     {{
-      "segment_id": "該單元的 id",
-      "turn": 該回合的 turn 編號（整數）,
+      "id": "出問題那一句的 id（照抄，例如 t57）",
       "category": "relation|number|unsourced|missing_response|naming",
       "problem": "20 字內說明哪裡錯",
-      "original": "原本那句的前 15 個字（給程式對位用）",
+      "original": "**逐字抄錄**那一句原文的前 20 個字（一個字都不要改，程式會用它確認位置）",
       "corrected": "改寫後的完整句子。**只能修正事實**，其餘用字、語氣、長度盡量維持原樣；不要加入素材沒有的新數字。"
     }}
   ]
@@ -1017,6 +1106,10 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
             ),
         )
         text = resp.text.strip()
+        try:
+            (OUTPUT_DIR / f"{date_str}_factcheck_raw.txt").write_text(text, encoding="utf-8")
+        except Exception:
+            pass
         match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
         json_str = match.group(1) if match else text
         if not json_str.startswith("{"):
@@ -1025,39 +1118,49 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
                 raise ValueError("回應裡沒有 JSON")
             json_str = json_str[start : end + 1]
         proposed = json.loads(json_str).get("corrections", []) or []
+        report["raw_len"] = len(text)
+        print(f"[factcheck] 模型提出 {len(proposed)} 項（原始回應 {len(text)} 字元）")
     except Exception as exc:
         report["error"] = f"{type(exc).__name__}: {exc}"
         print(f"[factcheck] ⚠ 查核失敗，稿子原樣保留（{report['error']}）")
         return report
 
     report["checked"] = True
-    seg_map = {s.get("id"): s for s in episode.get("segments", [])}
+    seg_of = {
+        id(t): seg
+        for seg in episode.get("segments", [])
+        for t in seg.get("dialogue", [])
+    }
+    all_turns = list(index.values())
     for c in proposed:
-        seg = seg_map.get(c.get("segment_id"))
         label = f"{c.get('category','?')}｜{c.get('problem','')}"
-        if seg is None:
-            report["rejected"].append({"why": "找不到該單元", "detail": label})
-            continue
-        turns = seg.get("dialogue", [])
-        idx = c.get("turn")
-        if not isinstance(idx, int) or not 0 <= idx < len(turns):
-            report["rejected"].append({"why": "turn 編號超出範圍", "detail": label})
-            continue
-        head = str(c.get("original", ""))[:15]
-        if head and not turns[idx]["text"].startswith(head[:10]):
-            report["rejected"].append({"why": "對位失敗（原句不符）", "detail": label})
-            continue
+        head = str(c.get("original", "")).strip()[:20]
+        turn = index.get(str(c.get("id", "")))
+        # The id is a hint; the quoted original decides. On 2026-12-05 the model
+        # named the wrong segment and turn for a real error it had spotted.
+        if turn is None or (head and head[:12] not in turn["text"]):
+            if len(head) < 8:
+                report["rejected"].append({"why": "原句引用太短，無法定位", "detail": label})
+                continue
+            matches = [t for t in all_turns if head[:12] in t["text"]]
+            if len(matches) != 1:
+                report["rejected"].append(
+                    {"why": f"定位失敗（原句在稿中出現 {len(matches)} 次）", "detail": label}
+                )
+                continue
+            turn = matches[0]
+        seg = seg_of.get(id(turn), {})
         sourced = _significant_numbers(
-            json.dumps(brief_map.get(c.get("segment_id"), {}).get("talking_points", []), ensure_ascii=False)
+            json.dumps(brief_map.get(seg.get("id"), {}).get("talking_points", []), ensure_ascii=False)
         )
-        before = turns[idx]["text"]
-        why = _apply_correction(turns[idx], str(c.get("corrected", "")), sourced)
+        before = turn["text"]
+        why = _apply_correction(turn, str(c.get("corrected", "")), sourced)
         if why:
             report["rejected"].append({"why": why, "detail": label})
         else:
             report["corrections"].append({
-                "segment": seg.get("title"), "turn": idx, "category": c.get("category"),
-                "problem": c.get("problem"), "before": before, "after": turns[idx]["text"],
+                "segment": seg.get("title"), "category": c.get("category"),
+                "problem": c.get("problem"), "before": before, "after": turn["text"],
             })
 
     episode["total_chars"] = sum(
