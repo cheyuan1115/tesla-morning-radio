@@ -145,13 +145,30 @@ def synthesize_sentence_guarded(
         audio = np.concatenate(chunks, axis=-1).squeeze()
         dur = len(audio) / sr
         rms = float(np.sqrt(np.mean(audio ** 2))) if len(audio) else 0.0
-        in_range = (min_expected_sec <= dur <= max_expected_sec) and (rms >= 0.012)
-        score = (100.0 if in_range else 0.0) - abs(dur - units * 0.21)
+        # A clipped final syllable costs 0.1-0.2s out of a 12s turn, which hides
+        # inside the normal spread of speaking rate (measured 2026-12-05: median
+        # 0.222 s per character, sd 0.013), so duration cannot catch it. The tail
+        # amplitude can: a finished sentence has decayed to silence (median tail
+        # ratio 0.000, 90th percentile 0.043), while generation that stopped
+        # mid-syllable leaves the last frames loud. 2 turns of 142 ended that way.
+        tail_n = int(sr * 0.025)
+        tail = audio[-tail_n:] if len(audio) > tail_n else audio
+        tail_rms = float(np.sqrt(np.mean(tail ** 2))) if len(tail) else 0.0
+        clean_end = (tail_rms / max(rms, 1e-6)) <= 0.20
+        in_range = (min_expected_sec <= dur <= max_expected_sec) and (rms >= 0.012) and clean_end
+        score = (100.0 if in_range else 0.0) - abs(dur - units * 0.21) - (0.0 if clean_end else 25.0)
         if score > best_score:
             best_audio, best_sr, best_score = audio, sr, score
         if in_range:
             return audio, sr
-        reason = "silent" if rms < 0.012 else ("short" if dur < min_expected_sec else "too-long/loop")
+        if rms < 0.012:
+            reason = "silent"
+        elif not clean_end:
+            reason = f"cut-tail (tail/rms={tail_rms / max(rms, 1e-6):.2f})"
+        elif dur < min_expected_sec:
+            reason = "short"
+        else:
+            reason = "too-long/loop"
         print(f"  [guard] {reason} ({dur:.2f}s, rms={rms:.3f}) for '{fixed_text[:20]}...', retrying ({attempt}/{max_attempts})", flush=True)
 
     return best_audio, best_sr

@@ -127,6 +127,11 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("願聞其詳", "說來聽聽"),
     ("所言甚是", "說得沒錯"),
     ("哈囉", "嗨"),
+    # Nobody left the room, so there is nothing to come back from.
+    ("回來囉，", ""),
+    ("回來了，", ""),
+    ("我們回來了。", ""),
+    ("歡迎回來，", ""),
     # Observed slips, 2026-12-05
     ("沒對，", "沒錯，"),
     ("沒對。", "沒錯。"),
@@ -645,12 +650,15 @@ COFFEE_OPENERS = [
 ]
 
 
+# No "回來了" / "回來囉" after the break: it announces the edit instead of
+# carrying on the conversation, and it sounds odd when nobody went anywhere.
+# Open straight on the subject.
 SEGMENT_OPENERS = (
-    "例如「休息回來，我們接著看…」",
     "例如「我們換個方向，來聊…」",
     "例如「接下來這塊也很有意思…」",
     "例如「好，那我們把焦點轉到…」",
-    "例如「回來囉，這一段想跟你聊…」",
+    "例如「說到這個，我一直想問你…」",
+    "例如「下一則我覺得滿有意思的…」",
 )
 
 
