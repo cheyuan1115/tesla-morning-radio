@@ -104,7 +104,7 @@ def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8
     return items
 
 
-def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
+def fetch_all_news(max_per_category: int = 30) -> Dict[str, List[Dict]]:
     """Fetch RSS feeds in parallel and round-robin interleave so every paper's #1-#3 front-page stories are always included."""
     feed_buckets: Dict[str, List[List[Dict]]] = {cat: [] for cat in RSS_FEEDS}
     future_meta = {}

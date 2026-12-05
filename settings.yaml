@@ -12,27 +12,27 @@ hosts:
     name: 阿凱
     voice: Puck
 watchlist:
-  - TSLA (Tesla / 電動車與自動駕駛)
-  - NVDA (NVIDIA / AI 晶片)
-  - TSMC (台積電 / 半導體先進製程)
-  - Fed (美國聯準會利率與通膨)
-  - OpenAI / Google / Anthropic AI 進展
+- TSLA (Tesla / 電動車與自動駕駛)
+- NVDA (NVIDIA / AI 晶片)
+- TSMC (台積電 / 半導體先進製程)
+- Fed (美國聯準會利率與通膨)
+- OpenAI / Google / Anthropic AI 進展
 extra_topics: []
 exclude_topics:
-  - 台灣國內政治、政黨攻防、立法院、選舉、罷免、政治人物口水
-  - 娛樂八卦與地方社會案件
+- 台灣國內政治、政黨攻防、立法院、選舉、罷免、政治人物口水
+- 娛樂八卦與地方社會案件
 banned_words:
-  - 乾貨
-  - 賽道
-  - 重磅
-  - 壓力山大
-  - 賦能
-  - 抓手
-  - 內捲
-  - 底層邏輯
-  - 破圈
-  - 出圈
-  - 硬核
+- 乾貨
+- 賽道
+- 重磅
+- 壓力山大
+- 賦能
+- 抓手
+- 內捲
+- 底層邏輯
+- 破圈
+- 出圈
+- 硬核
 segments:
   tech_business:
     enabled: true
@@ -45,33 +45,51 @@ segments:
     weight: 20
 rss_feeds:
   tech_business:
-    - name: CNBC 頭條財經
-      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
-    - name: CNBC 全球市場
-      url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258
-    - name: BBC Business 商業財經
-      url: https://feeds.bbci.co.uk/news/business/rss.xml
-    - name: NPR Business 財經
-      url: https://feeds.npr.org/1006/rss.xml
-    - name: Financial Times 金融時報頭版
-      url: https://www.ft.com/rss/home
-    - name: WSJ 華爾街日報商業
-      url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
-    - name: TechCrunch
-      url: https://techcrunch.com/feed/
+  - name: CNBC 頭條財經
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114
+  - name: CNBC 全球市場
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258
+  - name: BBC Business 商業財經
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+  - name: NPR Business 財經
+    url: https://feeds.npr.org/1006/rss.xml
+  - name: Financial Times 金融時報頭版
+    url: https://www.ft.com/rss/home
+  - name: WSJ 華爾街日報商業
+    url: https://feeds.content.dowjones.io/public/rss/WSJcomUSBusiness
+  - name: TechCrunch
+    url: https://techcrunch.com/feed/
+  - name: ABC News 財經
+    url: https://feeds.abcnews.com/abcnews/moneyheadlines
+  - name: CBS News MoneyWatch
+    url: https://www.cbsnews.com/latest/rss/moneywatch
+  - name: Ars Technica 科技
+    url: https://feeds.arstechnica.com/arstechnica/index
   world_politics:
-    - name: BBC World
-      url: https://feeds.bbci.co.uk/news/world/rss.xml
-    - name: NPR 全球頭條
-      url: https://feeds.npr.org/1001/rss.xml
-    - name: NYT 紐約時報頭版
-      url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
-    - name: WSJ 華爾街日報國際
-      url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
+  - name: BBC World
+    url: https://feeds.bbci.co.uk/news/world/rss.xml
+  - name: NPR 全球頭條
+    url: https://feeds.npr.org/1001/rss.xml
+  - name: NYT 紐約時報頭版
+    url: https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
+  - name: WSJ 華爾街日報國際
+    url: https://feeds.content.dowjones.io/public/rss/RSSWorldNews
+  - name: CNN 國際頭條
+    url: http://rss.cnn.com/rss/edition_world.rss
+  - name: ABC News 國際
+    url: https://feeds.abcnews.com/abcnews/internationalheadlines
+  - name: NBC News 國際
+    url: https://feeds.nbcnews.com/nbcnews/public/world
+  - name: Al Jazeera 中東視角
+    url: https://www.aljazeera.com/xml/rss/all.xml
+  - name: Deutsche Welle 歐洲視角
+    url: https://rss.dw.com/rdf/rss-en-all
   asia_taiwan:
-    - name: BBC Asia 亞洲頭條
-      url: https://feeds.bbci.co.uk/news/world/asia/rss.xml
-    - name: Nikkei Asia 日經亞洲
-      url: https://asia.nikkei.com/rss/feed/nar
-    - name: Financial Times 亞太版
-      url: https://www.ft.com/world/asia-pacific?format=rss
+  - name: BBC Asia 亞洲頭條
+    url: https://feeds.bbci.co.uk/news/world/asia/rss.xml
+  - name: Nikkei Asia 日經亞洲
+    url: https://asia.nikkei.com/rss/feed/nar
+  - name: Financial Times 亞太版
+    url: https://www.ft.com/world/asia-pacific?format=rss
+  - name: Channel NewsAsia 亞洲
+    url: https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml
