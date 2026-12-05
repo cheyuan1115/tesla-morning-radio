@@ -380,6 +380,44 @@ def _drop_unairable_stories(brief: Dict) -> List[str]:
     return dropped
 
 
+# Only an accusation against a named party needs the other side's answer. A bare
+# "調查" does not: an accident investigation is not an allegation, and forcing a
+# "no comment obtained" line into that story would be worse than the gap.
+_ALLEGATION_RE = re.compile(
+    r"指控|指稱|涉嫌|被控|遭控|控告|起訴|洩密|收賄|行賄|貪污|詐欺|間諜|情報人員"
+    r"|allege|accus|indict|espionage|bribe|fraud"
+)
+
+
+def _verify_allegation_balance(brief: Dict) -> List[str]:
+    """Require a response from the other side whenever a named party is accused.
+
+    Measured 2026-12-05: the episode reported Jensen Huang's contact with a woman
+    described as a suspected Chinese intelligence operative, and carried neither
+    Beijing's denial nor his own testimony that he did not believe she was one.
+    """
+    problems: List[str] = []
+    for seg in brief.get("segments", []):
+        for pt in seg.get("talking_points", []):
+            if not isinstance(pt, dict):
+                continue
+            blob = json.dumps(
+                {k: v for k, v in pt.items() if k != "must_include"}, ensure_ascii=False
+            )
+            if _ALLEGATION_RE.search(blob) and not (pt.get("must_include") or []):
+                head = str(pt.get("headline", ""))[:46]
+                pt["must_include"] = [
+                    "本則涉及對具名對象的指控，但素材裡沒有對方的回應。"
+                    "請在對話中明確說出「目前還沒看到當事方的正式回應」，不要讓指控聽起來像已經定案。"
+                ]
+                problems.append(f"指控類新聞沒帶當事方回應，已要求註明：{head}")
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 則指控類新聞缺少另一方說法：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
+
+
 def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
     """Check each talking point's source_quote really occurs in the RSS digest.
 
@@ -692,6 +730,8 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
    - **不可以**當成一則 talking point 的主題來展開，除非素材裡另有一則**有內文**的新聞在講同一個事件 —— 這時請把 `source_quote` 引用那則**有內文**的新聞，並在 `key_facts` 裡只寫兩則素材都支持的事實。
    - 找不到有內文的佐證就**直接跳過這則新聞**。素材每天有數十則有內文的新聞可選，不缺題材，寧可換一則也不要硬掰。
    - 絕對不要把薄素材的一句摘要擴寫成看似完整的脈絡。
+   **具名指控必須帶另一方說法**：凡是報導某個具名的人或企業被指控、被調查、被起訴、或被單方面指稱做了什麼，`must_include` 一定要填入對方的否認或回應。
+   （實例：報導黃仁勳與「涉嫌中國情報人員 Alice Huang」往來時，`must_include` 必須包含「北京否認該女子為情報人員」以及「黃仁勳證稱他不認為對方是情報人員、是看媒體報導才知道相關疑慮」。只講指控不講否認，就是不合格。）
    最容易出錯的是**關係與方位**：誰對誰做了什麼、事情發生在哪一國、是誰送誰過去。請完全照 `source_quote` 的語序判讀，不要反過來。
    （實例：素材寫 "Ukrainian children were sent to a North Korean retreat"，意思是營區**在北韓**、兒童被送**過去**；寫成「北韓在海外設立的營區」就是把關係讀反了。）
 0. **事實紀律（最重要）**：`key_facts` 裡的每一項都會被下游寫稿階段當成唯一可用的事實來源，**寫稿階段不准自行補充任何 `key_facts` 以外的數字、人名、地名或機構**。所以請把這則新聞講清楚所需要的事實**完整列進 `key_facts`**，特別是**事件發生的地點與主事方**（例如「營區位於北韓元山」「是俄羅斯把兒童送過去」這種容易被寫成相反的關係），不要只寫半句讓下游自己填空。
@@ -720,7 +760,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
           "headline": "這則新聞一句話講完是什麼",
           "detail": "80～150 字的查證後脈絡：誰、在哪裡、做了什麼、為什麼重要",
           "key_facts": ["每個具體數字／金額／百分比／人名／地名／機構名各列一條，且必須完全來自 RSS 素材或 Google 搜尋結果"],
-          "must_include": ["本則若涉及指控、爭議或單方面說法，請在此列出必須一併講出的當事方回應或否認；沒有就給空陣列"],
+          "must_include": ["若本則涉及對具名個人或企業的指控、調查、爭議或任何單方面說法，**此欄不可為空**：請用 Google 搜尋查出被指控一方的否認、說法或回應，逐條列出。查不到任何回應就寫「截稿前未取得當事方回應」。只有純政策、數據、產業動態類的新聞才可以給空陣列"],
           "tone": "hard 或 light（light = 輕鬆趣聞）"
         }}
       ]
@@ -749,6 +789,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
             json_str = json_str[start : end + 1]
     brief = json.loads(json_str)
     brief["dropped_stories"] = _drop_unairable_stories(brief)
+    brief["balance_warnings"] = _verify_allegation_balance(brief)
     if "episode_title" in brief:
         brief["episode_title"] = _sanitize_taiwan_terms(brief["episode_title"])
     if "episode_summary" in brief:
