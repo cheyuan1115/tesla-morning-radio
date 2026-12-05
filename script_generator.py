@@ -1286,8 +1286,14 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
     print(f"[factcheck] 套用 {len(report['corrections'])} 項、退回 {len(report['rejected'])} 項")
     for c in report["corrections"]:
         print(f"    ✎ [{c['category']}] {c['problem']}")
-        print(f"       舊：{c['before'][:64]}")
-        print(f"       新：{c['after'][:64]}")
+        # Window on the edit itself. A fixed prefix hid the change whenever it
+        # landed past the cut, which is most of the time now that corrections are
+        # fragment-sized.
+        before, after = c["before"], c["after"]
+        head = len(os.path.commonprefix([before, after]))
+        start = max(0, head - 16)
+        print(f"       舊：{'…' if start else ''}{before[start:head + 40]}")
+        print(f"       新：{'…' if start else ''}{after[start:head + 40]}")
     for r in report["rejected"]:
         print(f"    ✗ 退回（{r['why']}）：{r['detail']}")
     return report
