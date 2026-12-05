@@ -16,14 +16,14 @@
     <itunes:category text="News" />
     <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>[2026-12-05] 比特幣量子警訊與AI泡沫疑慮、俄核研中心爆炸與波頓判刑、台積電美國擴廠與星鏈進軍印度</title>
-      <description>今日聚焦比特幣因後量子密碼學示警大跌、美股科技類股重挫與美國非農就業意外下滑、OECD經濟展望與AI實驗室資安警訊；俄羅斯薩羅夫核子研究中心爆炸、前白宮國安顧問波頓判刑、德國防長喊話美國力挺烏克蘭；以及台積電亞利桑那五廠齊發與星鏈通過印度安全審查。
+      <title>[2026-12-05] 輝達財報延後與內部控制漏洞、美國11月非農就業意外下滑、印度央行強升息50基點</title>
+      <description>今日全球市場震盪，輝達因內部控制漏洞與執行長聽證風波宣布延後財報引發科技股賣壓；美國11月就業人口意外縮減6千人，牽動聯準會動向；同時印度央行因通膨升溫祭出超預期升息。國際間則關注俄羅斯核研究中心爆炸及美國前國安顧問波頓因洩密入獄等要聞。
 
-【今日參考來源】CNBC：Bitcoin post-quantum cryptography threat and sell-off / OECD：Global Economic Outlook and buffers wearing thin / BBC Business：Nvidia shares tumble and US markets slide on AI concerns / CNBC 全球市場：November US jobs report 6,000 drop / Financial Times：Anthropic and OpenAI systems vulnerable to Chinese state hackers / BBC World：Explosion at Russian nuclear centre in Sarov / WSJ 國際：German Defense Minister warns U.S. on Russia / NPR 全球頭條：John Bolton sentenced to 6 months in prison</description>
+【今日參考來源】CNBC：輝達執行長國會聽證與財報延後 / BBC Business：美國11月非農就業意外下滑與美股回檔 / Financial Times：輝達財務報告內部控制發現重大缺失 / CNBC 全球市場： OECD警示全球經濟緩衝變薄與AI拋售潮 / WSJ 商業：比特幣面臨量子運算威脅與共識挑戰 / TechCrunch：Yo通訊App推出加密重啟版 / BBC World：俄羅斯薩羅夫核研究中心發生爆炸 / WSJ 國際：美軍F-16戰機墜毀荷姆茲海峽附近</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-05</guid>
-      <pubDate>Sat, 05 Dec 2026 05:17:12 +0800</pubDate>
-      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-05.mp3?v=202612050517" length="19259185" type="audio/mpeg" />
-      <itunes:duration>20:04</itunes:duration>
+      <pubDate>Sat, 05 Dec 2026 08:51:41 +0800</pubDate>
+      <enclosure url="https://cheyuan1115.github.io/tesla-morning-radio/2026-12-05.mp3?v=202612050851" length="25900556" type="audio/mpeg" />
+      <itunes:duration>26:59</itunes:duration>
       <itunes:explicit>false</itunes:explicit>
     </item>
     <item>
