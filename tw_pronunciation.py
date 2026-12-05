@@ -89,6 +89,112 @@ def _format_iso_dates(text: str) -> str:
     return re.sub(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", _repl, text)
 
 
+# ─────────────────────────────────────────────────────────────────────
+# Arabic numerals -> spoken Mandarin.
+#
+# Qwen3-TTS reads a digit run one digit at a time: "2,650 億美元" came out as
+# "二六五零億", "5%" never became "百分之五", and "12 月 4 日" was spelled out.
+# The model writes Chinese numerals most of the time but not always, so convert
+# whatever is left here, in the hidden pronunciation layer, where it never
+# changes the text a human reads.
+# ─────────────────────────────────────────────────────────────────────
+
+_CN_D = "零一二三四五六七八九"
+_UNITS = ("", "十", "百", "千")
+
+
+def _cn_below_10k(n: int, colloquial: bool) -> str:
+    """0-9999. colloquial=True reads a leading 2 as 兩 (兩百五十三, not 二百五十三)."""
+    if n == 0:
+        return _CN_D[0]
+    out = ""
+    digits = str(n)
+    length = len(digits)
+    for i, ch in enumerate(digits):
+        d = int(ch)
+        pos = length - i - 1          # 0=ones, 1=tens, 2=hundreds, 3=thousands
+        if d == 0:
+            if out and not out.endswith(_CN_D[0]) and int(digits[i:]) != 0:
+                out += _CN_D[0]
+            continue
+        if d == 1 and pos == 1 and not out:
+            out += _UNITS[pos]        # 十五, not 一十五
+            continue
+        name = _CN_D[d]
+        if d == 2 and colloquial and pos >= 2:
+            name = "兩"               # 兩百, 兩千
+        out += name + _UNITS[pos]
+    return out
+
+
+def _cn_int(n: int, colloquial: bool = True) -> str:
+    if n < 0:
+        return "負" + _cn_int(-n, colloquial)
+    if n < 10000:
+        return _cn_below_10k(n, colloquial)
+    for scale, name in ((10 ** 12, "兆"), (10 ** 8, "億"), (10 ** 4, "萬")):
+        if n >= scale:
+            high, low = divmod(n, scale)
+            head = _cn_int(high, colloquial)
+            if colloquial and head == "二":
+                head = "兩"           # 兩萬, 兩億 -- never 二萬
+            out = head + name
+            if low:
+                # 兩億零三百 needs the 零; 兩億三千 does not.
+                if low < scale // 10:
+                    out += _CN_D[0]
+                out += _cn_int(low, colloquial)
+            return out
+    return _cn_below_10k(n, colloquial)
+
+
+def _cn_number(token: str, colloquial: bool = True) -> str:
+    """"2,650" -> 兩千六百五十 ; "3.2" -> 三點二"""
+    token = token.replace(",", "").strip()
+    if not token:
+        return token
+    if "." in token:
+        whole, _, frac = token.partition(".")
+        head = _cn_int(int(whole), colloquial) if whole else _CN_D[0]
+        return head + "點" + "".join(_CN_D[int(c)] for c in frac if c.isdigit())
+    try:
+        return _cn_int(int(token), colloquial)
+    except ValueError:
+        return token
+
+
+def _cn_digits(token: str) -> str:
+    """Read digit by digit, which is how a year is said: 2027 -> 二零二七."""
+    return "".join(_CN_D[int(c)] for c in token if c.isdigit())
+
+
+def _speak_numbers(text: str) -> str:
+    # Percentages first, so the number inside is not consumed by a later rule.
+    text = re.sub(r"([\d,]+(?:\.\d+)?)\s*%", lambda m: "百分之" + _cn_number(m.group(1)), text)
+    # A year is read digit by digit, unlike every other number.
+    text = re.sub(r"(?<!\d)(\d{4})\s*年", lambda m: _cn_digits(m.group(1)) + "年", text)
+    # Dates.
+    text = re.sub(r"(?<!\d)(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]",
+                  lambda m: f"{_cn_int(int(m.group(1)), False)}月{_cn_int(int(m.group(2)), False)}號", text)
+    text = re.sub(r"(?<!\d)(\d{1,2})\s*月(?!\s*\d)",
+                  lambda m: _cn_int(int(m.group(1)), False) + "月", text)
+    text = re.sub(r"(?<!\d)(\d{1,2})\s*[日號](?!\s*\d)",
+                  lambda m: _cn_int(int(m.group(1)), False) + "號", text)
+    # Hardware and form names: F-16 -> F十六, 10-Q -> 十Q.
+    text = re.sub(r"(?<![A-Za-z0-9])([A-Za-z]{1,3})-(\d{1,3})(?![0-9])",
+                  lambda m: m.group(1) + _cn_int(int(m.group(2)), False), text)
+    text = re.sub(r"(?<![A-Za-z0-9])(\d{1,3})-([A-Za-z]{1,3})(?![A-Za-z])",
+                  lambda m: _cn_int(int(m.group(1)), False) + m.group(2), text)
+    # Scaled amounts, then anything still left.
+    text = re.sub(r"([\d,]+(?:\.\d+)?)\s*(兆|億|萬|千|百)",
+                  lambda m: _cn_number(m.group(1)) + m.group(2), text)
+    text = re.sub(r"(?<![\w.])([\d,]+(?:\.\d+)?)(?![\w%])", lambda m: _cn_number(m.group(1)), text)
+    # The digits often arrived spaced off from their unit ("高達 2,650 億"), and
+    # the gap becomes an audible pause once they are words.
+    text = re.sub(r"(?<=[一-鿿])\s+(?=[一-鿿])", "", text)
+    return text
+
+
 _ZHU_WORDS = ("著作", "著名", "顯著", "显著", "卓著", "昭著", "原著", "名著", "編著", "编著", "合著", "著稱", "著称", "著述", "專著", "专著")
 
 
@@ -109,6 +215,7 @@ def _fix_zhe(text: str) -> str:
 def apply_tw_pronunciation(text: str) -> str:
     """Clean awkward particles and apply Taiwan Mandarin phonetic overrides for Qwen3-TTS."""
     text = _format_iso_dates(text)
+    text = _speak_numbers(text)
     text = re.sub(r"^[欸哎]\s*[，,]?\s*", "", text)
     text = re.sub(r"([，。！？!?\s])[欸哎](?=[，。！？!?\s\u4e00-\u9fff])", r"\1", text)
     text = text.replace("哈囉", "嗨")

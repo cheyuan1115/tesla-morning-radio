@@ -7,6 +7,7 @@ from typing import Dict, List
 from google import genai
 from google.genai import types
 
+from tw_pronunciation import _cn_int
 from config import (
     EPISODE_MINUTES,
     EXCLUDE_TOPICS,
@@ -900,6 +901,31 @@ _STUMBLE_RE = re.compile(
 )
 
 
+# A number spelled out digit by digit where a real numeral belongs. Measured
+# 2026-12-05: 253 pages of hearing transcript went out as "兩五三頁", which is how
+# you read a room number, not a quantity. Only convert a run of three or more
+# digit characters carrying no scale word and followed by a counter, so "一兩天",
+# "三五成群" and a year read as "二零二七年" are all left alone.
+_DIGIT_WORD = {"零": "0", "〇": "0", "○": "0", "一": "1", "二": "2", "兩": "2",
+               "三": "3", "四": "4", "五": "5", "六": "6", "七": "7", "八": "8", "九": "9"}
+_DIGIT_STRING_RE = re.compile(
+    r"(?<![零〇○一二三四五六七八九十百千萬億兆兩點])"
+    r"([零〇○一二三四五六七八九兩]{3,4})"
+    r"(?=頁|人|家|間|位|名|元|億|萬|席|架|艘|輛|件|項|票|個|隻|筆|戶|坪|公|美|日圓|歐元)"
+)
+
+
+def _fix_digit_string_numerals(text: str) -> str:
+    def _repl(m: re.Match) -> str:
+        run = m.group(1)
+        if run[0] in "零〇○":
+            return run                      # a leading zero means it is an id, not a count
+        value = int("".join(_DIGIT_WORD[c] for c in run))
+        return _cn_int(value)
+
+    return _DIGIT_STRING_RE.sub(_repl, text)
+
+
 def _strip_fake_stumbles(text: str) -> str:
     chunks = text.split("，")
     out: List[str] = []
@@ -913,6 +939,7 @@ def _strip_fake_stumbles(text: str) -> str:
 
 def _sanitize_taiwan_terms(text: str) -> str:
     text = _strip_fake_stumbles(text)
+    text = _fix_digit_string_numerals(text)
     text = _fix_mixed_numerals(text)
     text = _fix_zero_delta(text)
     text = _strip_fake_stumbles(text)
