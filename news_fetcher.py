@@ -23,12 +23,12 @@ def _clean_html(text: str, max_len: int = 450) -> str:
     return text[:max_len]
 
 
-def _fetch_article_body(url: str, max_chars: int = 1100) -> str:
+def _fetch_article_body(url: str, max_chars: int = 1800) -> str:
     """Best-effort lightweight paragraph extraction so Gemini has real details instead of 1-line teasers."""
     if not url:
         return ""
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=6)
+        resp = requests.get(url, headers=HEADERS, timeout=10)
         if resp.status_code != 200 or "text/html" not in resp.headers.get("Content-Type", ""):
             return ""
         html = resp.text
@@ -140,13 +140,13 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
                 break
         results[cat] = interleaved
 
-    # Enrich top 6 articles per category so Gemini has rich full-body details from non-paywalled major outlets
-    enrich_targets = []
-    for cat, items in results.items():
-        for item in items[:6]:
-            enrich_targets.append(item)
+    # Enrich EVERY candidate, not just the top 6 per category. Measured 2026-12-05:
+    # the old cap produced 11 bodies out of 60 headlines, while fetching all 60
+    # yields 37. A story that arrives as a headline plus one teaser line is what
+    # makes the brief pad the gaps from its own priors.
+    enrich_targets = [item for items in results.values() for item in items]
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as executor:
         future_to_item = {
             executor.submit(_fetch_article_body, item["link"]): item
             for item in enrich_targets
@@ -159,8 +159,20 @@ def fetch_all_news(max_per_category: int = 20) -> Dict[str, List[Dict]]:
                 item["body"] = body
                 enriched_count += 1
 
+    # Flag what we could not read, so downstream prompts can refuse to pad it.
+    thin_by_source: Dict[str, int] = {}
+    for items in results.values():
+        for item in items:
+            if not item.get("body"):
+                item["thin"] = True
+                thin_by_source[item["source"]] = thin_by_source.get(item["source"], 0) + 1
+
     total = sum(len(v) for v in results.values())
-    print(f"[news] Fetched {total} news items across {len(results)} categories ({enriched_count} enriched with article body).")
+    thin_total = sum(thin_by_source.values())
+    print(f"[news] Fetched {total} news items across {len(results)} categories ({enriched_count} with article body, {thin_total} headline-only).")
+    if thin_by_source:
+        worst = sorted(thin_by_source.items(), key=lambda kv: -kv[1])[:4]
+        print("[news] Headline-only (likely paywalled): " + ", ".join(f"{k} x{v}" for k, v in worst))
     return results
 
 
@@ -266,10 +278,14 @@ def format_news_digest(news_by_cat: Dict[str, List[Dict]], market_status: Dict =
     for cat, items in news_by_cat.items():
         lines.append(f"=== {cat.upper()} ===")
         for i, item in enumerate(items, 1):
-            lines.append(f"{i}. [{item['source']}] {item['title']}")
-            if item.get("body"):
+            has_body = bool(item.get("body"))
+            tag = "" if has_body else "  ⚠薄素材"
+            lines.append(f"{i}. [{item['source']}]{tag} {item['title']}")
+            if has_body:
                 lines.append(f"   內文摘錄: {item['body']}")
             elif item.get("summary"):
-                lines.append(f"   摘要: {item['summary']}")
+                lines.append(f"   摘要（僅此一句，沒有內文）: {item['summary']}")
+            else:
+                lines.append("   （只有標題，沒有摘要也沒有內文）")
         lines.append("")
     return "\n".join(lines)

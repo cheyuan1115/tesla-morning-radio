@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from typing import Dict, List
 
@@ -306,6 +307,46 @@ def _significant_numbers(text: str):
     return found
 
 
+def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
+    """Check each talking point's source_quote really occurs in the RSS digest.
+
+    A brief that must copy its receipt verbatim has far less room to invert a
+    relationship. The 2026-12-05 draft turned WSJ's "Ukrainian children were sent
+    to a North Korean retreat" into "a youth camp North Korea set up overseas";
+    that story arrived as a headline plus one summary line with no article body,
+    so the brief padded it from priors.
+    """
+    def squash(text: str) -> str:
+        return re.sub(r"[^0-9a-z\u4e00-\u9fff]", "", text.lower())
+
+    haystack = squash(news_digest)
+    problems: List[str] = []
+    for seg in brief.get("segments", []):
+        for pt in seg.get("talking_points", []):
+            if not isinstance(pt, dict):
+                continue
+            quote = str(pt.get("source_quote", "")).strip()
+            head = str(pt.get("headline", ""))[:40]
+            if not quote:
+                problems.append(f"沒有 source_quote：{head}")
+                continue
+            needle = squash(quote)
+            if len(needle) < 12:
+                problems.append(f"source_quote 太短，無法驗證：{head}")
+            elif needle not in haystack:
+                # Allow a long quote that merges title + summary: check the halves.
+                half = len(needle) // 2
+                if not (needle[:half] in haystack or needle[half:] in haystack):
+                    problems.append(f"source_quote 在素材裡找不到：{head} ← 「{quote[:70]}」")
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 則新聞的來源收據有問題：")
+        for pr in problems[:12]:
+            print(f"    {pr}")
+    else:
+        print("[script] ✅ 所有新聞的 source_quote 都能在 RSS 素材裡找到")
+    return problems
+
+
 def _report_unsourced_numbers(episode: Dict, brief: Dict) -> List[str]:
     """Flag numbers in the script that do not appear in that segment's key_facts.
 
@@ -573,8 +614,15 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 {news_digest}
 
 【嚴格要求】
+0.0 **逐字收據（最重要）**：每則 `talking_points` 都必須填 `source_quote`，**逐字抄錄**素材裡的原句。接著 `detail` 與 `key_facts` **只能是 `source_quote` 加上 Google 搜尋確實查到的內容**，不可以靠常識或印象補。
+   **薄素材規則（最容易出事的地方）**：素材裡凡是標了 `⚠薄素材` 的新聞，代表我們只拿到標題與一句摘要、**讀不到內文**（通常是付費牆）。對這類新聞：
+   - **不可以**當成一則 talking point 的主題來展開，除非素材裡另有一則**有內文**的新聞在講同一個事件 —— 這時請把 `source_quote` 引用那則**有內文**的新聞，並在 `key_facts` 裡只寫兩則素材都支持的事實。
+   - 找不到有內文的佐證就**直接跳過這則新聞**。素材每天有數十則有內文的新聞可選，不缺題材，寧可換一則也不要硬掰。
+   - 絕對不要把薄素材的一句摘要擴寫成看似完整的脈絡。
+   最容易出錯的是**關係與方位**：誰對誰做了什麼、事情發生在哪一國、是誰送誰過去。請完全照 `source_quote` 的語序判讀，不要反過來。
+   （實例：素材寫 "Ukrainian children were sent to a North Korean retreat"，意思是營區**在北韓**、兒童被送**過去**；寫成「北韓在海外設立的營區」就是把關係讀反了。）
 0. **事實紀律（最重要）**：`key_facts` 裡的每一項都會被下游寫稿階段當成唯一可用的事實來源，**寫稿階段不准自行補充任何 `key_facts` 以外的數字、人名、地名或機構**。所以請把這則新聞講清楚所需要的事實**完整列進 `key_facts`**，特別是**事件發生的地點與主事方**（例如「營區位於北韓元山」「是俄羅斯把兒童送過去」這種容易被寫成相反的關係），不要只寫半句讓下游自己填空。
-1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**刻意穿插 2～3 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），其中**至少 1 則請安排在第三單元的倒數第二則**，讓整集 30 分鐘有呼吸感、結尾不要壓在沉重新聞上。
+1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請**優先挑選有內文摘錄的新聞**（沒有 `⚠薄素材` 標記的），再從國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**刻意穿插 2～3 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），其中**至少 1 則請安排在第三單元的倒數第二則**，讓整集 30 分鐘有呼吸感、結尾不要壓在沉重新聞上。
    **重大刑事案件與司法判決可以收錄**：只要確實是國際大報頭版等級的世界新聞（恐攻、重大槍擊事件、知名人士判決、戰爭罪或人權審判、國家級資安犯罪），就該收，不要因為題材敏感而跳過；但請聚焦制度、政策與國際影響，不要收錄血腥細節或碎屍等令人不適的描述，也**一律跳過地方性社會個案與名人八卦**。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
 2. **嚴格跨單元去重（極重要）**：每一則新聞、同一個人物或同一個事件**只能分配給最適合的 1 個單元**，絕對禁止在兩個不同單元重複安排同一新聞（例如：黃仁勳／輝達聽證若放進美股或科技單元，國際政治單元就**不可再提輝達**；加密威脅若放進科技單元，美股單元就不要重複展開）。每個單元必須呈現**完全不同的新題材**。
 3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
@@ -590,6 +638,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
       "talking_points": [
         {{
           "source": "來源媒體（例如 FT / WSJ / CNBC / BBC / Nikkei Asia）",
+          "source_quote": "**逐字抄錄**上方 RSS 素材裡這則新聞的標題或摘要原句（英文就照抄英文，一個字都不要改寫、不要翻譯、不要補字）。這是收據，程式會比對。",
           "headline": "這則新聞一句話講完是什麼",
           "detail": "80～150 字的查證後脈絡：誰、在哪裡、做了什麼、為什麼重要",
           "key_facts": ["每個具體數字／金額／百分比／人名／地名／機構名各列一條，且必須完全來自 RSS 素材或 Google 搜尋結果"],
@@ -873,6 +922,157 @@ def generate_segment_script(
     return full_dialogue
 
 
+def _apply_correction(turn: Dict, corrected: str, sourced_numbers) -> str:
+    """Vet one proposed replacement. Returns a rejection reason, or "" if applied."""
+    original = turn["text"]
+    corrected = _sanitize_taiwan_terms(corrected.strip())
+    if not corrected:
+        return "空字串"
+    if corrected == original:
+        return "沒有變動"
+    ratio = len(corrected) / max(1, len(original))
+    if not 0.6 <= ratio <= 1.6:
+        return f"長度變動過大（{ratio:.2f}x）"
+    if _FAREWELL_RE.search(corrected) and not _FAREWELL_RE.search(original):
+        return "改寫後混入道別語"
+    new_numbers = _significant_numbers(corrected) - _significant_numbers(original)
+    unsourced = [v for v in new_numbers if not any(abs(v - sv) < 0.01 for sv in sourced_numbers)]
+    if unsourced:
+        return f"改寫後出現無來源的數字 {[f'{v:g}' for v in unsourced]}"
+    turn["text"] = corrected
+    return ""
+
+
+def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
+    """Gate 3: a second model pass that looks ONLY for factual problems.
+
+    This replaces the manual proofread. It can only rewrite the text of turns that
+    already exist -- it cannot add, remove or reorder them -- and every proposed
+    rewrite is vetted against the same number-reconciliation rules before it is
+    applied. Any failure here leaves the episode exactly as it was, because a
+    missing fact check is recoverable and a missing episode is not.
+    """
+    report = {"checked": False, "corrections": [], "rejected": [], "error": ""}
+    if os.environ.get("FACT_CHECK", "1") == "0":
+        report["error"] = "FACT_CHECK=0，跳過"
+        print("[factcheck] 已停用，跳過")
+        return report
+
+    brief_map = {s.get("id"): s for s in brief.get("segments", [])}
+    payload = []
+    for seg in episode.get("segments", []):
+        payload.append({
+            "segment_id": seg.get("id"),
+            "title": seg.get("title"),
+            "sourced_material": brief_map.get(seg.get("id"), {}).get("talking_points", []),
+            "dialogue": [
+                {"turn": i, "speaker": t["speaker"], "text": t["text"]}
+                for i, t in enumerate(seg.get("dialogue", []))
+            ],
+        })
+
+    prompt = f"""今天是 {date_str}。你是國際新聞 Podcast 的事實查核編輯。
+下面是今天的逐字稿，以及每個單元當初採訪大綱裡「查證過的素材」。
+
+請**只檢查事實正確性**，不要管文風、節奏、用詞或長度（那些已經有別的流程處理）。
+請用 Google 搜尋確認你有疑慮的敘述。重點抓這五類：
+
+1. **關係或方位被寫反**：誰對誰做了什麼、事情發生在哪一國、是誰送誰過去、誰制裁誰。
+   （例：素材說「烏克蘭兒童被送到北韓的營區」，稿子寫成「北韓在海外設立的營區」就是讀反了。）
+2. **數字與素材不符**：金額、百分比、人數、基點與 key_facts 對不上，或單位錯一個數量級。
+3. **素材沒給卻憑空出現**的人名、地名、機構名、職稱、日期。
+4. **具名指控缺少另一方回應**：報導某個人或企業被指控、被調查，卻沒講出對方的否認或說法。
+   素材的 `must_include` 若有列，更是一定要講到。
+5. **譯名前後不一致**，或使用中國大陸譯名而非台灣慣用譯名。
+
+輸出純 JSON，不要加任何說明文字：
+{{
+  "corrections": [
+    {{
+      "segment_id": "該單元的 id",
+      "turn": 該回合的 turn 編號（整數）,
+      "category": "relation|number|unsourced|missing_response|naming",
+      "problem": "20 字內說明哪裡錯",
+      "original": "原本那句的前 15 個字（給程式對位用）",
+      "corrected": "改寫後的完整句子。**只能修正事實**，其餘用字、語氣、長度盡量維持原樣；不要加入素材沒有的新數字。"
+    }}
+  ]
+}}
+
+如果整份稿子沒有事實問題，就回 {{"corrections": []}}。
+
+【逐字稿與素材】
+{json.dumps(payload, ensure_ascii=False, indent=2)}
+"""
+
+    try:
+        client = _get_client()
+        print(f"[factcheck] 事實查核中（{SCRIPT_MODEL} + Google 搜尋）...")
+        resp = client.models.generate_content(
+            model=SCRIPT_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                temperature=0.0,
+            ),
+        )
+        text = resp.text.strip()
+        match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+        json_str = match.group(1) if match else text
+        if not json_str.startswith("{"):
+            start, end = json_str.find("{"), json_str.rfind("}")
+            if start == -1 or end == -1:
+                raise ValueError("回應裡沒有 JSON")
+            json_str = json_str[start : end + 1]
+        proposed = json.loads(json_str).get("corrections", []) or []
+    except Exception as exc:
+        report["error"] = f"{type(exc).__name__}: {exc}"
+        print(f"[factcheck] ⚠ 查核失敗，稿子原樣保留（{report['error']}）")
+        return report
+
+    report["checked"] = True
+    seg_map = {s.get("id"): s for s in episode.get("segments", [])}
+    for c in proposed:
+        seg = seg_map.get(c.get("segment_id"))
+        label = f"{c.get('category','?')}｜{c.get('problem','')}"
+        if seg is None:
+            report["rejected"].append({"why": "找不到該單元", "detail": label})
+            continue
+        turns = seg.get("dialogue", [])
+        idx = c.get("turn")
+        if not isinstance(idx, int) or not 0 <= idx < len(turns):
+            report["rejected"].append({"why": "turn 編號超出範圍", "detail": label})
+            continue
+        head = str(c.get("original", ""))[:15]
+        if head and not turns[idx]["text"].startswith(head[:10]):
+            report["rejected"].append({"why": "對位失敗（原句不符）", "detail": label})
+            continue
+        sourced = _significant_numbers(
+            json.dumps(brief_map.get(c.get("segment_id"), {}).get("talking_points", []), ensure_ascii=False)
+        )
+        before = turns[idx]["text"]
+        why = _apply_correction(turns[idx], str(c.get("corrected", "")), sourced)
+        if why:
+            report["rejected"].append({"why": why, "detail": label})
+        else:
+            report["corrections"].append({
+                "segment": seg.get("title"), "turn": idx, "category": c.get("category"),
+                "problem": c.get("problem"), "before": before, "after": turns[idx]["text"],
+            })
+
+    episode["total_chars"] = sum(
+        len(t["text"]) for s in episode.get("segments", []) for t in s.get("dialogue", [])
+    )
+    print(f"[factcheck] 套用 {len(report['corrections'])} 項、退回 {len(report['rejected'])} 項")
+    for c in report["corrections"]:
+        print(f"    ✎ [{c['category']}] {c['problem']}")
+        print(f"       舊：{c['before'][:64]}")
+        print(f"       新：{c['after'][:64]}")
+    for r in report["rejected"]:
+        print(f"    ✗ 退回（{r['why']}）：{r['detail']}")
+    return report
+
+
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Orchestrate editorial brief + segmented scriptwriting."""
     brief = create_editorial_brief(news_digest, date_str, mode=mode)
@@ -921,7 +1121,24 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
         "total_chars": total_chars,
         "segments": episode_segments,
     })
+    episode["quote_warnings"] = _verify_source_quotes(brief, news_digest)
+    episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
+    try:
+        (OUTPUT_DIR / f"{date_str}_factcheck.json").write_text(
+            json.dumps(
+                {
+                    "quote_warnings": episode["quote_warnings"],
+                    "fact_check": episode["fact_check"],
+                    "number_warnings": episode["number_warnings"],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+    except Exception as exc:
+        print(f"[factcheck] (could not save report: {exc})")
     return episode
 
 
