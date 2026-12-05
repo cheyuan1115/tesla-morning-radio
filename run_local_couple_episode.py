@@ -27,8 +27,10 @@ from config import ASSETS_DIR, BASE_DIR, OUTPUT_DIR
 from news_fetcher import (
     fetch_all_news,
     fetch_essays,
+    fetch_light,
     fetch_us_market_status,
     format_essay_digest,
+    format_light_digest,
     format_news_digest,
 )
 from rss_builder import build_rss_feed
@@ -236,7 +238,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--reuse-script", default="", help="Path to existing script JSON to synthesize")
     parser.add_argument("--preview-turns", type=int, default=0, help="Only synthesize first N turns (for quick 3-min test)")
-    parser.add_argument("--mode", default="auto", choices=["auto", "news", "essay"], help="auto = essays on Sat/Sun, news on weekdays")
+    parser.add_argument("--mode", default="auto", choices=["auto", "news", "essay", "light"],
+                        help="auto = light on Sat, essays on Sun, news on weekdays")
     parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
@@ -261,9 +264,25 @@ def main() -> None:
         print(f"[local-ep] 1/3 Fetching international news & generating Peggy+Eric script ({date_label})...", flush=True)
         # Saturday and Sunday have no market session and a thin news flow, which
         # is why the weekday pipeline already degrades the finance segment to a
-        # week-ahead preview. Discuss the week's essays instead.
+        # week-ahead preview. The weekend discusses instead of reporting, and the
+        # two days differ: Saturday is coffee and curiosities, Sunday is the
+        # week's essays argued over. Two different shows beats the same show
+        # twice.
         weekday = datetime.date.today().weekday()
-        mode = args.mode if args.mode != "auto" else ("essay" if weekday >= 5 else "news")
+        if args.mode != "auto":
+            mode = args.mode
+        else:
+            mode = {5: "light", 6: "essay"}.get(weekday, "news")
+        if mode == "light":
+            print(f"[local-ep] 週六輕鬆版模式（--mode={args.mode}）")
+            items = fetch_light()
+            if sum(len(v) for v in items.values()) < 4:
+                print("[local-ep] 可用輕鬆題材不足 4 篇，退回長文模式")
+                mode = "essay"
+            else:
+                digest = format_light_digest(items)
+                script_data = generate_full_episode_script(digest, date_label, mode="light")
+
         if mode == "essay":
             print(f"[local-ep] 週末長文特輯模式（--mode={args.mode}）")
             essays = fetch_essays()

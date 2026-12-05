@@ -107,6 +107,35 @@ ESSAY_FEEDS = {
     for cat, entries in _raw_essays.items()
 }
 
+# Saturday's lighter edition. Measured 2026-12-05 for full-text fetchability the
+# same way the essay feeds were: Sprudge and Perfect Daily Grind (the two coffee
+# titles one would reach for first) have no usable feed, Serious Eats and Hakai
+# 404, Gastropod's own site serves no transcript body, and Taste Cooking returns
+# a ~550-character teaser. What is left all returns real text.
+_DEFAULT_LIGHT_FEEDS = {
+    "light_coffee": [
+        {"name": "Daily Coffee News", "url": "https://dailycoffeenews.com/feed/"},             # 5/5
+        {"name": "Barista Magazine", "url": "https://baristamagazine.com/feed/"},              # 5/5
+        {"name": "Eater", "url": "https://www.eater.com/rss/index.xml"},                       # 4/5
+        {"name": "Atlas Obscura", "url": "https://www.atlasobscura.com/feeds/latest"},          # 4/5
+    ],
+    "light_curious": [
+        {"name": "The Marginalian", "url": "https://www.themarginalian.org/feed/"},            # 5/5
+        {"name": "Smithsonian Magazine", "url": "https://www.smithsonianmag.com/rss/latest_articles/"},  # 5/5
+        {"name": "Psyche", "url": "https://psyche.co/feed"},                                   # 4/5
+        {"name": "Nautilus", "url": "https://nautil.us/feed/"},                                # 4/5
+        {"name": "JSTOR Daily", "url": "https://daily.jstor.org/feed/"},                       # 4/5
+        {"name": "Aeon", "url": "https://aeon.co/feed.rss"},                                   # 3/5
+        {"name": "Longreads", "url": "https://longreads.com/feed/"},                           # 4/5
+    ],
+}
+
+_raw_light = SETTINGS.get("light_rss_feeds") or _DEFAULT_LIGHT_FEEDS
+LIGHT_FEEDS = {
+    cat: [(entry["name"], entry["url"]) for entry in entries]
+    for cat, entries in _raw_light.items()
+}
+
 # An essay is argued over several thousand words, and a weekly column does not
 # publish every 48 hours like a newswire.
 ESSAY_BODY_CHARS = int(SETTINGS.get("essay_body_chars", 7000))

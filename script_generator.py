@@ -157,6 +157,25 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("荷莫滋", "荷莫茲"),
     # Mike Waltz was national security adviser; "安安背景" is a mangled 國安背景.
     ("安安背景", "國安背景"),
+    # Mainland. Taiwan says 太空: a Saturday draft had "類似NASA航天器的工程技術".
+    ("航天器", "太空載具"),
+    ("航天飛機", "太空梭"),
+    ("航天員", "太空人"),
+    ("航天", "太空"),
+    # A real doubling slip, as opposed to the reduplications the detector
+    # whitelists: "摸不著頭頭緒".
+    ("頭頭緒", "頭緒"),
+    # English adverbs dropped into Mandarin. Proper nouns and tech terms are
+    # wanted (NVIDIA, GPU, Fed); "讓牠們literally做到" is neither, and the TTS
+    # reads it as an English word mid-sentence.
+    ("literally", "真的"),
+    ("basically", "基本上"),
+    ("actually", "其實"),
+    ("obviously", "顯然"),
+    ("seriously", "說真的"),
+    ("honestly", "老實說"),
+    ("exactly", "完全正確"),
+    ("definitely", "肯定"),
     # Taiwan writes 了解. The over-converted form also produced "展示瞭解蛋白質設計
     # 能力", where the 了 of 展示了 was swallowed into 瞭解.
     ("展示瞭解", "展示了解"),
@@ -484,7 +503,10 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
             head = str(pt.get("headline") or pt.get("title") or "")[:40]
             # thesis_quote carries the weekend edition's real risk: putting a
             # position in an author's mouth. Verify it the same way.
-            for field in ("source_quote", "thesis_quote"):
+            # surprise_quote is the light edition's equivalent exposure: the
+            # whole second half is built on "what everyone gets wrong", which is
+            # exactly the shape of claim a model will supply from nowhere.
+            for field in ("source_quote", "thesis_quote", "surprise_quote"):
                 quote = str(pt.get(field, "")).strip()
                 if not quote:
                     if field == "source_quote":
@@ -734,6 +756,57 @@ ESSAY_SEGMENTS = [
     },
 ]
 
+# Saturday. The weekday edition's job is to be right about numbers; this one's
+# job is to be interesting, so the second phase of each piece tests nothing --
+# it turns the thing over and shows the side you did not expect. Modelled on
+# Gastropod: two hosts, one subject per piece, hidden history then surprising
+# science.
+LIGHT_SEGMENTS = [
+    {
+        "id": "light_coffee",
+        "title": "週末咖啡時間",
+        "target_chars": 4400,
+        "essays": 2,
+        "light": True,
+        "instructions": (
+            "週六早上的輕鬆版。兩個人真的在喝今天第一杯咖啡，聊的是咖啡本身、吃的、喝的、某個地方。"
+            "挑 **2 個題目**，**每個聊足 8 分鐘以上**。"
+            "先講這東西是什麼、從哪來、有什麼來歷，再翻出那個反直覺的點。"
+            "**這不是新聞，不要硬掰台灣投資人視角、不要扯回半導體和股市**。"
+            "可以講自己的經驗、可以笑、可以為了一件小事爭執（哪種沖法比較好、淺焙到底算不算咖啡）。"
+            "**嚴禁把文章當新聞播報**，也不要唸成產業報告。"
+        ),
+    },
+    {
+        "id": "light_curious",
+        "title": "週末好奇心",
+        "target_chars": 4400,
+        "essays": 2,
+        "light": True,
+        "instructions": (
+            "承接上一單元，挑 **2 個題目**：歷史、科學、文化、某個東西為什麼長這樣。"
+            "**每個聊足 8 分鐘以上**，同樣先講來歷、再翻出意外的那一面。"
+            "重點是讓聽眾有「原來是這樣」的反應，不是把知識唸完。"
+            "**最後一個題目請挑最輕、最好笑或最療癒的那個**，整集要在舒服的氣氛裡收掉；"
+            "最後用 1～2 句自然收尾，不要重唸前面的總結，不要突然轉成財經口吻。"
+        ),
+    },
+]
+
+# Supersedes STYLE_RULES 8 and 9, which exist to keep the weekday edition on the
+# world's front pages. On Saturday that pull is exactly wrong.
+LIGHT_STYLE_OVERRIDE = """
+
+【週六輕鬆版的風格覆寫 — 以下各點取代上面第 8、9 條】
+8'. **今天沒有財經任務**：不要談股市、央行、財報、供應鏈、投資人視角。有數字就當有趣的事實講，不要換算成投資意義。
+9'. **選題就是今天給你的素材本身**，不需要是頭條、不需要重要、不需要跟台灣有關。好聊就夠了。
+   - **可以聊得很細**：一種咖啡櫻桃上的酵母、一座中世紀迷宮、貓頭鷹的耳朵 —— 細節愈具體愈好聽。
+   - **不要幫題目硬加重量**：不要在輕鬆題目結尾塞「這反映了全球經濟的結構性變化」這種句子。聊完就聊完。
+   - **兩人可以就小事意見不同**，而且不用和解，分歧本身就很好聽。
+   - 咖啡這次可以多提幾次（本集就是在喝咖啡），但不要每一輪都提。
+"""
+
+
 PREVIEW_SEGMENTS = [
     {
         "id": "us_markets_and_world",
@@ -793,9 +866,10 @@ def _get_client() -> genai.Client:
 
 
 def _build_segments_spec(mode: str) -> List[Dict]:
-    if mode == "essay":
+    if mode in ("essay", "light"):
         total = max(1200, int(EPISODE_MINUTES * 440))
-        specs = [dict(seg) for seg in ESSAY_SEGMENTS]
+        base = ESSAY_SEGMENTS if mode == "essay" else LIGHT_SEGMENTS
+        specs = [dict(seg) for seg in base]
         for seg in specs:
             seg["target_chars"] = max(900, total // len(specs))
         return specs
@@ -1038,6 +1112,95 @@ def create_essay_brief(essay_digest: str, date_str: str) -> Dict:
             json_str = json_str[start : end + 1]
     return _finish_brief(json_str, date_str)
 
+def create_light_brief(light_digest: str, date_str: str) -> Dict:
+    """Saturday's brief. Same receipts, different risk.
+
+    The essay brief guards against putting a position in an author's mouth. Here
+    the exposure is the "actually, everyone gets this wrong" claim -- a shape a
+    model will happily produce with nothing behind it -- so `surprise` carries
+    its own verbatim quote and _verify_source_quotes checks it.
+    """
+    client = _get_client()
+    segments_spec = _build_segments_spec("light")
+    exclude_note = (
+        "\n【嚴格排除主題】\n" + "\n".join(f"- {t}" for t in EXCLUDE_TOPICS)
+        if EXCLUDE_TOPICS else ""
+    )
+
+    prompt = f"""
+今天是 {date_str}（台灣時間週六早上）。你是一檔週六輕鬆版節目的總編輯 —— 平日那集是國際財經硬新聞，**今天這集完全不是**。
+今天是兩個人喝著早上第一杯咖啡，聊咖啡、聊吃的、聊某個地方、聊一件他們剛讀到覺得很有意思的事。
+請從下方已抓到**全文**的素材中選題，並可用 Google 搜尋補充背景。
+
+【本集單元規劃】
+{json.dumps(segments_spec, ensure_ascii=False, indent=2)}
+{exclude_note}
+
+【素材（已確認抓到全文）】
+{light_digest}
+
+【嚴格要求】
+0. **逐字收據（最重要）**：每個題目都要填 `source_quote` 與 `surprise_quote`，兩者都必須**逐字抄錄**上方素材原文（英文照抄英文，一個字都不要改、不要翻譯）。程式會比對，對不上就算不合格。
+   `surprise` 寫的是「最意外、或大家一直搞錯的那一點」，它**必須由 `surprise_quote` 直接支持**。
+   這一集最容易犯的錯，就是**掰一個聽起來很厲害的「其實大家都搞錯了」** —— 只要你無法從原文引出一句支持它，就不要寫。
+   `origin` 與 `key_facts` 的每一條也只能來自原文，不可以靠你對這個題目的印象補。
+1. **選題**：整集挑 **4 個題目**（每單元 2 個），一個聊 8 分鐘以上。
+   - 第一單元「週末咖啡時間」：咖啡、飲食、產地、店家、某個地方。
+   - 第二單元「週末好奇心」：歷史、科學、文化、某個東西為什麼長這樣。
+   - **挑具體的、有細節的、有畫面的** —— 一種酵母、一座迷宮、一封電報，比「某產業趨勢」好聊一百倍。
+   - **一律跳過**：連結彙總、電子報摘要、純新聞報導、商品推薦清單、只有一段的短文。
+   - 四個題目請分散主題與刊物，不要兩個在講同一件事。
+   - **不要挑硬財經或硬科技**（那是平日和週日的事）。沒有「重要性」的要求，好聊就夠了。
+2. **`surprise` 不可以空白**：這是整個題目的主菜。它可以是反直覺的事實、大家普遍的誤解、或是一段沒人料到的來歷。
+3. **`daily_life`**：這件事跟聽眾的日常有什麼關係（尤其是手上那杯咖啡）。**沒有就寫「沒有實用意義，純粹有趣」** —— 不要硬掰，更不要寫成投資或產業意義。
+4. **`tone`**：四個裡至少 1 個標 `fun`（最輕、最好笑或最療癒的那個），安排在整集最後一個話題。
+5. 請以純 JSON 回覆，格式如下：
+{{
+  "episode_title": "簡短單集標題，必須取自實際收錄的題目",
+  "episode_summary": "100字以內單集簡介，會顯示在 Spotify",
+  "sources": ["刊物：題目", "刊物：題目"],
+  "segments": [
+    {{
+      "id": "對應單元 id",
+      "title": "單元名稱",
+      "talking_points": [
+        {{
+          "source": "刊物名（例如 Daily Coffee News / Smithsonian Magazine）",
+          "author": "作者（素材裡沒寫就用 Google 搜尋補，查不到就寫「未署名」）",
+          "title": "文章原標題",
+          "link": "文章連結（照抄素材）",
+          "source_quote": "**逐字抄錄**原文一句，用來證明這篇確實存在於素材中",
+          "hook": "為什麼這件事值得花八分鐘聊，一句話",
+          "origin": "它的來歷、歷史或脈絡，全部來自原文",
+          "surprise": "最意外、或大家一直搞錯的那一點",
+          "surprise_quote": "**逐字抄錄**原文中最能支持上面 surprise 的那一句",
+          "why_it_matters": "為什麼這不只是冷知識",
+          "daily_life": "跟聽眾日常的關聯；真的沒有就寫「沒有實用意義，純粹有趣」",
+          "key_facts": ["具體數字／年份／人名／地名／機構，逐字取自原文"],
+          "tone": "warm 或 fun"
+        }}
+      ]
+    }}
+  ]
+}}
+"""
+    print(f"[script] Generating Saturday light brief with Google Search grounding ({SCRIPT_MODEL})...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.3,
+        ),
+    )
+    text = resp.text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    if not json_str.startswith("{"):
+        start, end = json_str.find("{"), json_str.rfind("}")
+        if start != -1 and end != -1:
+            json_str = json_str[start : end + 1]
+    return _finish_brief(json_str, date_str)
 
 def _finish_brief(json_str: str, date_str: str) -> Dict:
     brief = json.loads(json_str)
@@ -1161,10 +1324,22 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 在在 息息 謝謝 毛毛 巴巴 皮皮 大大 小小 快快 早早 老老 分分 秒秒 重重 輕輕 白白 空空 聽聽
 吃吃 假假 眈眈 趴趴 足足 上上 下下 漆漆 環環 鬆鬆 哈哈 翼翼 厚厚 油油 拜拜 泡泡 講講 蠢蠢
 找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 玩玩 沸沸 揚揚 摸摸 搖搖 晃晃 飄飄 塊塊 叔叔 寫寫
-跌跌 撞撞 條條 件件 樁樁 層層 疊疊 絮絮 喃喃 嗡嗡 隱隱 洋洋 得得 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
+跌跌 撞撞 條條 件件 樁樁 層層 疊疊 絮絮 喃喃 嗡嗡 隱隱 洋洋 得得
+# The light edition is descriptive conversational Chinese, so reduplication is
+# everywhere: one Saturday draft produced 細細品味, 冷冰冰, 彎彎曲曲, 直直走 and
+# 奇奇怪怪, all correct, all flagged. The detector exists to catch machine
+# artefacts like 演演算法, not ordinary Chinese.
+細細 冰冰 彎彎 曲曲 直直 奇奇 怪怪 熱熱 涼涼 甜甜 酸酸 苦苦 香香
+軟軟 硬硬 厚厚 薄薄 圓圓 扁扁 亮亮 黑黑 白白 紅紅 綠綠 大大 小小
+長長 短短 高高 低低 輕輕 重重 深深 淺淺 滿滿 空空 靜靜 乖乖 偷偷
+悄悄 默默 緩緩 徐徐 漸漸 微微 稍稍 時時 處處 步步 團團 密密 鬆鬆
+緊緊 牢牢 穩穩 好好 早早 遲遲 久久 匆匆 急急 悠悠 淡淡 濃濃 滑滑
+脆脆 綿綿 糊糊 稠稠 多多 少少 快快 溜溜 辛辛 端端 裸裸 打打 洗洗
+喳喳 嘰嘰 呱呱 哈哈 嘿嘿 唧唧 滴滴 答答 叨叨 嘮嘮 吞吞 吐吐 婆婆
+媽媽 爸爸 哥哥 弟弟 姊姊 妹妹 奶奶 爺爺 舅舅 伯伯 阿阿 寶寶 娃娃 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
 # Characters that end one word and open the next often enough that a doubling
 # tells you nothing: 中國+國家, 加州+州長, 日本+本地, 只要+要求, 回防+防禦.
-_DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公驗線點面")
+_DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公驗線點面耳手足口心腦骨皮血")
 _NUMERAL_CHARS = set("零〇○一二三四五六七八九十百千萬億兆兩點")
 # Function words are never doubled on purpose, and dropping one is always right.
 _DOUBLED_FUNCTION_RE = re.compile(r"([不那這的了我你他她也很就都呢嗎吧著])\1")
@@ -1377,24 +1552,38 @@ def generate_segment_script(
         # draft repeated the settlements, the Hamas-Fatah split, the 80% of UN
         # members and the Taiwan parallel twice each. A part can only discuss
         # what it can see.
-        LAY_OUT = ("source", "author", "title", "link", "source_quote",
-                   "thesis", "thesis_quote", "key_arguments", "key_facts", "tone")
-        TEST_IT = ("source", "author", "title", "thesis", "weakest_step",
-                   "counterpoint", "counterpoint_source", "taiwan_angle",
-                   "key_facts", "tone")
+        if segment_spec.get("light"):
+            PHASE_A = ("source", "author", "title", "link", "source_quote",
+                       "hook", "origin", "key_facts", "tone")
+            PHASE_B = ("source", "title", "hook", "surprise",
+                       "why_it_matters", "daily_life", "key_facts", "tone")
+            NOTE_A = ("【本部分的任務：鋪開這個題目】先講為什麼會注意到這件事（hook），"
+                      "再把它的來歷、歷史或脈絡講清楚（origin）。可以帶自己的經驗、可以閒聊。"
+                      "**不要在這半段就講那個最意外的點**，那是下半段的主菜（而且素材還沒給你）。")
+            NOTE_B = ("【本部分的任務：翻面】承接上半段同一個題目，不要重新介紹。"
+                      "主菜是 `surprise` —— 跟直覺相反、或者大家一直搞錯的那一點，**至少聊 6 個回合**，"
+                      "要讓聽眾發出「原來是這樣」。再帶 `why_it_matters`（為什麼這不只是冷知識），"
+                      "最後落到 `daily_life`：這件事跟平常的生活、跟手上這杯咖啡有什麼關係。"
+                      "**不要硬加重量**，不要在結尾塞「這反映了某種結構性變化」。")
+        else:
+            PHASE_A = ("source", "author", "title", "link", "source_quote",
+                       "thesis", "thesis_quote", "key_arguments", "key_facts", "tone")
+            PHASE_B = ("source", "author", "title", "thesis", "weakest_step",
+                       "counterpoint", "counterpoint_source", "taiwan_angle",
+                       "key_facts", "tone")
+            NOTE_A = ("【本部分的任務：鋪開這篇文章】先交代是誰在哪個刊物寫的、文章在回答什麼問題，"
+                      "再把作者的主張與他的論據一條一條講清楚（用 key_arguments）。"
+                      "兩位主持人在這半段就要開始表態：誰比較買他的說法、誰已經覺得哪裡怪。"
+                      "**不要在這半段就下結論或講反方意見**，那是下半段的事（反方的素材也還沒給你）。")
+            NOTE_B = ("【本部分的任務：檢驗這篇文章】承接上半段對同一篇文章的討論，不要重新介紹作者。"
+                      "先攻 `weakest_step` 指出的那一步（至少聊 6 個回合），再帶入 `counterpoint`，"
+                      "**講反方意見時要說清楚那是誰的看法**（照 counterpoint_source 寫，若是「主持人質疑」就說那是自己的疑問）。"
+                      "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。")
         pick = lambda pt, keys: {k: pt[k] for k in keys if isinstance(pt, dict) and k in pt}
         for pi, pt in enumerate(all_points):
             last_essay = pi == len(all_points) - 1
-            part_specs.append(([pick(pt, LAY_OUT)], half, is_first and pi == 0, False,
-                "【本部分的任務：鋪開這篇文章】先交代是誰在哪個刊物寫的、文章在回答什麼問題，"
-                "再把作者的主張與他的論據一條一條講清楚（用 key_arguments）。"
-                "兩位主持人在這半段就要開始表態：誰比較買他的說法、誰已經覺得哪裡怪。"
-                "**不要在這半段就下結論或講反方意見**，那是下半段的事（反方的素材也還沒給你）。"))
-            part_specs.append(([pick(pt, TEST_IT)], half, False, is_last and last_essay,
-                "【本部分的任務：檢驗這篇文章】承接上半段對同一篇文章的討論，不要重新介紹作者。"
-                "先攻 `weakest_step` 指出的那一步（至少聊 6 個回合），再帶入 `counterpoint`，"
-                "**講反方意見時要說清楚那是誰的看法**（照 counterpoint_source 寫，若是「主持人質疑」就說那是自己的疑問）。"
-                "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。"))
+            part_specs.append(([pick(pt, PHASE_A)], half, is_first and pi == 0, False, NOTE_A))
+            part_specs.append(([pick(pt, PHASE_B)], half, False, is_last and last_essay, NOTE_B))
     elif num_parts == 1:
         part_specs = [(all_points, target_chars, is_first, is_last, "")]
     else:
@@ -1419,6 +1608,11 @@ def generate_segment_script(
                 return True
         return False
 
+    is_light = bool(segment_spec.get("light"))
+    long_form = bool(segment_spec.get("essays"))
+    unit_noun = "個題目" if is_light else ("篇長文" if long_form else "則新聞")
+    unit_cls = "個" if is_light else ("篇" if long_form else "則")
+
     full_dialogue: List[Dict[str, str]] = []
     prior_points: List[str] = []
     for p_idx, (pts, p_target, p_first, p_last, phase_note) in enumerate(part_specs):
@@ -1429,7 +1623,7 @@ def generate_segment_script(
         # An essay is one argument discussed for eight minutes, not a headline
         # summarised in two. 4 essays x 35 turns fills the same 30 minutes that
         # 14 stories x 10 turns does.
-        turns_per_story = 22 if segment_spec.get("essays") else 10
+        turns_per_story = 22 if long_form else 10
         p_turns = max(14, turns_per_story * max(1, len(pts)))
         end_rule = final_ending_note if is_last_part else mid_part_ending_note
 
@@ -1452,13 +1646,13 @@ def generate_segment_script(
             )
 
         prompt = f"""
-你正在撰寫台灣最受歡迎的國際新聞與財經 Podcast 雙人對談腳本。
+你正在撰寫台灣最受歡迎的{"週末輕鬆閒聊" if is_light else "國際新聞與財經"} Podcast 雙人對談腳本。
 
 【本單元資訊】
 - 單元名稱：{segment_spec['title']}（第 {p_idx+1}/{len(part_specs)} 部分）
 - 單元任務：{segment_spec['instructions']}
 {phase_note}
-- 本部分專屬新聞素材（請全部深入聊透、不要漏掉）：
+- 本部分專屬素材（請全部深入聊透、不要漏掉）：
 {json.dumps(pts, ensure_ascii=False, indent=2)}
 
 【事實使用規則 — 違反就是不合格】
@@ -1466,6 +1660,7 @@ def generate_segment_script(
 - 特別注意**地點與主事方不可寫反**：誰對誰做了什麼、事情發生在哪一國，請照 `key_facts` 寫，不要憑印象改寫。
 - 素材的 `must_include` 若非空，**每一項都必須在對話中講出來**（通常是當事方的否認或回應）。報導具名個人或企業的指控卻不帶對方回應，就是不合格。
 - 不要在稿子裡留下自我更正的痕跡（例如「大跌九成…不對，是九％」），直接寫正確的那一個。
+- **要講「距今幾千年」就自己算對**：素材給公元前年份時，請據實換算（公元前 1600 年距今約 3,600 年，不是三千年），或乾脆直接講「公元前一千六百年」。隨口說一個比較圓的數字就是講錯。
 - **機構名與人名不要自己音譯**：素材裡是英文的（例如 Chatham House、Brookings Institution、Foreign Affairs），就**保留英文原名**，或使用台灣通行的既有譯名。沒有把握就直接唸英文，**絕對不要自創一個聽起來像的中文音譯**（把 Chatham House 寫成「柴門霍夫研究所」就是把它變成了另一個人）。
 {dedup_note}
 
@@ -1473,14 +1668,14 @@ def generate_segment_script(
 {p_continuity}
 
 【回合數硬性目標 — 這是最重要的量化要求】
-- 本部分有 **{len(pts)} 則{"篇長文" if segment_spec.get("essays") else "新聞"}**，**每{"篇" if segment_spec.get("essays") else "則"}至少聊 {turns_per_story} 個回合**，本部分合計**至少 {p_turns} 個回合**。
+- 本部分有 **{len(pts)} {unit_noun}**，**每{unit_cls}至少聊 {turns_per_story} 個回合**，本部分合計**至少 {p_turns} 個回合**。
 - 回合數不足就是不合格。每輪 55～95 字，{p_turns} 個回合約 {p_turns * 70} 字。
-- 請把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角都聊到，**絕對不要寫成摘要後就收尾**。
+- {"請把來歷、細節、意外之處、以及跟日常生活的關聯都聊到（不要扯投資或產業意義）" if is_light else "請把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角都聊到"}，**絕對不要寫成摘要後就收尾**。
 - **嚴禁重複繞圈、嚴禁抄寫前文最後幾句、嚴禁進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞。
 - 每輪台詞維持 **55～95 字**（每輪太短會讓整集長度不足），保持輕快好朋友聊天的節奏。
 - **回合數是硬性下限**：本部分必須寫滿至少 {p_turns} 輪對話，寫不到就是不合格，請繼續往下聊到足夠的輪數。
 
-{STYLE_RULES}
+{STYLE_RULES}{LIGHT_STYLE_OVERRIDE if is_light else ""}
 """
         print(f"[script] Writing segment '{segment_spec['title']}' part {p_idx+1}/{len(part_specs)} (target ~{p_target} chars, ~{p_turns} turns)...")
         resp = client.models.generate_content(
@@ -1705,7 +1900,9 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
 
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Orchestrate editorial brief + segmented scriptwriting."""
-    if mode == "essay":
+    if mode == "light":
+        brief = create_light_brief(news_digest, date_str)
+    elif mode == "essay":
         brief = create_essay_brief(news_digest, date_str)
     else:
         brief = create_editorial_brief(news_digest, date_str, mode=mode)

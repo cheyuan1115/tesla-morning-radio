@@ -11,6 +11,7 @@ from config import (
     ESSAY_BODY_CHARS,
     ESSAY_FEEDS,
     ESSAY_MAX_AGE_HOURS,
+    LIGHT_FEEDS,
     RSS_FEEDS,
     TAIWAN_POLITICS_BLOCKLIST,
 )
@@ -198,7 +199,9 @@ def _is_roundup(title: str) -> bool:
     return bool(_ROUNDUP_RE.search(title or ""))
 
 
-def fetch_essays(per_source: int = 5, max_per_category: int = 12) -> Dict[str, List[Dict]]:
+def fetch_essays(per_source: int = 5, max_per_category: int = 12,
+                 feeds: Dict = None, label: str = "essay",
+                 min_body: int = 2500) -> Dict[str, List[Dict]]:
     """Fetch long-form commentary for the weekend edition.
 
     Two things differ from the newswire path. The window is ten days, not 48
@@ -208,11 +211,12 @@ def fetch_essays(per_source: int = 5, max_per_category: int = 12) -> Dict[str, L
     ESSAY_BODY_CHARS rather than 1,800, because 1,800 characters of an essay is
     the part where the author is still setting up the question.
     """
-    buckets: Dict[str, Dict[int, List[Dict]]] = {cat: {} for cat in ESSAY_FEEDS}
+    feeds = ESSAY_FEEDS if feeds is None else feeds
+    buckets: Dict[str, Dict[int, List[Dict]]] = {cat: {} for cat in feeds}
     future_meta = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=14) as executor:
-        for category, feeds in ESSAY_FEEDS.items():
-            for idx, (source_name, url) in enumerate(feeds):
+        for category, cat_feeds in feeds.items():
+            for idx, (source_name, url) in enumerate(cat_feeds):
                 fut = executor.submit(_fetch_single_feed, category, source_name, url,
                                       per_source, ESSAY_MAX_AGE_HOURS)
                 future_meta[fut] = (category, idx)
@@ -221,8 +225,8 @@ def fetch_essays(per_source: int = 5, max_per_category: int = 12) -> Dict[str, L
             buckets[cat][idx] = future.result()
 
     results: Dict[str, List[Dict]] = {}
-    for cat in ESSAY_FEEDS:
-        lists = [buckets[cat].get(i, []) for i in range(len(ESSAY_FEEDS[cat]))]
+    for cat in feeds:
+        lists = [buckets[cat].get(i, []) for i in range(len(feeds[cat]))]
         seen, picked = set(), []
         for rank in range(max((len(l) for l in lists), default=0)):
             for lst in lists:
@@ -256,22 +260,39 @@ def fetch_essays(per_source: int = 5, max_per_category: int = 12) -> Dict[str, L
         for it in results[cat]:
             if _is_roundup(it["title"]):
                 dropped.append(f"彙總 {it['source']}: {it['title'][:34]}")
-            elif len(it.get("body", "")) < 2500:
+            elif len(it.get("body", "")) < min_body:
                 dropped.append(f"太短({len(it.get('body',''))}) {it['source']}: {it['title'][:34]}")
             else:
                 keep.append(it)
         results[cat] = keep
 
     total = sum(len(v) for v in results.values())
-    print(f"[essay] Fetched {total} essays with full text across {len(results)} categories "
+    print(f"[{label}] Fetched {total} pieces with full text across {len(results)} categories "
           f"(dropped {len(dropped)} without readable text).")
     for cat, items in results.items():
-        print(f"[essay]   {cat}: " + "、".join(f"{i['source']}" for i in items[:6]))
+        print(f"[{label}]   {cat}: " + "、".join(f"{i['source']}" for i in items[:6]))
     return results
 
 
-def format_essay_digest(essays_by_cat: Dict[str, List[Dict]]) -> str:
-    lines = ["=== 本週長文素材（社論／專欄／深度評論）===", ""]
+def fetch_light(per_source: int = 5, max_per_category: int = 12) -> Dict[str, List[Dict]]:
+    """Saturday's lighter edition: coffee, food, curiosities, popular science.
+
+    min_body drops to 2,000 because the floor exists to catch a paywall teaser,
+    not to demand a treatise -- Atlas Obscura writes a complete 2,300-character
+    piece about one place, and at 2,500 that whole source would be thrown away.
+    """
+    return fetch_essays(per_source=per_source, max_per_category=max_per_category,
+                        feeds=LIGHT_FEEDS, label="light", min_body=2000)
+
+
+def format_light_digest(items_by_cat: Dict[str, List[Dict]]) -> str:
+    return format_essay_digest(items_by_cat,
+                               header="=== 週末輕鬆素材（咖啡、飲食、文化、科普）===")
+
+
+def format_essay_digest(essays_by_cat: Dict[str, List[Dict]],
+                        header: str = "=== 本週長文素材（社論／專欄／深度評論）===") -> str:
+    lines = [header, ""]
     for cat, items in essays_by_cat.items():
         lines.append(f"=== {cat.upper()} ===")
         for i, item in enumerate(items, 1):
