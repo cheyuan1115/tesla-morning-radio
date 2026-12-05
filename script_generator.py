@@ -124,19 +124,19 @@ FULL_SEGMENTS = [
         "id": "tech_business",
         "title": "全球財經、市場與科技巨頭",
         "target_chars": 4500,
-        "instructions": "像剛泡好咖啡坐下來一樣，親切自我介紹並帶入今日開場金句，接著以短回合一來一往的聊天節奏，紮實涵蓋金融時報（FT）、CNBC、華爾街日報商業版最重要的 **4 到 5 則不同財經與科技巨頭頭條**（美股與總經風向、聯準會／央行政策、AI 與科技巨頭戰略、重大企業財報或併購），每則精闢聊透重點就流暢切換下一則，不要單一新聞拖太久。",
+        "instructions": "像剛泡好咖啡坐下來一樣，親切自我介紹並帶入今日開場金句，接著以短回合一來一往的聊天節奏，紮實涵蓋金融時報（FT）、CNBC、華爾街日報商業版最重要的 **6 則不同財經與科技巨頭頭條**（美股與總經風向、聯準會／各國央行政策、AI 與科技巨頭戰略、加密資產或重大企業財報，並可穿插 1 則輕鬆科技消費趣聞），每則精闢聊透重點就流暢切換下一則。",
     },
     {
         "id": "world_politics",
         "title": "國際頭版與地緣大局",
         "target_chars": 2700,
-        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **3 到 4 則純國際政治、軍事衝突、大國外交與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等）。**本單元絕對不可再聊輝達、OpenAI、特斯拉等科技公司新聞**（那些歸第一單元）。",
+        "instructions": "承接上一單元，涵蓋紐約時報（NYT）、華爾街日報（WSJ）、BBC World、NPR 頭版最重要的 **4 到 5 則純國際政治、軍事衝突、大國外交、資安與區域安全大事**（中東、俄烏、美中歐博弈、拉美或歐洲政局等）。**本單元絕對不可再聊輝達、OpenAI、特斯拉等科技公司新聞**（那些歸第一單元），也**不可收錄血腥謀殺或社會刑案**。",
     },
     {
         "id": "asia_taiwan",
         "title": "亞洲與台灣核心供應鏈",
         "target_chars": 1800,
-        "instructions": "從 Nikkei Asia、Financial Times 亞太版與 WSJ 等國際媒體視角，涵蓋 **2 到 3 則不同且重量級的亞洲經濟、央行匯率、印太科技供應鏈或台積電與半導體大廠相關大事**（嚴格禁止台灣國內政黨、立法院與選舉議題，也不要挑冷門小廠或開發者小改版新聞）；最後用 1～2 句自然收尾，不要重唸前面單元總結。",
+        "instructions": "從 Nikkei Asia、Financial Times 亞太版與 WSJ 等國際媒體視角，涵蓋 **4 則不同新聞**：2～3 則重量級亞洲經濟、央行匯率、印太科技供應鏈或台積電與半導體大廠大事，外加 **1～2 則輕鬆有趣的亞洲生活、消費或科技文化話題**（例如日本生活趣聞、熱門遊戲《GTA 6》等）；**嚴格禁止台灣國內政黨選舉與血腥兇殺社會刑案**；最後用 1～2 句自然收尾，不要重唸前面單元總結。",
     },
 ]
 
@@ -268,7 +268,7 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
 {news_digest}
 
 【嚴格要求】
-1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **9 到 12 則不同主題的新聞**（第一單元 4～5 則、第二單元 3～4 則、第三單元 2～3 則），並**在第一或第三單元刻意穿插 1～2 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），讓整集聽起來有呼吸感、不會太沉重。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
+1. **國際各大報頭版優先、資訊量飽滿且張弛有度**：請優先挑選國際權威大報（NYT 紐約時報、WSJ 華爾街日報、FT 金融時報、CNBC、Nikkei Asia、BBC）的頭版重大國際與財經新聞，整集請規劃 **14 到 15 則不同主題的新聞**（第一單元 **6 則**、第二單元 **4～5 則**、第三單元 **4 則**），並**在第一或第三單元刻意穿插 1～2 則輕鬆有趣的國際科技文化、生活或消費趣聞**（例如熱門遊戲、有趣消費現象、日本生活新趨勢等），讓整集 30 分鐘聽起來有呼吸感、不會太沉重。**嚴格禁止收錄血腥兇殺、碎屍等令人不適的社會刑案**。每則附上查證後的具體事實與數字，所有數據與事件必須真實存在於上方 RSS 素材或 Google 搜尋結果中，嚴禁自行捏造。
 2. **嚴格跨單元去重（極重要）**：每一則新聞、同一個人物或同一個事件**只能分配給最適合的 1 個單元**，絕對禁止在兩個不同單元重複安排同一新聞（例如：黃仁勳／輝達聽證若放進美股或科技單元，國際政治單元就**不可再提輝達**；加密威脅若放進科技單元，美股單元就不要重複展開）。每個單元必須呈現**完全不同的新題材**。
 3. 嚴格遵守排除主題清單，禁止收錄任何台灣國內政治、政黨、立法院或選舉新聞。
 4. 請以純 JSON 格式回覆（不要加 markdown code fence 以外的雜訊），格式如下：
@@ -389,13 +389,12 @@ def generate_segment_script(
             + "\n".join(f"- {t}" for t in covered_topics)
         )
 
-    # Split long segments into disjoint talking_points chunks (~1,300-1,800 target chars per chunk)
-    # so Gemini reliably produces full ~28-30 min episodes (~8,500+ actual chars) with ZERO story repetition!
+    # Split talking_points into ~1-2 stories per part so Gemini reliably produces
+    # ~8,500-9,500 actual chars (~29-32 min) across 14-15 rich stories with ZERO filler!
     all_points = brief_segment.get("talking_points", []) or []
-    if target_chars >= 3200 and len(all_points) >= 3:
-        num_parts = 3
-    elif target_chars >= 1800 and len(all_points) >= 2:
-        num_parts = 2
+    if len(all_points) >= 2 and target_chars >= 1500:
+        desired_parts = max(2, round(target_chars / 1050))
+        num_parts = min(len(all_points), desired_parts, 5)
     else:
         num_parts = 1
 
@@ -442,6 +441,7 @@ def generate_segment_script(
             already_pts = "\n".join(f"- {x}" for x in prior_points)
             p_continuity = (
                 f"請繼續「{segment_spec['title']}」的討論，由 **{next_spk}** 直接開口承接並切入下方全新的新聞素材。\n"
+                f"【嚴禁重新開場或自我介紹】這是在同一個單元中段自然接話，絕對不要再說「大家好、我是 {HOST_A_NAME}/{HOST_B_NAME}」或「剛泡好的咖啡／拿鐵還熱著」。\n"
                 f"【上一句僅供語境參考（絕對禁止抄寫或重複上一句！）】{last_turn['speaker']}: {last_turn['text']}\n"
                 f"【嚴格禁止重複】前面已經聊過以下新聞，接下來**一個字都不要重複**：\n{already_pts}\n"
                 f"【本部分結尾要求】{end_rule}"
