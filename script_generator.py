@@ -332,6 +332,52 @@ _SCALE_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(million|billion|trillion)", re.
 _SCALE_WRONG = {"million": ("萬", "百萬", 100), "billion": ("億", "十億", 10)}
 
 
+_ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII",
+          8: "VIII", 9: "IX", 10: "X"}
+_CN_ORD = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+           "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+
+
+def _verify_fact_receipts(brief: Dict, source_text: str) -> List[str]:
+    """Check every fact against the fragment it claims to come from.
+
+    source_quote and best_quote were verified verbatim, but best_facts -- the
+    things actually said on air -- were not. 2026-12-05: the transcript says
+    "Henry VII outlawed fun" and the brief wrote 亨利八世, because Henry VIII
+    appears two sentences later in a mnemonic about his wives. The fact was
+    real; the monarch was off by one, and nothing downstream could tell.
+    """
+    problems: List[str] = []
+    flat = re.sub(r"\s+", " ", source_text)
+    for seg in brief.get("segments", []):
+        for pt in seg.get("talking_points", []):
+            if not isinstance(pt, dict):
+                continue
+            facts = list(pt.get("best_facts") or [])
+            quotes = list(pt.get("best_facts_quotes") or [])
+            title = str(pt.get("title", ""))[:28]
+            if facts and len(quotes) != len(facts):
+                problems.append(f"[{title}] {len(facts)} 條事實只給了 {len(quotes)} 條原文")
+            for fact, quote in zip(facts, quotes):
+                q = re.sub(r"\s+", " ", str(quote)).strip().strip('"\u201c\u201d')
+                if len(q) < 15:
+                    problems.append(f"[{title}] 原文片段太短無法驗證：{q}")
+                elif q.lower() not in flat.lower():
+                    problems.append(f"[{title}] 原文片段不在逐字稿裡：{q[:70]}")
+                    continue
+                # Regnal numbers: 亨利八世 must be backed by VIII, not VII.
+                for m in re.finditer(r"([一二三四五六七八九十])世", str(fact)):
+                    want = _ROMAN.get(_CN_ORD.get(m.group(1), 0))
+                    if want and not re.search(rf"\b{want}\b", q):
+                        problems.append(
+                            f"[{title}] 事實寫「{m.group(1)}世」但原文片段裡沒有 {want}：{q[:70]}")
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 項事實收據有問題：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
+
+
 def _verify_scale_words(brief: Dict, source_text: str) -> List[str]:
     """Catch an English scale word converted to the wrong Chinese unit.
 
@@ -1249,7 +1295,11 @@ def create_commentary_brief(pod_digest: str, date_str: str) -> Dict:
    素材裡標成「（只知道姓）」的人，**只講姓，不要自己補名字**。
    `best_quote` 必須是**主持人講的一句完整的話**（至少 10 個英文字），
    **不可以拿單集標題充數** —— 標題雖然也在素材裡，但它不證明節目裡講了什麼。
-   `best_facts` 的每一條也只能來自逐字稿，不可以靠你對這個題目的印象補。
+   `best_facts` 的每一條都要在 `best_facts_quotes` 裡有一條**對應的英文原文**（逐字抄錄、同順序、同條數）。
+   程式會逐條比對，對不上就算不合格。**人名、頭銜、序號、年份都要照原文**：
+   原文寫 Henry VII 就是亨利七世，不要因為附近出現 Henry VIII 就寫成八世
+   （2026-12-05 真的發生過）。原文主持人如果自己有保留（「take it with a grain of salt」），
+   你的 fact 也要帶上那個保留，不要寫成確定的事。
 0.5 **英文數字單位一定要換算對**（這是最容易錯、而且下游完全查不出來的錯）：
    million = 百萬，billion = 十億。「670 million pigs」是「**六億七千萬**頭豬」，**不是「670 萬頭」**（差了一百倍）。
    「2.3 billion」是「二十三億」。換算完請自己再對一次數量級。
@@ -1279,6 +1329,7 @@ def create_commentary_brief(pod_digest: str, date_str: str) -> Dict:
           "what_they_asked": "他們在問什麼問題，一句話",
           "their_answer": "他們的結論",
           "best_facts": ["最有意思的具體事實，含數字與人名，逐字取自逐字稿，最多 6 條"],
+          "best_facts_quotes": ["**與 best_facts 一一對應**的英文原文片段，逐字抄錄，順序相同，條數相同"],
           "best_quote": "**逐字抄錄**最值得唸出來的那一句英文原文",
           "best_quote_zh": "上面那句的中文翻譯",
           "surprise": "整集最反直覺的一點",
@@ -1530,7 +1581,7 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 長長 短短 高高 低低 輕輕 重重 深深 淺淺 滿滿 空空 靜靜 乖乖 偷偷
 悄悄 默默 緩緩 徐徐 漸漸 微微 稍稍 時時 處處 步步 團團 密密 鬆鬆
 緊緊 牢牢 穩穩 好好 早早 遲遲 久久 匆匆 急急 悠悠 淡淡 濃濃 滑滑
-脆脆 綿綿 糊糊 稠稠 多多 少少 快快 溜溜 辛辛 端端 裸裸 打打 洗洗 剌剌 貓貓 狗狗 樂樂 貓咪 寶寶 爸爸 媽媽 哥哥 姐姐 弟弟 妹妹 叔叔 爺爺 奶奶
+脆脆 綿綿 糊糊 稠稠 多多 少少 快快 溜溜 辛辛 端端 裸裸 打打 洗洗 剌剌 貓貓 狗狗 樂樂 貓咪 寶寶 爸爸 媽媽 哥哥 姐姐 弟弟 妹妹 叔叔 爺爺 奶奶 戚戚 耿耿 津津
 喳喳 嘰嘰 呱呱 哈哈 嘿嘿 唧唧 滴滴 答答 叨叨 嘮嘮 吞吞 吐吐 婆婆
 媽媽 爸爸 哥哥 弟弟 姊姊 妹妹 奶奶 爺爺 舅舅 伯伯 阿阿 寶寶 娃娃 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
 # Characters that end one word and open the next often enough that a doubling
@@ -1791,22 +1842,29 @@ def generate_segment_script(
                 (("source", "title", "what_they_asked", "best_facts",
                   "best_quote", "best_quote_zh", "tone"),
                  "【本部分的任務：他們講了什麼（上）】承接上一部分，不要重新介紹節目。"
-                 "把 `best_facts` 裡的事實一個一個講出來，每一條都要說清楚那是**他們節目裡說的**，"
-                 "每一條都要停下來聊兩三個回合，不要一口氣唸完。"
-                 "把 `best_quote` 用 `best_quote_zh` 唸出來一次。"
-                 "**還不要講結論，也不要講我們自己同不同意**。"),
+                 "`best_facts` 給你的**就是這一部分該講的全部事實**（後面還有別的，不在你手上）。"
+                 "每一條都要說清楚那是**他們節目裡說的**，並停下來聊兩三個回合、問彼此的反應，"
+                 "不要一口氣唸完。把 `best_quote` 用 `best_quote_zh` 唸出來一次。"
+                 "**還不要講結論，也不要講我們自己同不同意**。",
+                 (0.0, 0.5)),
                 (("source", "title", "what_they_asked", "their_answer",
                   "surprise", "best_facts", "tone"),
-                 "【本部分的任務：他們講了什麼（下）】同一集，不要重新介紹，也不要重述上一部分講完的事實。"
-                 "講他們的結論（`their_answer`）跟最意外的那一點（`surprise`），"
-                 "把那個意外的點聊透（**至少 6 個回合**），要讓聽眾發出「原來是這樣」。"
-                 "**還不要講我們自己同不同意**。"),
+                 "【本部分的任務：他們講了什麼（下）】同一集，不要重新介紹。"
+                 "`best_facts` 給你的是**還沒講過的那幾條**，先把它們講完，"
+                 "**絕對不要重提上一部分已經講過的事實**（你手上沒有的就是講過了）。"
+                 "再講他們的結論（`their_answer`）跟最意外的那一點（`surprise`），"
+                 "把那個意外的點聊透（**至少 6 個回合**）。"
+                 "**還不要講我們自己同不同意**。",
+                 (0.5, 1.0)),
                 (("source", "title", "what_they_asked", "their_answer",
-                  "disagree", "taiwan_angle", "best_facts", "tone"),
-                 "【本部分的任務：換我們講】承接同一集，不要重新介紹，也不要重述前面講過的事實。"
+                  "disagree", "taiwan_angle", "tone"),
+                 "【本部分的任務：換我們講】承接同一集，不要重新介紹節目。"
+                 "**這一部分不給你事實清單，因為事實前面都講完了 —— 不要再把它們重述一遍。**"
                  "主菜是 `disagree`：我們哪裡不同意、哪裡覺得他們漏掉了、哪裡想補充"
-                 "（**至少聊 8 個回合**）。最後落到 `taiwan_angle`。"
-                 "可以講自己的經驗，但**不要編造事實**，數字只能用 `best_facts` 裡的。"),
+                 "（**至少聊 8 個回合**），講我們自己的經驗跟觀察。最後落到 `taiwan_angle`。"
+                 "**不要引用任何數字**（手上沒有就是不該講），也不要編造事實。"
+                 "收尾只用一兩句，**不要說「今天的國際大小事」或任何新聞字眼**（今天沒有新聞），"
+                 "也不要說「馬上回來」（節目到這裡就結束了）。"),
             ]
         elif segment_spec.get("light"):
             phases = [
@@ -1840,12 +1898,32 @@ def generate_segment_script(
                  "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。"),
             ]
         pick = lambda pt, keys: {k: pt[k] for k in keys if isinstance(pt, dict) and k in pt}
+
+        def slice_facts(point: Dict, span) -> Dict:
+            """Give a phase only its own share of the facts.
+
+            Measured 2026-12-05, and the reason this edition was unusable: three
+            of the four phases were each handed the whole best_facts list, so
+            each told every fact again. 12 facts came out as 55 mentions -- the
+            anchovy paste and the bad-tempered sow seven times each. Going from
+            two phases to four did not add content, it multiplied retelling.
+            """
+            if span is None or "best_facts" not in point:
+                return point
+            facts = list(point["best_facts"])
+            lo, hi = span
+            out = dict(point)
+            out["best_facts"] = facts[int(lo * len(facts)):int(hi * len(facts))] or facts[:1]
+            return out
+
         half = max(400, target_chars // max(1, len(phases) * len(all_points)))
         for pi, pt in enumerate(all_points):
             last_point = pi == len(all_points) - 1
-            for ph, (fields, note) in enumerate(phases):
+            for ph, phase in enumerate(phases):
+                fields, note = phase[0], phase[1]
+                span = phase[2] if len(phase) > 2 else None
                 part_specs.append((
-                    [pick(pt, fields)], half,
+                    [slice_facts(pick(pt, fields), span)], half,
                     is_first and pi == 0 and ph == 0,
                     is_last and last_point and ph == len(phases) - 1,
                     note,
@@ -1926,6 +2004,13 @@ def generate_segment_script(
 - 特別注意**地點與主事方不可寫反**：誰對誰做了什麼、事情發生在哪一國，請照 `key_facts` 寫，不要憑印象改寫。
 - 素材的 `must_include` 若非空，**每一項都必須在對話中講出來**（通常是當事方的否認或回應）。報導具名個人或企業的指控卻不帶對方回應，就是不合格。
 - 不要在稿子裡留下自我更正的痕跡（例如「大跌九成…不對，是九％」），直接寫正確的那一個。
+- **不要說「幾年前」「前陣子」，直接講年份**（2026-12-05：素材寫 2015 年，稿子說成「兩年前」）。
+  素材給了年份就照講，沒把握距今幾年就不要換算。
+- **不要丟出你不會聊的題目**（2026-12-05：稿中突然說「我這禮拜還看到另一篇科技專欄在討論 AI 依賴」，
+  然後整段沒再提過一次）。每一個拋出來的話題都要接著聊，不然就不要提。
+- **沒把握的學術名詞就不要用**（2026-12-05：稿中出現「康德令式」這種唸出來聽不懂的詞）。
+  寧可用大白話講那個概念，也不要用一個你拼不出來的專有名詞。
+- **外國人名一律保留英文原文，不要音譯**（同一份稿子裡出現 Stephen Dubner 又出現「史蒂芬」）。
 - **要講「距今幾千年」就自己算對**：素材給公元前年份時，請據實換算（公元前 1600 年距今約 3,600 年，不是三千年），或乾脆直接講「公元前一千六百年」。隨口說一個比較圓的數字就是講錯。
 - **名稱要唸得清楚 — 聽眾只有耳朵，沒有字幕**（2026-12-05 使用者回報研究單位的名字唸不清楚）：
   - 中文機構全名超過 10 個字就**不要唸全名**，改用簡稱或一句話描述：講「德國圖林根州的考古單位」，不要唸「德國圖林根州紀念碑保護與考古辦公室」。
@@ -2229,6 +2314,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
     episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
     episode["scale_warnings"] = _verify_scale_words(brief, news_digest)
+    episode["fact_receipts"] = _verify_fact_receipts(brief, news_digest)
     episode["year_fixes"] = _repair_wrong_future_years(episode, brief)
     episode["year_warnings"] = _report_past_year_as_future(episode)
     episode["double_warnings"] = _report_suspicious_doubles(episode)
