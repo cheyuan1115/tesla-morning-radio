@@ -1,5 +1,6 @@
 import json
 import os
+import datetime
 import re
 from typing import Dict, List
 
@@ -458,6 +459,37 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
     return problems
 
 
+_FUTURE_YEAR_RE = re.compile(
+    r"(?:自|從|到|至|在)\s*([零〇一二三四五六七八九十百千兩\d]{2,8})\s*年"
+    r"[^。！？]{0,24}?(起|生效|實施|上路|導入|開徵|正式|將|預計|才會)"
+)
+
+
+def _report_past_year_as_future(episode: Dict) -> List[str]:
+    """A rule that "takes effect from 2007" is a wrong year, not a news item.
+
+    Measured 2026-12-05: the California human-agent law, which starts in 2027,
+    was read on air as "自兩千零七年一月一日起". Reconciliation skips years by
+    design -- it would flag every calendar date -- so nothing caught it.
+    """
+    this_year = datetime.date.today().year
+    problems: List[str] = []
+    for seg in episode.get("segments", []):
+        for turn in seg.get("dialogue", []):
+            for m in _FUTURE_YEAR_RE.finditer(turn["text"]):
+                val = _parse_cn_number(m.group(1))
+                if val is None or not 1000 <= val < this_year:
+                    continue
+                problems.append(
+                    f"[{seg.get('title')}] {int(val)} 年搭配「{m.group(2)}」 ← {turn['text'][:52]}"
+                )
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 處用未來語氣講過去的年份（很可能是年份講錯）：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
+
+
 def _report_unsourced_numbers(episode: Dict, brief: Dict) -> List[str]:
     """Flag numbers in the script that do not appear in that segment's key_facts.
 
@@ -858,9 +890,32 @@ def _fix_zero_delta(text: str) -> str:
     return _ZERO_DELTA_RE.sub(lambda m: m.group(1), text)
 
 
+# A fabricated on-air stumble. Measured 2026-12-05: "還宣佈從二千七百五十七年起，
+# 不對，是從二千零七年起，抱歉我口誤，是從二千零二十七年起" -- the model wrote its
+# own uncertainty into the dialogue and got all three years wrong. Drop the
+# retracted claims and keep the last one, which is what the stumble aimed at.
+_STUMBLE_RE = re.compile(
+    r"^(不對|不是|呃+不是|抱歉[，、]?我?口誤了?|我?口誤了?|我?說錯了?|我?講錯了?"
+    r"|更正一下|更正|糾正一下|我重講|重講一次)$"
+)
+
+
+def _strip_fake_stumbles(text: str) -> str:
+    chunks = text.split("，")
+    out: List[str] = []
+    for chunk in chunks:
+        if _STUMBLE_RE.match(chunk.strip(" 。！？")) and out:
+            out.pop()          # drop the claim this stumble retracts
+            continue           # and the stumble itself
+        out.append(chunk)
+    return "，".join(out) if out else text
+
+
 def _sanitize_taiwan_terms(text: str) -> str:
+    text = _strip_fake_stumbles(text)
     text = _fix_mixed_numerals(text)
     text = _fix_zero_delta(text)
+    text = _strip_fake_stumbles(text)
     text = text.translate(_SIMPLIFIED_CHARS)
     for src, dst in MAINLAND_TO_TAIWAN_MAP:
         text = text.replace(src, dst)
@@ -1140,8 +1195,8 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
       "id": "出問題那一句的 id（照抄，例如 t57）",
       "category": "relation|number|unsourced|missing_response|naming",
       "problem": "20 字內說明哪裡錯",
-      "original": "**逐字抄錄**那一句原文的前 20 個字（一個字都不要改，程式會用它確認位置）",
-      "corrected": "改寫後的完整句子。**只能修正事實**，其餘用字、語氣、長度盡量維持原樣；不要加入素材沒有的新數字。"
+      "find": "**逐字抄錄**要被取代的那一小段原文（8～40 字，一個字都不要改，程式會用它定位）",
+      "replace": "取代後的那一小段。只改錯的部分，前後文照抄。**不要重寫整句**，也不要加入素材沒有的新數字。"
     }}
   ]
 }}
@@ -1192,27 +1247,31 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
     all_turns = list(index.values())
     for c in proposed:
         label = f"{c.get('category','?')}｜{c.get('problem','')}"
-        head = str(c.get("original", "")).strip()[:20]
+        find = str(c.get("find") or c.get("original") or "").strip()
+        repl = str(c.get("replace") or c.get("corrected") or "")
+        if len(find) < 6:
+            report["rejected"].append({"why": "引用太短，無法定位", "detail": label})
+            continue
         turn = index.get(str(c.get("id", "")))
-        # The id is a hint; the quoted original decides. On 2026-12-05 the model
+        # The id is a hint; the quoted fragment decides. On 2026-12-05 the model
         # named the wrong segment and turn for a real error it had spotted.
-        if turn is None or (head and head[:12] not in turn["text"]):
-            if len(head) < 8:
-                report["rejected"].append({"why": "原句引用太短，無法定位", "detail": label})
-                continue
-            matches = [t for t in all_turns if head[:12] in t["text"]]
+        if turn is None or find not in turn["text"]:
+            matches = [t for t in all_turns if find in t["text"]]
             if len(matches) != 1:
                 report["rejected"].append(
-                    {"why": f"定位失敗（原句在稿中出現 {len(matches)} 次）", "detail": label}
+                    {"why": f"定位失敗（引用在稿中出現 {len(matches)} 次）", "detail": label}
                 )
                 continue
             turn = matches[0]
+        if turn["text"].count(find) != 1:
+            report["rejected"].append({"why": "引用在該句出現多次，無法安全取代", "detail": label})
+            continue
         seg = seg_of.get(id(turn), {})
         sourced = _significant_numbers(
             json.dumps(brief_map.get(seg.get("id"), {}).get("talking_points", []), ensure_ascii=False)
         )
         before = turn["text"]
-        why = _apply_correction(turn, str(c.get("corrected", "")), sourced)
+        why = _apply_correction(turn, before.replace(find, repl), sourced)
         if why:
             report["rejected"].append({"why": why, "detail": label})
         else:
@@ -1285,6 +1344,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
     episode["quote_warnings"] = _verify_source_quotes(brief, news_digest)
     episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
+    episode["year_warnings"] = _report_past_year_as_future(episode)
     try:
         (OUTPUT_DIR / f"{date_str}_factcheck.json").write_text(
             json.dumps(
