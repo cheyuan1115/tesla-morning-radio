@@ -956,7 +956,7 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 實實 扎扎 紮紮 妥妥 穩穩 往往 通通 乖乖 頻頻 遙遙 單單 連連 死死 整整 短短 狠狠 僅僅 滾滾
 在在 息息 謝謝 毛毛 巴巴 皮皮 大大 小小 快快 早早 老老 分分 秒秒 重重 輕輕 白白 空空 聽聽
 吃吃 假假 眈眈 趴趴 足足 上上 下下 漆漆 環環 鬆鬆 哈哈 翼翼 厚厚 油油 拜拜 泡泡 講講 蠢蠢
-找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 babbling""".split())
+找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 玩玩 沸沸 揚揚 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
 # Characters that end one word and open the next often enough that a doubling
 # tells you nothing: 中國+國家, 加州+州長, 日本+本地, 只要+要求, 回防+防禦.
 _DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公")

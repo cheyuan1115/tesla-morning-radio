@@ -188,7 +188,12 @@ def _speak_numbers(text: str) -> str:
     # Scaled amounts, then anything still left.
     text = re.sub(r"([\d,]+(?:\.\d+)?)\s*(兆|億|萬|千|百)",
                   lambda m: _cn_number(m.group(1)) + m.group(2), text)
-    text = re.sub(r"(?<![\w.])([\d,]+(?:\.\d+)?)(?![\w%])", lambda m: _cn_number(m.group(1)), text)
+    # Not \w: a Han character counts as a word character in Python, so this rule
+    # used to skip every number glued to its unit. "78歲" survived into the audio
+    # as "七八歲"; only a number that happened to have a space before its unit
+    # ("2,650 億") was being converted at all.
+    text = re.sub(r"(?<![A-Za-z0-9.])([\d,]+(?:\.\d+)?)(?![A-Za-z0-9%])",
+                  lambda m: _cn_number(m.group(1)), text)
     # The digits often arrived spaced off from their unit ("高達 2,650 億"), and
     # the gap becomes an audible pause once they are words.
     text = re.sub(r"(?<=[一-鿿])\s+(?=[一-鿿])", "", text)
