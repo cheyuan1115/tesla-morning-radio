@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla 晨間廣播｜聲音錄製與複製測試</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232f46;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro TC", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 16px 60px;
+    }
+    .container { max-width: 720px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; margin-bottom: 18px;
+    }
+    .label { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 10px; }
+    .prompt-box {
+      font-size: 22px; line-height: 1.75; letter-spacing: 0.5px;
+      background: #0b1120; border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; color: #ffffff;
+    }
+    .tips { font-size: 13px; color: var(--muted); margin-top: 12px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 12px 20px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px; transition: 0.15s;
+    }
+    .btn-record { background: var(--danger); color: white; }
+    .btn-record:hover { filter: brightness(1.1); }
+    .btn-stop { background: #334155; color: white; }
+    .btn-primary { background: var(--accent); color: #082f49; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .timer {
+      font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--accent); min-width: 72px;
+    }
+    .meter-wrap {
+      flex: 1; min-width: 140px; height: 10px; background: #0b1120;
+      border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .meter-bar { height: 100%; width: 0%; background: var(--success); transition: width 0.06s; }
+    audio { width: 100%; margin-top: 14px; }
+    textarea {
+      width: 100%; background: #0b1120; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; font-size: 15px; line-height: 1.6; resize: vertical;
+    }
+    .status {
+      margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 14px; display: none;
+    }
+    .status.info { display: block; background: rgba(56,189,248,0.15); color: #7dd3fc; }
+    .status.ok { display: block; background: rgba(16,185,129,0.15); color: #34d399; }
+    .status.err { display: block; background: rgba(244,63,94,0.15); color: #fb7185; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ 錄製你的聲音（10 秒複製測試）</h1>
+    <div class="sub">用平常自然聊天的語氣唸完下面兩句話，就能在你的 Apple M4 本機免費複製聲音！</div>
+
+    <div class="card">
+      <div class="label">📖 步驟 1：對著麥克風自然唸出這段約 1 分鐘的稿（建立專屬模型用）</div>
+      <div id="refScript" class="prompt-box" style="font-size:19px; line-height:1.85;">
+        哈囉大家好，早安！今天早上天氣蠻舒服的，開車出門前我們一樣來輕鬆聊一下這週全球金融市場跟科技圈的大事。<br><br>
+        其實這幾天看美股的走勢真的蠻戲劇性的，從 S&amp;P 500 到 Nasdaq，投資人的情緒一下樂觀、一下又開始緊張。特別是每次聯準會 Fed 準備公布利率決策前，大家都會緊盯通膨數據跟就業報告，深怕一個數字不如預期，整個市場又開始大震盪。<br><br>
+        不過話說回來，科技產業的變化腳步倒是完全沒停過。不管是 NVIDIA 最新的 AI 晶片、台積電 TSMC 在先進製程與供應鏈上的關鍵地位，還是 OpenAI 跟 Google 在大型語言模型上的正面交鋒，幾乎每個禮拜都有新進展。<br><br>
+        對我們台灣聽眾來說，這些國際局勢其實都跟日常生活和投資佈局息息相關。好啦，今天就先聊到這邊，祝大家開車平安、工作一切順利，我們下次見！
+      </div>
+      <div class="tips">
+        💡 小撇步：安靜環境、用平常聊天的自然語氣與抑揚頓挫唸完（大約 50～65 秒），按下「建立專屬模型」會自動降噪並用 Fish Audio S1 引擎試聽。
+      </div>
+
+      <div class="controls">
+        <button id="recBtn" class="btn btn-record" onclick="startRecording()">🎙️ 開始錄音</button>
+        <button id="stopBtn" class="btn btn-stop" onclick="stopRecording()" disabled>⏹️ 停止錄音</button>
+        <span id="timer" class="timer">00:00</span>
+        <div class="meter-wrap"><div id="meterBar" class="meter-bar"></div></div>
+      </div>
+
+      <audio id="previewAudio" controls style="display:none;"></audio>
+    </div>
+
+    <div class="card">
+      <div class="label">🧪 步驟 2：想讓「AI 分身」唸什麼來測試？（可自由修改）</div>
+      <textarea id="genText" rows="3">大家早安！歡迎收聽今天的早安國際財經科技，這是用你的聲音合成的測試播報。昨天美股表現相當精采，NVIDIA 跟 TSMC 台積電在 AI 伺服器供應鏈上依然是市場焦點，祝你今天開車順利！</textarea>
+
+      <div class="controls">
+        <button id="cloneBtn" class="btn btn-primary" onclick="runClone()" disabled>🚀 儲存並立即複製我的聲音試聽</button>
+      </div>
+      <div id="statusBox" class="status"></div>
+      <audio id="clonedAudio" controls style="display:none;"></audio>
+    </div>
+  </div>
+
+  <script>
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordedBlob = null;
+    let timerInterval = null;
+    let startTime = 0;
+    let audioCtx = null;
+    let analyser = null;
+    let meterRaf = null;
+    let stream = null;
+
+    function setStatus(msg, type = "info") {
+      const box = document.getElementById("statusBox");
+      box.className = "status " + type;
+      box.textContent = msg;
+    }
+
+    async function startRecording() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          recordedBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          const audio = document.getElementById("previewAudio");
+          audio.src = URL.createObjectURL(recordedBlob);
+          audio.style.display = "block";
+          document.getElementById("cloneBtn").disabled = false;
+        };
+        mediaRecorder.start();
+
+        // Volume meter
+        audioCtx = new AudioContext();
+        const src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        function updateMeter() {
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((a, b) => a + b, 0) / data.length;
+          document.getElementById("meterBar").style.width = Math.min(100, avg * 1.8) + "%";
+          meterRaf = requestAnimationFrame(updateMeter);
+        }
+        updateMeter();
+
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - startTime) / 1000);
+          const m = String(Math.floor(sec / 60)).padStart(2, "0");
+          const s = String(sec % 60).padStart(2, "0");
+          document.getElementById("timer").textContent = `${m}:${s}`;
+        }, 200);
+
+        document.getElementById("recBtn").disabled = true;
+        document.getElementById("stopBtn").disabled = false;
+        document.getElementById("cloneBtn").disabled = true;
+      } catch (err) {
+        setStatus("❌ 無法存取麥克風：" + err.message, "err");
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (timerInterval) clearInterval(timerInterval);
+      if (meterRaf) cancelAnimationFrame(meterRaf);
+      if (audioCtx) audioCtx.close();
+      document.getElementById("meterBar").style.width = "0%";
+      document.getElementById("recBtn").disabled = false;
+      document.getElementById("stopBtn").disabled = true;
+    }
+
+    async function runClone() {
+      if (!recordedBlob) return;
+      const btn = document.getElementById("cloneBtn");
+      btn.disabled = true;
+      document.getElementById("clonedAudio").style.display = "none";
+      setStatus("⏳ 正在自動降噪、上傳建立 Fish Audio 私人專屬模型並用 S1 引擎合成試聽（約 20～35 秒）...", "info");
+
+      try {
+        const fd = new FormData();
+        fd.append("audio", recordedBlob, "my_voice.webm");
+        fd.append("ref_text", document.getElementById("refScript").textContent.trim());
+        fd.append("gen_text", document.getElementById("genText").value.trim());
+
+        const res = await fetch("/api/clone", { method: "POST", body: fd });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+
+        const audio = document.getElementById("clonedAudio");
+        audio.src = "/output/my_voice_test.mp3?t=" + Date.now();
+        audio.style.display = "block";
+        audio.play();
+        setStatus("✅ 複製完成！上面可以直接試聽你的 AI 分身播報（原錄音已存至 my_voice.wav）", "ok");
+      } catch (err) {
+        setStatus("❌ 合成失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

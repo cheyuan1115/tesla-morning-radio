@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesla 晨間廣播｜夫妻雙人錄音室（Qwen3-TTS）</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --border: #232f46;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pink: #f472b6;
+      --amber: #fbbf24;
+      --danger: #f43f5e;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro TC", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 16px 64px;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 25px; }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 22px; line-height: 1.6; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; margin-bottom: 18px;
+    }
+    .card.wife { border-color: rgba(244, 114, 182, 0.45); }
+    .card.husband { border-color: rgba(56, 189, 248, 0.45); }
+    .card.synth { border-color: rgba(16, 185, 129, 0.45); }
+    .header-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .role-title { font-size: 18px; font-weight: 700; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16); color: var(--muted);
+    }
+    .badge.saved { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .prompt-box {
+      font-size: 20px; line-height: 1.75; letter-spacing: 0.4px;
+      background: #0b1120; border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 18px; color: #ffffff;
+    }
+    .tips { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 18px;
+      font-size: 14.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    .btn-record { background: var(--danger); color: white; }
+    .btn-stop { background: #334155; color: white; }
+    .btn-save { background: var(--success); color: #052e16; }
+    .btn-primary { background: var(--accent); color: #082f49; font-size: 15.5px; padding: 12px 22px; }
+    .btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .timer {
+      font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums;
+      color: var(--accent); min-width: 64px;
+    }
+    .meter-wrap {
+      flex: 1; min-width: 120px; height: 10px; background: #0b1120;
+      border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .meter-bar { height: 100%; width: 0%; background: var(--success); transition: width 0.06s; }
+    audio { width: 100%; margin-top: 12px; }
+    label.field-label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+    textarea, select {
+      width: 100%; background: #0b1120; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14.5px; line-height: 1.6;
+    }
+    .status {
+      margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 13.5px; display: none;
+    }
+    .status.info { display: block; background: rgba(56,189,248,0.15); color: #7dd3fc; }
+    .status.ok { display: block; background: rgba(16,185,129,0.15); color: #34d399; }
+    .status.err { display: block; background: rgba(244,63,94,0.15); color: #fb7185; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎙️ 夫妻雙人錄音室｜Qwen3-TTS 本地聲音複製</h1>
+    <div class="sub">
+      每個人只要錄 <strong>8～12 秒</strong>！秘訣是<strong>語氣要有高低起伏、像平常聊天一樣有微笑感</strong>，不要像唸課文一樣平，AI 複製出來的聲音就會非常生動自然。
+    </div>
+
+    <!-- 太太錄音卡 -->
+    <div class="card wife">
+      <div class="header-row">
+        <div class="role-title" style="color: var(--pink);">👩 1. 女主持人（太太／小安）</div>
+        <span id="badge-wife" class="badge">尚未重新錄製</span>
+      </div>
+      <div id="script-wife" class="prompt-box">
+        哈囉大家早安！今天早上天氣蠻舒服的耶，開車出門前，我們先來輕鬆聊一下昨天國際財經跟科技圈最熱門的新聞吧！
+      </div>
+      <div class="tips">
+        💡 語氣提醒：「早安！」跟「耶」稍微輕快上揚，講起來像跟朋友吃早餐聊天，大約 8～10 秒唸完即可。
+      </div>
+      <div class="controls">
+        <button id="rec-wife" class="btn btn-record" onclick="startRec('wife')">🎙️ 開始錄音</button>
+        <button id="stop-wife" class="btn btn-stop" onclick="stopRec('wife')" disabled>⏹️ 停止</button>
+        <button id="save-wife" class="btn btn-save" onclick="saveVoice('wife')" disabled>💾 儲存太太聲音</button>
+        <span id="timer-wife" class="timer">00:00</span>
+        <div class="meter-wrap"><div id="meter-wife" class="meter-bar"></div></div>
+      </div>
+      <audio id="preview-wife" controls style="display:none;"></audio>
+      <div id="status-wife" class="status"></div>
+    </div>
+
+    <!-- 先生錄音卡 -->
+    <div class="card husband">
+      <div class="header-row">
+        <div class="role-title" style="color: var(--accent);">👨 2. 男主持人（你／阿凱）</div>
+        <span id="badge-husband" class="badge">尚未重新錄製</span>
+      </div>
+      <div id="script-husband" class="prompt-box" style="font-size:17px; color:#cbd5e1;">
+        💬 <strong>免看稿自由聊 8～10 秒！</strong>像平常跟 Peggy 喝咖啡聊天一樣，隨口聊任何事（例如今天天氣、咖啡、股市或剛看到的輝達新聞，帶點笑意跟語氣起伏）。存檔時會自動幫你精準轉錄逐字稿，完全擺脫唸課文感！
+      </div>
+      <div class="tips">
+        💡 錄完按「儲存你的聲音」會自動去前後空白＋自動辨識你剛剛說的每一句話，Peggy 的聲音完全不動！
+      </div>
+      <div class="controls">
+        <button id="rec-husband" class="btn btn-record" onclick="startRec('husband')">🎙️ 開始錄音</button>
+        <button id="stop-husband" class="btn btn-stop" onclick="stopRec('husband')" disabled>⏹️ 停止</button>
+        <button id="save-husband" class="btn btn-save" onclick="saveVoice('husband')" disabled>💾 儲存你的聲音</button>
+        <span id="timer-husband" class="timer">00:00</span>
+        <div class="meter-wrap"><div id="meter-husband" class="meter-bar"></div></div>
+      </div>
+      <audio id="preview-husband" controls style="display:none;"></audio>
+      <div id="status-husband" class="status"></div>
+    </div>
+
+    <!-- 合體試聽卡 -->
+    <div class="card synth">
+      <div class="header-row">
+        <div class="role-title" style="color: var(--success);">🎧 3. 立即用 Qwen3-TTS 合成雙人晨間新聞試聽</div>
+      </div>
+
+      <label class="field-label" for="modelSelect">選擇本地 Qwen3-TTS 模型</label>
+      <select id="modelSelect">
+        <option value="1.7b" selected>Qwen3-TTS 1.7B-Base（6-bit，推薦）— 完整句銜接＋精調參數（~20 秒）</option>
+        <option value="0.6b">Qwen3-TTS 0.6B-Base（8-bit）— 較快、記憶體更省（~15 秒）</option>
+      </select>
+
+      <label class="field-label" for="text-wife">小安（太太）測試台詞（自動純字形繁轉簡，網路不會變網絡）</label>
+      <textarea id="text-wife" rows="2">大家早安，歡迎收聽早安國際視野，我是小安。阿凱，昨天紐約時報跟華爾街日報頭版真的蠻精采的，從荷莫茲海峽到 NVIDIA 黃仁勳的參院聽證會，大家都在討論。</textarea>
+
+      <label class="field-label" for="text-husband">阿凱（你）測試台詞</label>
+      <textarea id="text-husband" rows="2">早安小安。沒錯，而且蠻有趣的是日本觀光熱潮已經燒到二三線城市，飯店房價創下歷史新高，另外八大科技巨頭也聯手警告 AI 對網路加密的威脅，我們馬上來聊聊。</textarea>
+
+      <div class="controls">
+        <button id="synthBtn" class="btn btn-primary" onclick="runSynthesize()">🚀 合成我們兩個人的晨間新聞試聽</button>
+      </div>
+      <div id="status-synth" class="status"></div>
+      <audio id="resultAudio" controls style="display:none;"></audio>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      wife: { recorder: null, chunks: [], blob: null, timer: null, audioCtx: null, raf: null, stream: null, saved: false },
+      husband: { recorder: null, chunks: [], blob: null, timer: null, audioCtx: null, raf: null, stream: null, saved: false },
+    };
+
+    function setStatus(id, msg, type = "info") {
+      const box = document.getElementById("status-" + id);
+      box.className = "status " + type;
+      box.textContent = msg;
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        ["wife", "husband"].forEach(role => {
+          const badge = document.getElementById("badge-" + role);
+          if (data[role]) {
+            state[role].saved = true;
+            badge.textContent = "✅ 已儲存新版錄音";
+            badge.classList.add("saved");
+          }
+        });
+      } catch {}
+    }
+    refreshStatus();
+
+    async function startRec(role) {
+      const st = state[role];
+      try {
+        st.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        st.chunks = [];
+        st.recorder = new MediaRecorder(st.stream);
+        st.recorder.ondataavailable = e => { if (e.data.size > 0) st.chunks.push(e.data); };
+        st.recorder.onstop = () => {
+          st.blob = new Blob(st.chunks, { type: st.recorder.mimeType || "audio/webm" });
+          const audio = document.getElementById("preview-" + role);
+          audio.src = URL.createObjectURL(st.blob);
+          audio.style.display = "block";
+          document.getElementById("save-" + role).disabled = false;
+        };
+        st.recorder.start();
+
+        st.audioCtx = new AudioContext();
+        const src = st.audioCtx.createMediaStreamSource(st.stream);
+        const analyser = st.audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        function updateMeter() {
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((a, b) => a + b, 0) / data.length;
+          document.getElementById("meter-" + role).style.width = Math.min(100, avg * 1.8) + "%";
+          st.raf = requestAnimationFrame(updateMeter);
+        }
+        updateMeter();
+
+        const t0 = Date.now();
+        st.timer = setInterval(() => {
+          const sec = Math.floor((Date.now() - t0) / 1000);
+          document.getElementById("timer-" + role).textContent =
+            String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0");
+        }, 200);
+
+        document.getElementById("rec-" + role).disabled = true;
+        document.getElementById("stop-" + role).disabled = false;
+        document.getElementById("save-" + role).disabled = true;
+      } catch (err) {
+        setStatus(role, "❌ 無法存取麥克風：" + err.message, "err");
+      }
+    }
+
+    function stopRec(role) {
+      const st = state[role];
+      if (st.recorder && st.recorder.state !== "inactive") st.recorder.stop();
+      if (st.stream) st.stream.getTracks().forEach(t => t.stop());
+      if (st.timer) clearInterval(st.timer);
+      if (st.raf) cancelAnimationFrame(st.raf);
+      if (st.audioCtx) st.audioCtx.close();
+      document.getElementById("meter-" + role).style.width = "0%";
+      document.getElementById("rec-" + role).disabled = false;
+      document.getElementById("stop-" + role).disabled = true;
+    }
+
+    async function saveVoice(role) {
+      const st = state[role];
+      if (!st.blob) return;
+      const btn = document.getElementById("save-" + role);
+      btn.disabled = true;
+      setStatus(role, "⏳ 正在轉成 24kHz 乾淨 WAV 並存檔...", "info");
+      try {
+        const fd = new FormData();
+        fd.append("role", role);
+        fd.append("audio", st.blob, role + ".webm");
+        fd.append("ref_text", document.getElementById("script-" + role).textContent.trim());
+        const res = await fetch("/api/save-voice", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "儲存失敗");
+        st.saved = true;
+        const badge = document.getElementById("badge-" + role);
+        badge.textContent = `✅ 已儲存（${data.duration.toFixed(1)} 秒）`;
+        badge.classList.add("saved");
+        setStatus(role, `✅ 儲存成功！音檔長度 ${data.duration.toFixed(1)} 秒（已存為 ${data.file}）`, "ok");
+      } catch (err) {
+        setStatus(role, "❌ 儲存失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runSynthesize() {
+      const btn = document.getElementById("synthBtn");
+      btn.disabled = true;
+      document.getElementById("resultAudio").style.display = "none";
+      const model = document.getElementById("modelSelect").value;
+      setStatus("synth", `⏳ 正在用本地 Qwen3-TTS (${model}) 複製你們兩個人的聲音合成中（約 15～25 秒）...`, "info");
+      try {
+        const res = await fetch("/api/synthesize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            wife_text: document.getElementById("text-wife").value.trim(),
+            husband_text: document.getElementById("text-husband").value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "合成失敗");
+        const audio = document.getElementById("resultAudio");
+        audio.src = data.audio_url + "?t=" + Date.now();
+        audio.style.display = "block";
+        audio.play();
+        setStatus("synth", `✅ 合成完成！（耗時 ${data.elapsed}s，同時已存成 ${data.file}）`, "ok");
+      } catch (err) {
+        setStatus("synth", "❌ 合成失敗：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

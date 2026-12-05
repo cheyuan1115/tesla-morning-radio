@@ -5,3 +5,7 @@ __pycache__/
 output/
 assets/
 .DS_Store
+
+# 個人聲音樣本 / 訓練素材：public repo 不放
+/*.wav
+/*.webm
