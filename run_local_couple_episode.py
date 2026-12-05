@@ -238,8 +238,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--reuse-script", default="", help="Path to existing script JSON to synthesize")
     parser.add_argument("--preview-turns", type=int, default=0, help="Only synthesize first N turns (for quick 3-min test)")
-    parser.add_argument("--mode", default="auto", choices=["auto", "news", "essay", "light"],
+    parser.add_argument("--mode", default="auto",
+                        choices=["auto", "news", "essay", "light", "commentary"],
                         help="auto = light on Sat, essays on Sun, news on weekdays")
+    parser.add_argument("--slugs", default="why-is-pig-milk-the-one-milk-we-dont-drink,"
+                                           "what-is-fun-exactly",
+                        help="--mode commentary 要討論的 No Stupid Questions 單集 slug，逗號分隔")
     parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
@@ -273,6 +277,25 @@ def main() -> None:
             mode = args.mode
         else:
             mode = {5: "light", 6: "essay"}.get(weekday, "news")
+        if mode == "commentary":
+            print(f"[local-ep] 週日 podcast 評論模式（--mode={args.mode}）")
+            from dub_pipeline import fetch_episode, format_podcast_digest
+            slugs = [x.strip() for x in args.slugs.split(",") if x.strip()]
+            eps = []
+            for sl in slugs:
+                try:
+                    ep = fetch_episode(sl)
+                    print(f"[local-ep]   {ep['title']}（{len(ep['turns'])} turns）")
+                    eps.append(ep)
+                except Exception as exc:
+                    print(f"[local-ep]   ✗ {sl}：{type(exc).__name__}")
+            if len(eps) < 2:
+                print("[local-ep] 可用單集不足 2 集，退回輕鬆模式")
+                mode = "light"
+            else:
+                digest = format_podcast_digest(eps)
+                script_data = generate_full_episode_script(digest, date_label, mode="commentary")
+
         if mode == "light":
             print(f"[local-ep] 週六輕鬆版模式（--mode={args.mode}）")
             items = fetch_light()

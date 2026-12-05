@@ -276,7 +276,8 @@ def _thin_agreement_openers(episode: Dict, max_ratio: float = 0.12) -> int:
 
 _CN_DIGITS = {"零": 0, "〇": 0, "○": 0, "一": 1, "二": 2, "兩": 2, "三": 3,
               "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
-_CN_UNITS = {"十": 10, "百": 100, "千": 1000, "萬": 10 ** 4, "億": 10 ** 8}
+_CN_UNITS = {"十": 10, "百": 100, "千": 1000, "萬": 10 ** 4,
+             "億": 10 ** 8, "兆": 10 ** 12}
 _NUM_PHRASE_RE = re.compile(
     r"百分之[零〇○一二三四五六七八九十百千點]{1,10}"
     r"|[零〇○一二三四五六七八九十百千萬億兩點]{1,12}"
@@ -303,24 +304,71 @@ def _parse_cn_number(token: str):
     # Year-style runs such as 二〇二六 are positional, not unit-based.
     if all(c in _CN_DIGITS for c in token) and len(token) >= 3:
         return float("".join(str(_CN_DIGITS[c]) for c in token))
-    total, section, last_digit = 0.0, 0.0, None
+    # Three accumulators, because 萬 and 億 scale only what has been read since
+    # the last one of them -- not the running total. Multiplying the total was
+    # how 六億七千萬 came out as 6,000,070,000,000 instead of 670,000,000: the
+    # 億 was banked, then 萬 multiplied the bank again.
+    total = 0.0      # banked by 億 and above
+    section = 0.0    # accumulating below 萬
+    pending = 0.0    # the digit just read
     for ch in token:
         if ch in _CN_DIGITS:
-            last_digit = _CN_DIGITS[ch]
-            section = last_digit
-        else:
-            unit = _CN_UNITS[ch]
-            if unit >= 10 ** 4:
-                # 五十億: 十 already flushed 50 into total, so carry nothing extra.
-                carry = section if section else (last_digit if last_digit is not None else 0)
-                total = (total + carry) * unit
-                section = 0.0
-            else:
-                section = (section or 1) * unit
-                total += section
-                section = 0.0
-            last_digit = None
-    return total + section
+            pending = float(_CN_DIGITS[ch])
+            continue
+        unit = _CN_UNITS[ch]
+        if unit < 10 ** 4:                      # 十 百 千
+            section += (pending if pending else 1) * unit
+            pending = 0.0
+        elif unit == 10 ** 4:                   # 萬
+            total += (section + pending) * unit
+            section = pending = 0.0
+        else:                                   # 億 兆
+            total = (total + section + pending) * unit
+            section = pending = 0.0
+    return total + section + pending
+
+
+_SCALE_RE = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(million|billion|trillion)", re.I)
+_SCALE_WRONG = {"million": ("萬", "百萬", 100), "billion": ("億", "十億", 10)}
+
+
+def _verify_scale_words(brief: Dict, source_text: str) -> List[str]:
+    """Catch an English scale word converted to the wrong Chinese unit.
+
+    This is the one number error every other check passes. The script is
+    reconciled against the brief's facts, so once the brief is wrong the script
+    agrees with it: on 2026-12-05 the transcript's "670 million pigs" became
+    "670 萬頭豬" in best_facts, the script used it, reconciliation was clean --
+    and a hundredfold error went to air, with a host remarking that the figure
+    seemed surprisingly low.
+    """
+    seen: Dict[str, set] = {}
+    for m in _SCALE_RE.finditer(source_text):
+        seen.setdefault(m.group(1).replace(",", ""), set()).add(m.group(2).lower())
+    if not seen:
+        return []
+    problems: List[str] = []
+    for seg in brief.get("segments", []):
+        for pt in seg.get("talking_points", []):
+            if not isinstance(pt, dict):
+                continue
+            facts = list(pt.get("best_facts") or []) + list(pt.get("key_facts") or [])
+            for fact in facts:
+                txt = str(fact)
+                for digits, scales in seen.items():
+                    for word, (bad, good, factor) in _SCALE_WRONG.items():
+                        if word not in scales:
+                            continue
+                        if re.search(rf"{re.escape(digits)}\s*{bad}(?!{good[0]})", txt):
+                            problems.append(
+                                f"素材寫 {digits} {word}，但 fact 寫成「{digits} {bad}」"
+                                f"（差 {factor} 倍，應該是{good}級）：{txt[:60]}"
+                            )
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 處英文數字單位換算錯誤：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
 
 
 # Numerals that are figures of speech, not quantities.
@@ -506,7 +554,11 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
             # surprise_quote is the light edition's equivalent exposure: the
             # whole second half is built on "what everyone gets wrong", which is
             # exactly the shape of claim a model will supply from nowhere.
-            for field in ("source_quote", "thesis_quote", "surprise_quote"):
+            # 2026-12-05: best_quote came back as the episode title, which is
+            # short, in the transcript, and therefore passed as a receipt while
+            # proving nothing about what was said.
+            for field in ("source_quote", "thesis_quote", "surprise_quote",
+                          "best_quote"):
                 quote = str(pt.get(field, "")).strip()
                 if not quote:
                     if field == "source_quote":
@@ -531,7 +583,7 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
 
 _FUTURE_YEAR_RE = re.compile(
     r"(?:自|從|到|至|在)\s*([零〇一二三四五六七八九十百千兩\d]{2,8})\s*年"
-    r"[^。！？]{0,24}?(起|開始|生效|實施|施行|實行|上路|導入|開徵|課徵|適用|啟用|正式|將|預計|才會)"
+    r"(?:起(?=[，、。合])|[^。！？]{0,24}?(開始|生效|實施|施行|實行|上路|導入|開徵|課徵|適用|啟用|正式|將|預計|才會))"
 )
 
 
@@ -807,6 +859,41 @@ LIGHT_STYLE_OVERRIDE = """
 """
 
 
+# Discussing someone else's episode rather than translating it. The source is a
+# transcript, so the receipts work exactly as they do for an essay: a claim about
+# what the hosts said has to quote them verbatim. One episode per segment --
+# 28,000 characters of transcript is dense enough for fifteen minutes without
+# padding, which four short articles were not.
+COMMENTARY_SEGMENTS = [
+    {
+        "id": "pod_first",
+        "title": "這集他們聊了什麼",
+        "target_chars": 4400,
+        "essays": 1,
+        "commentary": True,
+        "instructions": (
+            "週日輕鬆版。兩個人在聊「我這禮拜聽到一集很有意思的 podcast」。"
+            "**挑 1 集**，聊足 15 分鐘。先交代是哪個節目、誰主持、他們在問什麼問題，"
+            "再把裡面最有意思的事實一個一個講出來（用 best_facts）。"
+            "**這是我們自己的討論，不是翻譯**：可以講自己的經驗、可以笑、可以吐槽，"
+            "引用對方的話要說「他們節目裡說」。"
+            "**不要扯財經、產業或投資意義**。"
+        ),
+    },
+    {
+        "id": "pod_second",
+        "title": "另一集，還有我們的看法",
+        "target_chars": 4400,
+        "essays": 1,
+        "commentary": True,
+        "instructions": (
+            "承接上一單元，**挑另外 1 集**，同樣聊足 15 分鐘、同樣先交代節目與問題再講事實。"
+            "這個單元要更多我們自己的意見：同意哪裡、不同意哪裡、台灣的情況是不是不一樣。"
+            "最後用 1～2 句自然收尾，不要重唸前面的總結。"
+        ),
+    },
+]
+
 PREVIEW_SEGMENTS = [
     {
         "id": "us_markets_and_world",
@@ -859,6 +946,21 @@ def _pick_daily_opener(date_str: str) -> str:
     return COFFEE_OPENERS[idx]
 
 
+# The weekday openers all point at the world's headlines ("看看國際新動向"), which
+# is the wrong promise on a Sunday when the whole point is that there is no news.
+WEEKEND_OPENERS = (
+    "今天是星期日，我們不看新聞，泡杯咖啡聊點輕鬆的。",
+    "星期日早上不聊盤勢，我們聊點有意思的事。",
+    "週日的咖啡時間，今天沒有頭條，只有閒聊。",
+    "星期日嘛，新聞先放一邊，我們聊點好玩的。",
+)
+
+
+def _pick_weekend_opener(date_str: str) -> str:
+    idx = sum(ord(ch) for ch in date_str) % len(WEEKEND_OPENERS)
+    return WEEKEND_OPENERS[idx]
+
+
 def _get_client() -> genai.Client:
     if not GEMINI_API_KEY:
         raise RuntimeError("Missing GEMINI_API_KEY or GOOGLE_API_KEY environment variable.")
@@ -866,9 +968,10 @@ def _get_client() -> genai.Client:
 
 
 def _build_segments_spec(mode: str) -> List[Dict]:
-    if mode in ("essay", "light"):
+    if mode in ("essay", "light", "commentary"):
         total = max(1200, int(EPISODE_MINUTES * 440))
-        base = ESSAY_SEGMENTS if mode == "essay" else LIGHT_SEGMENTS
+        base = {"essay": ESSAY_SEGMENTS, "light": LIGHT_SEGMENTS,
+                "commentary": COMMENTARY_SEGMENTS}[mode]
         specs = [dict(seg) for seg in base]
         for seg in specs:
             seg["target_chars"] = max(900, total // len(specs))
@@ -1112,6 +1215,98 @@ def create_essay_brief(essay_digest: str, date_str: str) -> Dict:
             json_str = json_str[start : end + 1]
     return _finish_brief(json_str, date_str)
 
+def create_commentary_brief(pod_digest: str, date_str: str) -> Dict:
+    """Brief for discussing someone else's podcast episode.
+
+    The risk here is the one that made the full-translation route unattractive:
+    drifting from commentary into reproduction. So the brief pulls out a small
+    number of facts and exactly one quotable line per episode, and everything
+    else the hosts say has to be their own. best_quote is verified verbatim
+    against the transcript like any other receipt.
+    """
+    client = _get_client()
+    segments_spec = _build_segments_spec("commentary")
+    exclude_note = (
+        "\n【嚴格排除主題】\n" + "\n".join(f"- {t}" for t in EXCLUDE_TOPICS)
+        if EXCLUDE_TOPICS else ""
+    )
+
+    prompt = f"""今天是 {date_str}（台灣時間週日早上）。你是一檔中文談話節目的總編輯。
+今天這集**不是新聞，也不是翻譯**：兩位主持人要聊「我這禮拜聽到一集很有意思的英語 podcast」，
+把裡面的內容講給聽眾聽，然後講自己的看法。
+
+【本集單元規劃】
+{json.dumps(segments_spec, ensure_ascii=False, indent=2)}
+{exclude_note}
+
+【素材（已抓到完整逐字稿）】
+{pod_digest}
+
+【嚴格要求】
+0. **逐字收據（最重要）**：每一集都要填 `source_quote` 與 `best_quote`，兩者都必須**逐字抄錄**上方逐字稿原文
+   （英文照抄英文，一個字都不要改、不要翻譯）。程式會比對，對不上就算不合格。
+   `best_quote_zh` 是 `best_quote` 的中文翻譯，給主持人唸出來用。
+   `best_quote` 必須是**主持人講的一句完整的話**（至少 10 個英文字），
+   **不可以拿單集標題充數** —— 標題雖然也在素材裡，但它不證明節目裡講了什麼。
+   `best_facts` 的每一條也只能來自逐字稿，不可以靠你對這個題目的印象補。
+0.5 **英文數字單位一定要換算對**（這是最容易錯、而且下游完全查不出來的錯）：
+   million = 百萬，billion = 十億。「670 million pigs」是「**六億七千萬**頭豬」，**不是「670 萬頭」**（差了一百倍）。
+   「2.3 billion」是「二十三億」。換算完請自己再對一次數量級。
+1. **這是評論，不是重製**：`best_facts` 最多 6 條、`best_quote` 只有一句。
+   節目的其他內容請用自己的話概述，**不要把整集的對話搬過來**。
+2. **選題**：從素材裡挑 **2 集**（每單元 1 集），一集聊 15 分鐘。挑事實最密、最有畫面的。
+3. **`disagree` 不可以空白**：我們哪裡不同意、哪裡覺得他們漏掉了、或哪裡想補充。
+   沒有強烈異議就寫「我們想補充的是⋯」，但不要變成一起稱讚。
+4. **`taiwan_angle`**：台灣的情況是不是不一樣。真的沒有就寫「台灣沒有對應的情況，純粹有趣」，**不要硬掰**。
+5. **`surprise`**：整集最反直覺的那一點。
+6. 請以純 JSON 回覆，格式如下：
+{{
+  "episode_title": "簡短單集標題，必須取自實際討論的題目",
+  "episode_summary": "100字以內單集簡介，會顯示在 Spotify，要寫明討論的是哪個節目",
+  "sources": ["No Stupid Questions：題目", "No Stupid Questions：題目"],
+  "segments": [
+    {{
+      "id": "對應單元 id",
+      "title": "單元名稱",
+      "talking_points": [
+        {{
+          "source": "No Stupid Questions",
+          "hosts": "主持人（照素材寫）",
+          "title": "該集原標題",
+          "link": "連結（照抄素材）",
+          "source_quote": "**逐字抄錄**逐字稿裡的一句，證明這集確實在素材中",
+          "what_they_asked": "他們在問什麼問題，一句話",
+          "their_answer": "他們的結論",
+          "best_facts": ["最有意思的具體事實，含數字與人名，逐字取自逐字稿，最多 6 條"],
+          "best_quote": "**逐字抄錄**最值得唸出來的那一句英文原文",
+          "best_quote_zh": "上面那句的中文翻譯",
+          "surprise": "整集最反直覺的一點",
+          "disagree": "我們不同意或想補充的地方",
+          "taiwan_angle": "台灣的情況是不是不一樣",
+          "tone": "warm 或 fun"
+        }}
+      ]
+    }}
+  ]
+}}
+"""
+    print(f"[script] Generating podcast commentary brief ({SCRIPT_MODEL})...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL, contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())], temperature=0.3,
+        ),
+    )
+    text = resp.text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    if not json_str.startswith("{"):
+        start, end = json_str.find("{"), json_str.rfind("}")
+        if start != -1 and end != -1:
+            json_str = json_str[start: end + 1]
+    return _finish_brief(json_str, date_str)
+
+
 def create_light_brief(light_digest: str, date_str: str) -> Dict:
     """Saturday's brief. Same receipts, different risk.
 
@@ -1334,7 +1529,7 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 長長 短短 高高 低低 輕輕 重重 深深 淺淺 滿滿 空空 靜靜 乖乖 偷偷
 悄悄 默默 緩緩 徐徐 漸漸 微微 稍稍 時時 處處 步步 團團 密密 鬆鬆
 緊緊 牢牢 穩穩 好好 早早 遲遲 久久 匆匆 急急 悠悠 淡淡 濃濃 滑滑
-脆脆 綿綿 糊糊 稠稠 多多 少少 快快 溜溜 辛辛 端端 裸裸 打打 洗洗
+脆脆 綿綿 糊糊 稠稠 多多 少少 快快 溜溜 辛辛 端端 裸裸 打打 洗洗 剌剌 貓貓 狗狗 樂樂 貓咪 寶寶 爸爸 媽媽 哥哥 姐姐 弟弟 妹妹 叔叔 爺爺 奶奶
 喳喳 嘰嘰 呱呱 哈哈 嘿嘿 唧唧 滴滴 答答 叨叨 嘮嘮 吞吞 吐吐 婆婆
 媽媽 爸爸 哥哥 弟弟 姊姊 妹妹 奶奶 爺爺 舅舅 伯伯 阿阿 寶寶 娃娃 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
 # Characters that end one word and open the next often enough that a doubling
@@ -1342,7 +1537,7 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 _DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公驗線點面耳手足口心腦骨皮血")
 _NUMERAL_CHARS = set("零〇○一二三四五六七八九十百千萬億兆兩點")
 # Function words are never doubled on purpose, and dropping one is always right.
-_DOUBLED_FUNCTION_RE = re.compile(r"([不那這的了我你他她也很就都呢嗎吧著])\1")
+_DOUBLED_FUNCTION_RE = re.compile(r"([不那這的了我你他她也很就都呢嗎吧著是把被而從跟並])\1")
 _DOUBLE_RE = re.compile(r"([一-鿿])\1")
 
 
@@ -1390,6 +1585,32 @@ def _report_retold_stories(episode: Dict, brief: Dict, gap: int = 5) -> List[str
     return problems
 
 
+# Two structural patterns, so the detector stops depending on a list that grows
+# every time the hosts describe something. Descriptive Chinese reduplicates in
+# fixed shapes, and those shapes are recognisable without a lexicon:
+#   AABB -- 清清楚楚, 彎彎曲曲, 辛辛苦苦, 奇奇怪怪, 奇奇怪怪
+#   ABB  -- 熱騰騰的, 硬梆梆的, 大剌剌地, 酸溜溜的, 興沖沖地
+# A machine doubling error (演演算法, 摸不著頭頭緒) matches neither: it inserts a
+# copy inside a word, so the pair is not the tail of a descriptive compound.
+# 得 is deliberately absent: 覺得 and 記得 are words, so a doubled character in
+# front of one ("我覺覺得") is a slip, not the tail of a descriptive compound.
+_ABB_TAIL_RE = re.compile(r"^[的地，。！？、]")
+
+
+def _is_reduplication_shape(text: str, start: int, end: int) -> bool:
+    # AABB: another identical pair sits directly before or after this one.
+    if start >= 2 and text[start - 2] == text[start - 1]:
+        return True
+    if end + 1 < len(text) and text[end] == text[end + 1]:
+        return True
+    # ABB: a different character leads into the pair, and a particle or a pause
+    # closes it -- the shape of 熱騰騰的, not of a word with a stray copy in it.
+    if start >= 1 and text[start - 1] != text[start]:
+        if _ABB_TAIL_RE.match(text[end:end + 1]):
+            return True
+    return False
+
+
 def _report_suspicious_doubles(episode: Dict) -> List[str]:
     problems: List[str] = []
     for seg in episode.get("segments", []):
@@ -1398,7 +1619,8 @@ def _report_suspicious_doubles(episode: Dict) -> List[str]:
                 ch = m.group(1)
                 if (m.group(0) in _REDUPLICATED_OK
                         or ch in _DOUBLE_BOUNDARY_CHARS
-                        or ch in _NUMERAL_CHARS):
+                        or ch in _NUMERAL_CHARS
+                        or _is_reduplication_shape(turn["text"], m.start(), m.end())):
                     continue
                 problems.append(f"[{seg.get('title')}] 「{m.group(0)}」 ← …{turn['text'][max(0, m.start() - 12):m.end() + 12]}…")
     if problems:
@@ -1493,7 +1715,9 @@ def generate_segment_script(
 
     # Build base opening continuity (WITHOUT ending/goodbye instructions — those belong ONLY to the final part!)
     if is_first:
-        opener = _pick_daily_opener(date_str)
+        opener = (_pick_weekend_opener(date_str)
+                  if segment_spec.get("commentary") or segment_spec.get("light")
+                  else _pick_daily_opener(date_str))
         opening_note = (
             f"這是節目的第一個單元，**開場務必精簡，兩輪內直接切入第一則新聞**：\n"
             f"- 第 1 輪 HostA（{HOST_A_NAME}）：一次說完「嗨，大家好！今天是 {date_str}，我是 {HOST_A_NAME}。」＋今天的開場金句「{opener}」。\n"
@@ -1545,45 +1769,86 @@ def generate_segment_script(
     # turns, a 20-minute episode. Give each essay two parts with distinct jobs --
     # which is also the better shape for an argument: lay it out, then test it.
     if segment_spec.get("essays") and all_points:
-        half = max(500, target_chars // (2 * len(all_points)))
         # Split the fields, not just the instructions. Given the whole talking
         # point, the first half used weakest_step, counterpoint and taiwan_angle
         # too, and the second half then said all of it again -- the 2026-12-05
         # draft repeated the settlements, the Hamas-Fatah split, the 80% of UN
         # members and the Taiwan parallel twice each. A part can only discuss
         # what it can see.
-        if segment_spec.get("light"):
-            PHASE_A = ("source", "author", "title", "link", "source_quote",
-                       "hook", "origin", "key_facts", "tone")
-            PHASE_B = ("source", "title", "hook", "surprise",
-                       "why_it_matters", "daily_life", "key_facts", "tone")
-            NOTE_A = ("【本部分的任務：鋪開這個題目】先講為什麼會注意到這件事（hook），"
-                      "再把它的來歷、歷史或脈絡講清楚（origin）。可以帶自己的經驗、可以閒聊。"
-                      "**不要在這半段就講那個最意外的點**，那是下半段的主菜（而且素材還沒給你）。")
-            NOTE_B = ("【本部分的任務：翻面】承接上半段同一個題目，不要重新介紹。"
-                      "主菜是 `surprise` —— 跟直覺相反、或者大家一直搞錯的那一點，**至少聊 6 個回合**，"
-                      "要讓聽眾發出「原來是這樣」。再帶 `why_it_matters`（為什麼這不只是冷知識），"
-                      "最後落到 `daily_life`：這件事跟平常的生活、跟手上這杯咖啡有什麼關係。"
-                      "**不要硬加重量**，不要在結尾塞「這反映了某種結構性變化」。")
+        if segment_spec.get("commentary"):
+            # Three phases, not two. One episode per segment gives two parts, and
+            # a part yields about 20 turns: four parts came to roughly twenty
+            # minutes. A transcript is dense enough to carry a third phase, and
+            # the split "what they asked / what they said / what we think" is the
+            # shape the conversation wants anyway.
+            phases = [
+                (("source", "hosts", "title", "link", "source_quote",
+                  "what_they_asked", "tone"),
+                 "【本部分的任務：介紹這一集】先講是哪個節目、誰主持、他們在問什麼問題，"
+                 "為什麼這個問題值得花十五分鐘。可以帶自己的經驗當引子。"
+                 "**不要在這部分就講裡面的事實或結論**，那是後面的事（素材也還沒給你）。"),
+                (("source", "title", "what_they_asked", "best_facts",
+                  "best_quote", "best_quote_zh", "tone"),
+                 "【本部分的任務：他們講了什麼（上）】承接上一部分，不要重新介紹節目。"
+                 "把 `best_facts` 裡的事實一個一個講出來，每一條都要說清楚那是**他們節目裡說的**，"
+                 "每一條都要停下來聊兩三個回合，不要一口氣唸完。"
+                 "把 `best_quote` 用 `best_quote_zh` 唸出來一次。"
+                 "**還不要講結論，也不要講我們自己同不同意**。"),
+                (("source", "title", "what_they_asked", "their_answer",
+                  "surprise", "best_facts", "tone"),
+                 "【本部分的任務：他們講了什麼（下）】同一集，不要重新介紹，也不要重述上一部分講完的事實。"
+                 "講他們的結論（`their_answer`）跟最意外的那一點（`surprise`），"
+                 "把那個意外的點聊透（**至少 6 個回合**），要讓聽眾發出「原來是這樣」。"
+                 "**還不要講我們自己同不同意**。"),
+                (("source", "title", "what_they_asked", "their_answer",
+                  "disagree", "taiwan_angle", "best_facts", "tone"),
+                 "【本部分的任務：換我們講】承接同一集，不要重新介紹，也不要重述前面講過的事實。"
+                 "主菜是 `disagree`：我們哪裡不同意、哪裡覺得他們漏掉了、哪裡想補充"
+                 "（**至少聊 8 個回合**）。最後落到 `taiwan_angle`。"
+                 "可以講自己的經驗，但**不要編造事實**，數字只能用 `best_facts` 裡的。"),
+            ]
+        elif segment_spec.get("light"):
+            phases = [
+                (("source", "author", "title", "link", "source_quote",
+                  "hook", "origin", "key_facts", "tone"),
+                 "【本部分的任務：鋪開這個題目】先講為什麼會注意到這件事（hook），"
+                 "再把它的來歷、歷史或脈絡講清楚（origin）。可以帶自己的經驗、可以閒聊。"
+                 "**不要在這半段就講那個最意外的點**，那是下半段的主菜（而且素材還沒給你）。"),
+                (("source", "title", "hook", "surprise",
+                  "why_it_matters", "daily_life", "key_facts", "tone"),
+                 "【本部分的任務：翻面】承接上半段同一個題目，不要重新介紹。"
+                 "主菜是 `surprise` —— 跟直覺相反、或者大家一直搞錯的那一點，**至少聊 6 個回合**，"
+                 "要讓聽眾發出「原來是這樣」。再帶 `why_it_matters`（為什麼這不只是冷知識），"
+                 "最後落到 `daily_life`：這件事跟平常的生活、跟手上這杯咖啡有什麼關係。"
+                 "**不要硬加重量**，不要在結尾塞「這反映了某種結構性變化」。"),
+            ]
         else:
-            PHASE_A = ("source", "author", "title", "link", "source_quote",
-                       "thesis", "thesis_quote", "key_arguments", "key_facts", "tone")
-            PHASE_B = ("source", "author", "title", "thesis", "weakest_step",
-                       "counterpoint", "counterpoint_source", "taiwan_angle",
-                       "key_facts", "tone")
-            NOTE_A = ("【本部分的任務：鋪開這篇文章】先交代是誰在哪個刊物寫的、文章在回答什麼問題，"
-                      "再把作者的主張與他的論據一條一條講清楚（用 key_arguments）。"
-                      "兩位主持人在這半段就要開始表態：誰比較買他的說法、誰已經覺得哪裡怪。"
-                      "**不要在這半段就下結論或講反方意見**，那是下半段的事（反方的素材也還沒給你）。")
-            NOTE_B = ("【本部分的任務：檢驗這篇文章】承接上半段對同一篇文章的討論，不要重新介紹作者。"
-                      "先攻 `weakest_step` 指出的那一步（至少聊 6 個回合），再帶入 `counterpoint`，"
-                      "**講反方意見時要說清楚那是誰的看法**（照 counterpoint_source 寫，若是「主持人質疑」就說那是自己的疑問）。"
-                      "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。")
+            phases = [
+                (("source", "author", "title", "link", "source_quote",
+                  "thesis", "thesis_quote", "key_arguments", "key_facts", "tone"),
+                 "【本部分的任務：鋪開這篇文章】先交代是誰在哪個刊物寫的、文章在回答什麼問題，"
+                 "再把作者的主張與他的論據一條一條講清楚（用 key_arguments）。"
+                 "兩位主持人在這半段就要開始表態：誰比較買他的說法、誰已經覺得哪裡怪。"
+                 "**不要在這半段就下結論或講反方意見**，那是下半段的事（反方的素材也還沒給你）。"),
+                (("source", "author", "title", "thesis", "weakest_step",
+                  "counterpoint", "counterpoint_source", "taiwan_angle",
+                  "key_facts", "tone"),
+                 "【本部分的任務：檢驗這篇文章】承接上半段對同一篇文章的討論，不要重新介紹作者。"
+                 "先攻 `weakest_step` 指出的那一步（至少聊 6 個回合），再帶入 `counterpoint`，"
+                 "**講反方意見時要說清楚那是誰的看法**（照 counterpoint_source 寫，若是「主持人質疑」就說那是自己的疑問）。"
+                 "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。"),
+            ]
         pick = lambda pt, keys: {k: pt[k] for k in keys if isinstance(pt, dict) and k in pt}
+        half = max(400, target_chars // max(1, len(phases) * len(all_points)))
         for pi, pt in enumerate(all_points):
-            last_essay = pi == len(all_points) - 1
-            part_specs.append(([pick(pt, PHASE_A)], half, is_first and pi == 0, False, NOTE_A))
-            part_specs.append(([pick(pt, PHASE_B)], half, False, is_last and last_essay, NOTE_B))
+            last_point = pi == len(all_points) - 1
+            for ph, (fields, note) in enumerate(phases):
+                part_specs.append((
+                    [pick(pt, fields)], half,
+                    is_first and pi == 0 and ph == 0,
+                    is_last and last_point and ph == len(phases) - 1,
+                    note,
+                ))
     elif num_parts == 1:
         part_specs = [(all_points, target_chars, is_first, is_last, "")]
     else:
@@ -1661,6 +1926,12 @@ def generate_segment_script(
 - 素材的 `must_include` 若非空，**每一項都必須在對話中講出來**（通常是當事方的否認或回應）。報導具名個人或企業的指控卻不帶對方回應，就是不合格。
 - 不要在稿子裡留下自我更正的痕跡（例如「大跌九成…不對，是九％」），直接寫正確的那一個。
 - **要講「距今幾千年」就自己算對**：素材給公元前年份時，請據實換算（公元前 1600 年距今約 3,600 年，不是三千年），或乾脆直接講「公元前一千六百年」。隨口說一個比較圓的數字就是講錯。
+- **名稱要唸得清楚 — 聽眾只有耳朵，沒有字幕**（2026-12-05 使用者回報研究單位的名字唸不清楚）：
+  - 中文機構全名超過 10 個字就**不要唸全名**，改用簡稱或一句話描述：講「德國圖林根州的考古單位」，不要唸「德國圖林根州紀念碑保護與考古辦公室」。
+  - 英文機構名**不要連唸 3 個以上的英文字**。用公認簡稱（MIT、WHO、IMF），或改成中文描述（「一個專做預測研究的機構」，而不是 Forecasting Research Institute）。
+  - **頭銜一律不要唸出來**：Associate Fellow、Nonresident Senior Fellow、Distinguished Professor 這種一概省掉，直接說「研究員」「學者」「教授」就好。
+  - **同一句不要出現兩個以上的外國人名**：第二個人改說「他的同事」，或移到下一句再講。
+  - 外國人名第一次講全名，之後**只用姓**。
 - **機構名與人名不要自己音譯**：素材裡是英文的（例如 Chatham House、Brookings Institution、Foreign Affairs），就**保留英文原名**，或使用台灣通行的既有譯名。沒有把握就直接唸英文，**絕對不要自創一個聽起來像的中文音譯**（把 Chatham House 寫成「柴門霍夫研究所」就是把它變成了另一個人）。
 {dedup_note}
 
@@ -1900,7 +2171,9 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
 
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Orchestrate editorial brief + segmented scriptwriting."""
-    if mode == "light":
+    if mode == "commentary":
+        brief = create_commentary_brief(news_digest, date_str)
+    elif mode == "light":
         brief = create_light_brief(news_digest, date_str)
     elif mode == "essay":
         brief = create_essay_brief(news_digest, date_str)
@@ -1954,6 +2227,7 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
     episode["quote_warnings"] = _verify_source_quotes(brief, news_digest)
     episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
+    episode["scale_warnings"] = _verify_scale_words(brief, news_digest)
     episode["year_fixes"] = _repair_wrong_future_years(episode, brief)
     episode["year_warnings"] = _report_past_year_as_future(episode)
     episode["double_warnings"] = _report_suspicious_doubles(episode)

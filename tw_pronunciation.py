@@ -2,6 +2,40 @@ import re
 
 # Hidden Taiwan Mandarin pronunciation map for Qwen3-TTS (applied ONLY before TTS, never shown in text)
 TW_PRONUNCIATION_MAP = [
+    # Reported by ear 2026-12-05: 發酵 and 酵母菌 came out 發「教」and「教」母菌.
+    # Qwen3-TTS reads the mainland value of every character below. Scanning 6,596
+    # generated turns for characters whose Taiwan reading differs showed how much
+    # was riding on it: 俄 146 times (俄羅斯 82, 俄烏 23) in news episodes alone,
+    # 酵 118, 菌 68, 諷 38. Each replacement is an unambiguous homophone of the
+    # TAIWAN reading, and never shows up in the text a human reads.
+    ("酵", "笑"),            # ㄒㄧㄠˋ, not jiào -- 發酵, 酵母
+    ("菌", "俊"),            # ㄐㄩㄣˋ, not jūn -- 細菌, 酵母菌
+    ("俄羅斯", "餓羅斯"),    # ㄜˋ, not é
+    ("俄烏", "餓烏"),
+    ("俄國", "餓國"),
+    ("俄", "餓"),
+    ("諷刺", "鳳刺"),        # ㄈㄥˋ, not fěng
+    ("嘲諷", "嘲鳳"),
+    ("諷", "鳳"),
+    ("垃圾", "樂色"),        # ㄌㄜˋ ㄙㄜˋ, not lā jī
+    ("頭髮", "頭法"),        # ㄈㄚˇ, not fà
+    ("髮型", "法型"),
+    ("理髮", "理法"),
+    ("髮", "法"),
+    ("攜帶", "西帶"),        # ㄒㄧ, not xié
+    ("攜手", "西手"),
+    ("攜", "西"),
+    ("蝸牛", "瓜牛"),        # ㄍㄨㄚ, not wō
+    ("寂寞", "急寞"),        # ㄐㄧˊ, not jì
+    # 血 is only rewritten inside compounds that take ㄒㄧㄝˇ in Taiwan. No
+    # catch-all: 血緣 and 心血 keep ㄒㄩㄝˋ, so replacing every 血 would trade one
+    # wrong reading for another.
+    ("血液", "寫亦"),        # ㄒㄧㄝˇ ㄧˋ, not xuè yè
+    ("血壓", "寫壓"),
+    ("血糖", "寫糖"),
+    ("血型", "寫型"),
+    ("出血", "出寫"),
+    ("流血", "流寫"),
     ("牽一髮", "牽一法"),
     ("人人自危", "人人自維"),
     ("皮皮剉", "皮皮錯"),

@@ -1,0 +1,405 @@
+"""Chinese dub of an English two-host interview show.
+
+Different from every other mode in this project: nothing here is written, it is
+translated. The weekday edition's risk is a wrong number and the weekend
+edition's is a position put in an author's mouth; a dub's risk is the translator
+adding things -- a gloss, a bracketed note, an invented stumble -- so the rules
+below are mostly prohibitions, and _check_additions enforces them afterwards.
+
+Source: No Stupid Questions (Angela Duckworth + Mike Maughan), which publishes
+free full transcripts with clean speaker labels. Their site reserves all rights
+and asks to be contacted before translating, so output stays a private file
+unless that permission is obtained.
+"""
+import html as H
+import json
+import re
+import urllib.request
+from collections import Counter
+from typing import Dict, List
+
+from google import genai
+from google.genai import types
+
+from config import GEMINI_API_KEY, SCRIPT_MODEL
+
+UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"}
+BASE = "https://freakonomics.com/podcast/"
+
+
+def fetch_episode(slug: str) -> Dict:
+    url = f"{BASE}{slug}/"
+    html = urllib.request.urlopen(
+        urllib.request.Request(url, headers=UA), timeout=40).read(1_500_000).decode("utf-8", "ignore")
+    title = ""
+    m = re.search(r"<title>(.*?)</title>", html, re.S)
+    if m:
+        title = H.unescape(re.sub(r"\s*[-|–]\s*Freakonomics.*$", "", m.group(1).strip()))
+
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", "", html, flags=re.S)
+    t = re.sub(r"<(p|br|div|h\d|li)[^>]*>", "\n", t)
+    t = re.sub(r"<[^>]+>", "", t)
+    t = H.unescape(t)
+    t = re.sub(r"[ \t]+", " ", t)
+
+    turns, cur = [], None
+    for line in (l.strip() for l in t.split("\n")):
+        if not line:
+            continue
+        # Speaker labels are upper-case surnames. A joint line reads
+        # "DUCKWORTH + MAUGHAN:" and used to be swallowed into the previous
+        # turn, leaving the label itself in the spoken text.
+        m = re.match(r"^([A-Z][A-Z\.\'\- ]{1,24}(?:\s*\+\s*[A-Z][A-Z\.\'\- ]{1,24})?):\s*(.*)$", line)
+        if m:
+            if cur:
+                turns.append(cur)
+            cur = {"speaker": m.group(1).strip(), "text": m.group(2).strip()}
+        elif cur:
+            cur["text"] += " " + line
+    if cur:
+        turns.append(cur)
+
+    counts = Counter(x["speaker"] for x in turns)
+    main = [k for k, _ in counts.most_common(2)]
+    kept = []
+    for x in turns:
+        spk = x["speaker"]
+        if "+" in spk:                      # both hosts in unison -> give it to the first
+            spk = main[0]
+        if spk not in main:
+            continue                        # ads, promos, archive clips
+        body = re.sub(r"\*\s*\*\s*\*", " ", x["text"])
+        body = re.sub(r"\s+", " ", body).strip()
+        if len(body) > 1:
+            kept.append({"speaker": spk, "text": body})
+    return {"slug": slug, "url": url, "title": title, "speakers": main, "turns": kept}
+
+
+def list_episodes() -> List[Dict]:
+    """Every NSQ episode slug the series index exposes, with a readable title."""
+    seen, out = set(), []
+    for i in range(1, 13):
+        page = ("https://freakonomics.com/series/nsq/" if i == 1
+                else f"https://freakonomics.com/series/nsq/page/{i}/")
+        try:
+            html = urllib.request.urlopen(
+                urllib.request.Request(page, headers=UA), timeout=30).read(600_000).decode("utf-8", "ignore")
+        except Exception:
+            continue
+        for m in re.finditer(r"https://freakonomics\.com/podcast/([a-z0-9\-]{6,})/", html):
+            slug = m.group(1)
+            if slug in seen:
+                continue
+            seen.add(slug)
+            title = slug.replace("-", " ")
+            title = re.sub(r"\b(nsq|ep \d+|replay|rebroadcast)\b", "", title).strip()
+            out.append({"slug": slug, "title": title[:1].upper() + title[1:]})
+    return out
+
+
+def format_podcast_digest(episodes: List[Dict]) -> str:
+    """The transcript is the source material, the same way an essay's body is.
+
+    Receipts work identically: the brief must quote the transcript verbatim, so a
+    claim about what the hosts said cannot come from the model's impression of
+    the show.
+    """
+    lines = ["=== 本週要討論的 podcast 單集（已抓到完整逐字稿）===", ""]
+    for i, ep in enumerate(episodes, 1):
+        # The transcript labels speakers by upper-case surname. Left as-is the
+        # brief copied them straight through and the hosts read out "DUCKWORTH
+        # 和 DUBNER" on air.
+        full = {"DUCKWORTH": "Angela Duckworth", "DUBNER": "Stephen Dubner",
+                "MAUGHAN": "Mike Maughan"}
+        name = lambda k: full.get(k, k.title())
+        body = " ".join(f"{name(t['speaker'])}: {t['text']}" for t in ep["turns"])
+        lines += [
+            f"{i}. [No Stupid Questions] {ep['title']}",
+            f"   主持人：{'、'.join(name(x) for x in ep['speakers'])}",
+            f"   連結：{ep['url']}",
+            f"   逐字稿全文（{len(body)} 字元）：{body}",
+            "",
+        ]
+    return "\n".join(lines)
+
+
+_RULES = """【這是翻譯，不是改寫 — 違反任何一條就是不合格】
+1. **一句不漏、一句不加**：每個 turn 都要有對應的中文，順序不變，不可以合併、跳過或總結。
+2. **絕對不要加譯註**：不可以出現「編按」「譯註」「原文為」或任何括號裡的補充說明。只要譯文，不要解釋。
+3. **絕對不要加原文沒有的自我更正**：不可以寫「抱歉我說錯了」「不對，是⋯」這種，除非原文真的有。
+   中文代名詞的性別（你／妳）不要拿出來討論，一律用「你」。
+4. **人名、書名、節目名、機構名保留英文原文**（Murray Davis、Netflix、Harvard）。
+   真的必須用中文時只能用**台灣譯名**：Freud 是佛洛伊德（不是弗洛伊德）、Mozart 是莫札特（不是莫扎特）。
+5. **忠實但自然**：不要逐字直譯成生硬中文，要像台灣人用自己的話講同樣的意思，保留語氣、幽默與個性。
+   "you know"、"I mean"、"right?" 不要硬翻，轉成台灣人真的會說的，或直接省略。
+6. **台灣用語**：晶片、軟體、網路、影片、品質、資訊、專案、人工智慧或 AI。
+   不可出現大陸用語：視頻、質量、信息、項目、靠譜、接地氣、牛逼、搞定、給力。
+7. 兩位主持人在對話中互稱 **Peggy**（原 Angela）與 **Eric**（原 Mike）。
+8. 原文的 `*  *  *` 是分隔與廣告點，刪掉不要翻。
+9. 每個 turn 的中文長度跟原文資訊量相稱；原文長就要長，不要壓縮成一句。"""
+
+
+def translate_turns(ep: Dict, chunk_chars: int = 4500) -> List[Dict]:
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    spk_map = {ep["speakers"][0]: "HostA", ep["speakers"][1]: "HostB"}
+    items = [{"i": i, "speaker": spk_map[t["speaker"]], "text": t["text"]}
+             for i, t in enumerate(ep["turns"])]
+
+    chunks, cur, size = [], [], 0
+    for it in items:
+        if cur and size + len(it["text"]) > chunk_chars:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append(it)
+        size += len(it["text"])
+    if cur:
+        chunks.append(cur)
+
+    out: List[Dict] = []
+    for ci, chunk in enumerate(chunks, 1):
+        tail = out[-1]["text"][-110:] if out else ""
+        carry = (f"\n【前一段譯文的最後一句，僅供語氣銜接，不要重複翻譯】\n{tail}\n" if tail else "")
+        prompt = f"""你是一位把英語訪談節目配成中文的資深翻譯與配音編劇。
+下面是美國 podcast《{ep['title']}》的逐字稿片段，兩位主持人是 Angela Duckworth（心理學家，HostA）與 Mike Maughan（HostB）。
+請翻成**可以直接唸出來的台灣繁體中文口語**。
+
+{_RULES}
+{carry}
+【輸出格式】純 JSON 陣列，每個元素 {{"i": 原編號, "speaker": "HostA 或 HostB", "text": "中文譯文"}}。不要有其他文字。
+
+【原文】
+{json.dumps(chunk, ensure_ascii=False, indent=1)}
+"""
+        resp = client.models.generate_content(
+            model=SCRIPT_MODEL, contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.35, max_output_tokens=16384),
+        )
+        txt = resp.text.strip()
+        m = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", txt, re.DOTALL)
+        js = m.group(1) if m else txt[txt.find("["): txt.rfind("]") + 1]
+        got = json.loads(js)
+        print(f"[dub] 第 {ci}/{len(chunks)} 段：原文 {len(chunk)} turns → 譯出 {len(got)} turns")
+        if len(got) != len(chunk):
+            print(f"[dub]   ⚠ turn 數不符（可能漏翻或合併）")
+        out.extend(got)
+    return out
+
+
+# A dub's failure mode is addition, so look for it explicitly.
+_NOTE_RE = re.compile(r"[（(][^）)]*(?:編按|譯註|譯注|原文|按:|註:|注:)[^）)]*[）)]")
+_FAKE_FIX_RE = re.compile(r"抱歉[，、]?我?(?:說|講)錯|不對[，、]是|我口誤|更正一下")
+_MAINLAND_NAME = {"弗洛伊德": "佛洛伊德", "莫扎特": "莫札特", "贝": "貝",
+                  "特朗普": "川普", "奥巴马": "歐巴馬", "戴安娜": "黛安娜"}
+
+
+def check_additions(turns: List[Dict]) -> List[str]:
+    problems = []
+    for i, t in enumerate(turns):
+        for m in _NOTE_RE.finditer(t["text"]):
+            problems.append(f"turn {i}: 譯註 {m.group(0)[:50]}")
+        for m in _FAKE_FIX_RE.finditer(t["text"]):
+            problems.append(f"turn {i}: 捏造的口誤 …{t['text'][max(0,m.start()-14):m.end()+14]}…")
+        for bad, good in _MAINLAND_NAME.items():
+            if bad in t["text"]:
+                problems.append(f"turn {i}: 大陸譯名 {bad} → {good}")
+    return problems
+
+
+def condense_turns(turns: List[Dict], target_chars: int, chunk_chars: int = 3500) -> List[Dict]:
+    """Trim to a target length without summarising.
+
+    A full episode runs 35 minutes and the slot is 30, and the short turns are no
+    help: the 216-turn pig-milk draft had only 103 characters sitting in turns of
+    8 characters or less, against 1,391 to cut. So the cut has to come out of the
+    wording, which means a model pass -- told to drop repetition, verbal padding
+    and digression while keeping every substantive point, and never to merge two
+    speakers or invent a bridge.
+    """
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    total = sum(len(t["text"]) for t in turns)
+    ratio = target_chars / max(total, 1)
+    if ratio >= 0.98:
+        return turns
+    print(f"[dub] 精簡：{total} 字 → 目標 {target_chars} 字（保留 {ratio*100:.0f}%）")
+
+    chunks, cur, size = [], [], 0
+    for i, t in enumerate(turns):
+        if cur and size + len(t["text"]) > chunk_chars:
+            chunks.append(cur)
+            cur, size = [], 0
+        cur.append({"i": i, "speaker": t["speaker"], "text": t["text"]})
+        size += len(t["text"])
+    if cur:
+        chunks.append(cur)
+
+    out: List[Dict] = []
+    for ci, chunk in enumerate(chunks, 1):
+        had = sum(len(x["text"]) for x in chunk)
+        want = max(200, int(had * ratio))
+        prompt = f"""下面是一段中文 podcast 對談譯稿。請把它精簡到大約 **{want} 字**（現在是 {had} 字）。
+
+【精簡的規則 — 這不是摘要】
+1. **每一個實質內容都要留下**：論點、事實、數字、人名、研究、笑點、結論，一個都不能掉。
+2. 要刪的是：重複講第二次的話、口頭贅語（「我的意思是」「你知道嗎」「嗯」「對啊」）、
+   鋪陳太長的開場、跟主題無關的離題閒聊。
+3. **不要合併兩個人的話**：HostA 說的還是 HostA 說的。純附和、刪掉也不影響的 turn 可以整個移除。
+4. **不要新增任何東西**：不要加銜接句、不要加解釋、不要加括號說明、不要加原文沒有的自我更正。
+5. 保持台灣繁體中文口語，保留原本的語氣與幽默。
+6. 每個 turn 盡量不要超過 95 字。
+
+【輸出格式】純 JSON 陣列，元素 {{"speaker": "HostA 或 HostB", "text": "精簡後的中文"}}，照原順序。不要其他文字。
+
+【原稿】
+{json.dumps(chunk, ensure_ascii=False, indent=1)}
+"""
+        # Never take the result on faith. On the pig-milk draft one chunk came
+        # back at 15 characters from 1,912 -- a whole section deleted -- and
+        # another came back longer than it went in. Accept only a result inside
+        # the band, retry once, then keep the original rather than lose content.
+        best = None
+        for attempt in (1, 2):
+            extra = ("\n\n【上一次你交回的長度離目標太遠，請重做一次，"
+                     f"務必接近 {want} 字，而且每一個實質內容都要留著。】" if attempt == 2 else "")
+            try:
+                resp = client.models.generate_content(
+                    model=SCRIPT_MODEL, contents=prompt + extra,
+                    config=types.GenerateContentConfig(temperature=0.3, max_output_tokens=16384),
+                )
+                txt = resp.text.strip()
+                m = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", txt, re.DOTALL)
+                js = m.group(1) if m else txt[txt.find("["): txt.rfind("]") + 1]
+                got = json.loads(js)
+            except Exception as exc:
+                print(f"[dub]   第 {ci} 段第 {attempt} 次失敗：{type(exc).__name__}")
+                continue
+            kept = sum(len(x.get("text", "")) for x in got)
+            if 0.62 * want <= kept <= 1.22 * want:
+                best = got
+                print(f"[dub]   第 {ci}/{len(chunks)} 段：{had} → {kept} 字"
+                      f"（{len(chunk)} → {len(got)} turns）")
+                break
+            print(f"[dub]   第 {ci} 段第 {attempt} 次不合格：{had} → {kept} 字（目標 {want}）")
+        if best is None:
+            print(f"[dub]   第 {ci} 段放棄精簡，保留原文 {had} 字（寧可長也不要掉內容）")
+            out.extend({"speaker": x["speaker"], "text": x["text"]} for x in chunk)
+        else:
+            out.extend({"speaker": x["speaker"], "text": x["text"].strip()}
+                       for x in best if x.get("text", "").strip())
+    return out
+
+
+_SENT_RE = re.compile(r"[^。！？!?]*[。！？!?]+|[^。！？!?]+$")
+
+
+def split_long_turns(turns: List[Dict], soft: int = 95, hard: int = 150) -> List[Dict]:
+    """One turn becomes one wav, so a 900-character turn is three minutes of
+    unbroken synthesis -- where Qwen3-TTS drifts and clips the ending. Split on
+    sentence boundaries only; the speaker and the order never change, so nothing
+    is added or lost.
+    """
+    out: List[Dict] = []
+    for t in turns:
+        if len(t["text"]) <= hard:
+            out.append(t)
+            continue
+        buf = ""
+        for sent in (s.strip() for s in _SENT_RE.findall(t["text"]) if s.strip()):
+            if buf and len(buf) + len(sent) > soft:
+                out.append({"speaker": t["speaker"], "text": buf})
+                buf = sent
+            else:
+                buf = f"{buf}{sent}" if buf else sent
+        if buf:
+            out.append({"speaker": t["speaker"], "text": buf})
+    return out
+
+
+# The co-host changed over the show's run: Stephen Dubner on the early episodes,
+# Mike Maughan later. The intro has to name whoever is actually on the episode,
+# so it reads the surnames the transcript gave rather than assuming.
+_HOST_NAMES = {
+    "DUCKWORTH": "心理學家 Angela Duckworth",
+    "DUBNER": "《蘋果橘子經濟學》的作者 Stephen Dubner",
+    "MAUGHAN": "Mike Maughan",
+}
+
+
+def _host_phrase(speakers: List[str]) -> str:
+    names = [_HOST_NAMES.get(s, s.title()) for s in speakers]
+    return "跟".join(names)
+
+
+def build_intro(ep: Dict, date_label: str, topic_zh: str, abridged: bool = False) -> List[Dict]:
+    """Said in our own voices, not translated: it has to be clear whose
+    conversation this is before the conversation starts.
+    """
+    hosts = _host_phrase(ep["speakers"])
+    return [
+        {"speaker": "HostA", "text": f"嗨，大家好，我是 Peggy。今天是{date_label}，星期日。"},
+        {"speaker": "HostB", "text": "我是 Eric。星期日我們不看新聞，泡杯咖啡聊點輕鬆的就好。"},
+        {"speaker": "HostA", "text": f"今天聊的題目是：{topic_zh}"},
+        {"speaker": "HostB", "text": f"這段對話來自美國的 podcast No Stupid Questions，"
+                                     f"兩位主持人是{hosts}。"},
+        {"speaker": "HostA", "text": "我們把它翻成中文，由我跟 Eric 代替他們兩個講出來，"
+                                     + ("內容都是他們的，我們只是稍微精簡了一點。" if abridged
+                                        else "內容都是他們的。")},
+        {"speaker": "HostB", "text": "那就開始吧。"},
+    ]
+
+
+def build_script(slug: str, date_label: str, topic_zh: str, out_path: str,
+                 minutes: float = 0) -> Dict:
+    ep = fetch_episode(slug)
+    print(f"[dub] {ep['title']}")
+    print(f"[dub] 兩位主講 {ep['speakers']}｜{len(ep['turns'])} turns / "
+          f"{sum(len(t['text']) for t in ep['turns'])} 英文字元")
+    zh = translate_turns(ep)
+    probs = check_additions(zh)
+    if probs:
+        print(f"[dub] ⚠ {len(probs)} 處譯者自己加的東西：")
+        for p in probs[:12]:
+            print(f"    {p}")
+    else:
+        print("[dub] ✅ 沒有譯註、沒有捏造的口誤、沒有大陸譯名")
+    # Split before condensing, not after: a single 1,912-character turn became a
+    # chunk of its own, and the condenser returned 15 characters for it.
+    body = split_long_turns([{"speaker": t["speaker"], "text": t["text"].strip()} for t in zh])
+    abridged = False
+    if minutes:
+        # 288 characters a minute, measured on this project's own episodes.
+        target = int(minutes * 288) - 220          # leave room for the intro
+        if sum(len(t["text"]) for t in body) > target * 1.02:
+            body = condense_turns(body, target)
+            body = split_long_turns(body)
+            abridged = True
+    dialogue = build_intro(ep, date_label, topic_zh, abridged) + body
+    total = sum(len(d["text"]) for d in dialogue)
+    script = {
+        "date": date_label,
+        "mode": "dub",
+        "episode_title": topic_zh,
+        "episode_summary": (f"{'精簡翻譯' if abridged else '翻譯'}自 No Stupid Questions"
+                            f"（{'、'.join(ep['speakers'])}）：{ep['title']}"),
+        "source_url": ep["url"],
+        "total_chars": total,
+        "segments": [{"id": "dub", "title": topic_zh, "dialogue": dialogue}],
+        "addition_warnings": probs,
+    }
+    with open(out_path, "w", encoding="utf-8") as fh:
+        json.dump(script, fh, ensure_ascii=False, indent=2)
+    print(f"[dub] {len(dialogue)} turns / {total} 字 → 約 {total/288:.1f} 分鐘")
+    print(f"[dub] 存檔：{out_path}")
+    return script
+
+
+if __name__ == "__main__":
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--slug", default="why-is-pig-milk-the-one-milk-we-dont-drink")
+    ap.add_argument("--date", default="2026-12-06")
+    ap.add_argument("--topic", default="為什麼豬奶是我們唯一不喝的奶？")
+    ap.add_argument("--out", default="output/dub_script.json")
+    ap.add_argument("--minutes", type=float, default=30, help="目標長度；0 = 完整不精簡")
+    a = ap.parse_args()
+    build_script(a.slug, a.date, a.topic, a.out, a.minutes)
