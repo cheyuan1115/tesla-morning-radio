@@ -13,7 +13,9 @@ unless that permission is obtained.
 """
 import html as H
 import json
+import random
 import re
+from pathlib import Path
 import urllib.request
 from collections import Counter
 from typing import Dict, List
@@ -95,6 +97,49 @@ def list_episodes() -> List[Dict]:
             title = slug.replace("-", " ")
             title = re.sub(r"\b(nsq|ep \d+|replay|rebroadcast)\b", "", title).strip()
             out.append({"slug": slug, "title": title[:1].upper() + title[1:]})
+    return out
+
+
+_USED_PATH = Path(__file__).resolve().parent / "output" / "used_podcast_slugs.json"
+
+
+def _used_slugs() -> List[str]:
+    try:
+        return json.loads(_USED_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+
+
+def mark_used(slugs: List[str]) -> None:
+    seen = _used_slugs()
+    for sl in slugs:
+        if sl not in seen:
+            seen.append(sl)
+    _USED_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _USED_PATH.write_text(json.dumps(seen, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def pick_fresh_episodes(count: int = 2, tries: int = 12) -> List[Dict]:
+    """Episodes not used before, with a transcript that actually parses.
+
+    The scheduled 05:00 run has nobody to hand it slugs, and repeating an
+    episode is the one failure a listener notices immediately. Not every page
+    yields a labelled transcript, so candidates are fetched until enough work.
+    """
+    used = set(_used_slugs())
+    cands = [e for e in list_episodes() if e["slug"] not in used]
+    random.shuffle(cands)
+    out: List[Dict] = []
+    for cand in cands[:tries]:
+        if len(out) >= count:
+            break
+        try:
+            ep = fetch_episode(cand["slug"])
+        except Exception:
+            continue
+        if len(ep.get("turns", [])) >= 60 and len(ep.get("speakers", [])) == 2:
+            ep["slug"] = cand["slug"]
+            out.append(ep)
     return out
 
 

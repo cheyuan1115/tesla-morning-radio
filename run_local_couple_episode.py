@@ -241,8 +241,7 @@ def main() -> None:
     parser.add_argument("--mode", default="auto",
                         choices=["auto", "news", "essay", "light", "commentary"],
                         help="auto = light on Sat, essays on Sun, news on weekdays")
-    parser.add_argument("--slugs", default="why-is-pig-milk-the-one-milk-we-dont-drink,"
-                                           "what-is-fun-exactly",
+    parser.add_argument("--slugs", default="",
                         help="--mode commentary 要討論的 No Stupid Questions 單集 slug，逗號分隔")
     parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
@@ -276,19 +275,32 @@ def main() -> None:
         if args.mode != "auto":
             mode = args.mode
         else:
-            mode = {5: "light", 6: "essay"}.get(weekday, "news")
+            # Sunday discusses someone else's podcast (2026-12-05: the user chose this
+    # over both the essay edition and a full translation). If no episode can be
+    # fetched the runner falls back to the light edition on its own.
+    mode = {5: "light", 6: "commentary"}.get(weekday, "news")
         if mode == "commentary":
             print(f"[local-ep] 週日 podcast 評論模式（--mode={args.mode}）")
-            from dub_pipeline import fetch_episode, format_podcast_digest
+            from dub_pipeline import (fetch_episode, format_podcast_digest,
+                                      mark_used, pick_fresh_episodes)
             slugs = [x.strip() for x in args.slugs.split(",") if x.strip()]
             eps = []
-            for sl in slugs:
-                try:
-                    ep = fetch_episode(sl)
+            if slugs:
+                for sl in slugs:
+                    try:
+                        ep = fetch_episode(sl)
+                        ep["slug"] = sl
+                        print(f"[local-ep]   {ep['title']}（{len(ep['turns'])} turns）")
+                        eps.append(ep)
+                    except Exception as exc:
+                        print(f"[local-ep]   ✗ {sl}：{type(exc).__name__}")
+            else:
+                # Unattended run: pick episodes this show has not discussed.
+                eps = pick_fresh_episodes(2)
+                for ep in eps:
                     print(f"[local-ep]   {ep['title']}（{len(ep['turns'])} turns）")
-                    eps.append(ep)
-                except Exception as exc:
-                    print(f"[local-ep]   ✗ {sl}：{type(exc).__name__}")
+            if eps:
+                mark_used([e.get("slug", "") for e in eps if e.get("slug")])
             if len(eps) < 2:
                 print("[local-ep] 可用單集不足 2 集，退回輕鬆模式")
                 mode = "light"
