@@ -7,7 +7,13 @@ from typing import Dict, List
 import feedparser
 import requests
 
-from config import RSS_FEEDS, TAIWAN_POLITICS_BLOCKLIST
+from config import (
+    ESSAY_BODY_CHARS,
+    ESSAY_FEEDS,
+    ESSAY_MAX_AGE_HOURS,
+    RSS_FEEDS,
+    TAIWAN_POLITICS_BLOCKLIST,
+)
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -70,7 +76,8 @@ def _is_recent_entry(entry, max_age_hours: int = 48) -> bool:
         return True
 
 
-def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8) -> List[Dict]:
+def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8,
+                       max_age_hours: int = 48) -> List[Dict]:
     items = []
     try:
         resp = requests.get(url, headers=HEADERS, timeout=10)
@@ -79,7 +86,7 @@ def _fetch_single_feed(category: str, source_name: str, url: str, limit: int = 8
         for entry in parsed.entries:
             if len(items) >= limit:
                 break
-            if not _is_recent_entry(entry, max_age_hours=48):
+            if not _is_recent_entry(entry, max_age_hours=max_age_hours):
                 continue
             title = _clean_html(entry.get("title", ""))
             summary = _clean_html(entry.get("summary", "") or entry.get("description", ""))
@@ -174,6 +181,108 @@ def fetch_all_news(max_per_category: int = 30) -> Dict[str, List[Dict]]:
         worst = sorted(thin_by_source.items(), key=lambda kv: -kv[1])[:4]
         print("[news] Headline-only (likely paywalled): " + ", ".join(f"{k} x{v}" for k, v in worst))
     return results
+
+
+# A link roundup, newsletter digest or podcast trailer is not an argument, so
+# there is nothing for two people to disagree about for eight minutes.
+_ROUNDUP_RE = re.compile(
+    r"^(the download|weekly dose|sharp tech|links|link roundup|roundup|newsletter"
+    r"|this week in|week in review|open thread|monthly|digest|podcast|interview:"
+    r"|transcript|what we're reading|recommended reading)"
+    r"|\bon video\b|\bpodcast\b|\bepisode \d|\bround-?up\b|\bdigest\b",
+    re.IGNORECASE,
+)
+
+
+def _is_roundup(title: str) -> bool:
+    return bool(_ROUNDUP_RE.search(title or ""))
+
+
+def fetch_essays(per_source: int = 5, max_per_category: int = 12) -> Dict[str, List[Dict]]:
+    """Fetch long-form commentary for the weekend edition.
+
+    Two things differ from the newswire path. The window is ten days, not 48
+    hours: probing on 2026-12-05 showed Construction Physics, Not Boring and
+    Marginal Revolution returning nothing at all over 48 hours simply because a
+    weekly column does not publish that often. And bodies are kept to
+    ESSAY_BODY_CHARS rather than 1,800, because 1,800 characters of an essay is
+    the part where the author is still setting up the question.
+    """
+    buckets: Dict[str, Dict[int, List[Dict]]] = {cat: {} for cat in ESSAY_FEEDS}
+    future_meta = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=14) as executor:
+        for category, feeds in ESSAY_FEEDS.items():
+            for idx, (source_name, url) in enumerate(feeds):
+                fut = executor.submit(_fetch_single_feed, category, source_name, url,
+                                      per_source, ESSAY_MAX_AGE_HOURS)
+                future_meta[fut] = (category, idx)
+        for future in concurrent.futures.as_completed(future_meta):
+            cat, idx = future_meta[future]
+            buckets[cat][idx] = future.result()
+
+    results: Dict[str, List[Dict]] = {}
+    for cat in ESSAY_FEEDS:
+        lists = [buckets[cat].get(i, []) for i in range(len(ESSAY_FEEDS[cat]))]
+        seen, picked = set(), []
+        for rank in range(max((len(l) for l in lists), default=0)):
+            for lst in lists:
+                if rank < len(lst):
+                    item = lst[rank]
+                    key = item["title"].lower()[:50]
+                    if key not in seen:
+                        seen.add(key)
+                        picked.append(item)
+            if len(picked) >= max_per_category:
+                break
+        results[cat] = picked[:max_per_category]
+
+    targets = [it for items in results.values() for it in items]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=14) as executor:
+        futs = {executor.submit(_fetch_article_body, it["link"], ESSAY_BODY_CHARS): it
+                for it in targets}
+        for future in concurrent.futures.as_completed(futs):
+            body = future.result()
+            if body:
+                futs[future]["body"] = body
+
+    # An essay without its text is useless here: there is nothing to discuss and
+    # nothing to quote, so drop it rather than let the brief invent a thesis.
+    # 2,500 characters, not 1,200: Project Syndicate and Stratechery serve a free
+    # preview that states the thesis but carries none of the argument, which is
+    # exactly the thin material that makes the brief pad from its own priors.
+    dropped = []
+    for cat in results:
+        keep = []
+        for it in results[cat]:
+            if _is_roundup(it["title"]):
+                dropped.append(f"彙總 {it['source']}: {it['title'][:34]}")
+            elif len(it.get("body", "")) < 2500:
+                dropped.append(f"太短({len(it.get('body',''))}) {it['source']}: {it['title'][:34]}")
+            else:
+                keep.append(it)
+        results[cat] = keep
+
+    total = sum(len(v) for v in results.values())
+    print(f"[essay] Fetched {total} essays with full text across {len(results)} categories "
+          f"(dropped {len(dropped)} without readable text).")
+    for cat, items in results.items():
+        print(f"[essay]   {cat}: " + "、".join(f"{i['source']}" for i in items[:6]))
+    return results
+
+
+def format_essay_digest(essays_by_cat: Dict[str, List[Dict]]) -> str:
+    lines = ["=== 本週長文素材（社論／專欄／深度評論）===", ""]
+    for cat, items in essays_by_cat.items():
+        lines.append(f"=== {cat.upper()} ===")
+        for i, item in enumerate(items, 1):
+            lines.append(f"{i}. [{item['source']}] {item['title']}")
+            if item.get("published"):
+                lines.append(f"   發表：{item['published']}")
+            lines.append(f"   連結：{item['link']}")
+            lines.append(f"   全文摘錄（{len(item.get('body',''))} 字）：{item.get('body','')}")
+            lines.append("")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def _easter_sunday(year: int) -> datetime.date:

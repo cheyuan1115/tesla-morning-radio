@@ -157,6 +157,14 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("荷莫滋", "荷莫茲"),
     # Mike Waltz was national security adviser; "安安背景" is a mangled 國安背景.
     ("安安背景", "國安背景"),
+    # Taiwan writes 了解. The over-converted form also produced "展示瞭解蛋白質設計
+    # 能力", where the 了 of 展示了 was swallowed into 瞭解.
+    ("展示瞭解", "展示了解"),
+    ("瞭解", "了解"),
+    # The script stage transliterated Chatham House, which the brief had in
+    # English, into 柴門霍夫研究所 -- Zamenhof, a different person entirely.
+    ("柴門霍夫研究所", "查塔姆研究所"),
+    ("柴門研究所", "查塔姆研究所"),
     # Nobody left the room, so there is nothing to come back from.
     ("回來囉，", ""),
     ("回來了，", ""),
@@ -473,19 +481,23 @@ def _verify_source_quotes(brief: Dict, news_digest: str) -> List[str]:
         for pt in seg.get("talking_points", []):
             if not isinstance(pt, dict):
                 continue
-            quote = str(pt.get("source_quote", "")).strip()
-            head = str(pt.get("headline", ""))[:40]
-            if not quote:
-                problems.append(f"沒有 source_quote：{head}")
-                continue
-            needle = squash(quote)
-            if len(needle) < 12:
-                problems.append(f"source_quote 太短，無法驗證：{head}")
-            elif needle not in haystack:
-                # Allow a long quote that merges title + summary: check the halves.
-                half = len(needle) // 2
-                if not (needle[:half] in haystack or needle[half:] in haystack):
-                    problems.append(f"source_quote 在素材裡找不到：{head} ← 「{quote[:70]}」")
+            head = str(pt.get("headline") or pt.get("title") or "")[:40]
+            # thesis_quote carries the weekend edition's real risk: putting a
+            # position in an author's mouth. Verify it the same way.
+            for field in ("source_quote", "thesis_quote"):
+                quote = str(pt.get(field, "")).strip()
+                if not quote:
+                    if field == "source_quote":
+                        problems.append(f"沒有 source_quote：{head}")
+                    continue
+                needle = squash(quote)
+                if len(needle) < 12:
+                    problems.append(f"{field} 太短，無法驗證：{head}")
+                elif needle not in haystack:
+                    # Allow a long quote that merges title + summary: check the halves.
+                    half = len(needle) // 2
+                    if not (needle[:half] in haystack or needle[half:] in haystack):
+                        problems.append(f"{field} 在素材裡找不到：{head} ← 「{quote[:70]}」")
     if problems:
         print(f"[script] ⚠ {len(problems)} 則新聞的來源收據有問題：")
         for pr in problems[:12]:
@@ -689,6 +701,39 @@ FULL_SEGMENTS = [
     },
 ]
 
+# Weekend edition. Four essays, not fourteen headlines: the unit of discussion is
+# an argument, so a segment carries two pieces and spends real time on each.
+ESSAY_SEGMENTS = [
+    {
+        "id": "essay_finance",
+        "title": "本週長文精讀：財經與總經",
+        "target_chars": 4400,
+        "essays": 2,
+        "instructions": (
+            "週末特輯。像兩個人週六早上喝咖啡聊「這禮拜讀到什麼好文章」，不是播新聞。"
+            "挑 **2 篇**財經、總經、政策或產業結構的深度評論，**每篇要聊足 8 分鐘以上**。"
+            "先用一兩句說清楚是誰在哪裡寫的、他的核心主張是什麼，接著拆他的論據：他用什麼證據？"
+            "推論裡最強的一步和最弱的一步各在哪裡？**兩位主持人必須對這篇文章有不同的反應**，"
+            "一個人更買他的論點、另一個人要提出具體的反駁或保留，不要兩個人一起稱讚作者。"
+            "最後落到「這對台灣的讀者或投資人意味著什麼」。"
+            "**嚴禁把文章當新聞播報**（不要只摘要他說了什麼就換下一篇）。"
+        ),
+    },
+    {
+        "id": "essay_tech",
+        "title": "本週長文精讀：科技與產業",
+        "target_chars": 4400,
+        "essays": 2,
+        "instructions": (
+            "承接上一單元，挑 **2 篇**科技、AI、半導體、能源或產業變遷的深度長文，"
+            "**每篇聊足 8 分鐘以上**，同樣先交代作者與出處、再拆論證、兩人要有不同判斷。"
+            "科技類特別要問「這是真的技術轉折，還是又一輪敘事」，可以舉反例。"
+            "**倒數第二個話題請挑相對輕鬆或有趣的那一篇**，讓節目在輕鬆氣氛中收尾；"
+            "最後用 1～2 句自然收尾，不要重唸前面的總結。"
+        ),
+    },
+]
+
 PREVIEW_SEGMENTS = [
     {
         "id": "us_markets_and_world",
@@ -748,6 +793,12 @@ def _get_client() -> genai.Client:
 
 
 def _build_segments_spec(mode: str) -> List[Dict]:
+    if mode == "essay":
+        total = max(1200, int(EPISODE_MINUTES * 440))
+        specs = [dict(seg) for seg in ESSAY_SEGMENTS]
+        for seg in specs:
+            seg["target_chars"] = max(900, total // len(specs))
+        return specs
     if mode != "full":
         return PREVIEW_SEGMENTS
 
@@ -897,6 +948,98 @@ def create_editorial_brief(news_digest: str, date_str: str, mode: str = "full") 
         end = json_str.rfind("}")
         if start != -1 and end != -1:
             json_str = json_str[start : end + 1]
+    return _finish_brief(json_str, date_str)
+
+
+def create_essay_brief(essay_digest: str, date_str: str) -> Dict:
+    """Weekend edition brief: pick four essays and prepare them for argument.
+
+    The failure mode here is not a wrong number, it is putting a position in an
+    author's mouth -- the op-ed analogue of the relationship error that produced
+    "a youth camp North Korea set up overseas". So every claim about what the
+    author argues has to carry a verbatim quote, which _verify_source_quotes
+    checks against the fetched text.
+    """
+    client = _get_client()
+    segments_spec = _build_segments_spec("essay")
+    exclude_note = (
+        "\n【嚴格排除主題】\n" + "\n".join(f"- {t}" for t in EXCLUDE_TOPICS)
+        if EXCLUDE_TOPICS else ""
+    )
+
+    prompt = f"""
+今天是 {date_str}（台灣時間早上，週末特輯）。你是一檔週末長文討論節目的總編輯 —— 不播新聞，而是挑本週最值得讀的深度評論，讓兩位主持人把它拆開來聊。
+請從下方已抓到**全文**的長文素材中選題，並可用 Google 搜尋補充作者背景與反方觀點。
+
+【本集單元規劃】
+{json.dumps(segments_spec, ensure_ascii=False, indent=2)}
+{exclude_note}
+
+【長文素材（已確認抓到全文）】
+{essay_digest}
+
+【嚴格要求】
+0. **逐字收據（最重要）**：每篇都要填 `source_quote` 與 `thesis_quote`，兩者都必須**逐字抄錄**上方素材原文（英文照抄英文，一個字都不要改、不要翻譯）。程式會比對，對不上就算不合格。
+   `thesis` 寫的是「作者主張什麼」，它**必須由 `thesis_quote` 直接支持**。這一集最容易犯的錯就是**把作者沒有的立場安在他頭上** —— 只要你無法引出一句原文支持，就不要寫那個主張。
+   `key_arguments` 的每一條也只能來自原文，不可以靠你對這個題目的印象補。
+1. **選題**：整集挑 **4 篇**（每單元 2 篇），一篇聊 8 分鐘以上。優先挑**有明確主張、有論據、而且會有人不同意**的文章 —— 愈是「作者在說服你」的文章愈好聊。
+   - **一律跳過**：連結彙總、電子報摘要、podcast 預告、單純的新聞報導、只有一段的短文。
+   - 四篇請盡量**分散主題與刊物**，不要兩篇在講同一件事，也不要四篇都來自同一家。
+   - 財經單元偏總經、政策、產業結構；科技單元偏 AI、半導體、能源、產業變遷。
+2. **`weakest_step` 不可以空白**：指出這篇論證最弱、最可被質疑的那一步（資料不足？推論跳躍？忽略了某個反例？利益關係？）。這是主持人要吐槽的點，沒有它整集會變成一起稱讚作者。
+3. **`counterpoint` 必須是真實存在的意見**：原文裡若已提到反方，請引用原文；若沒有，請用 Google 搜尋找出**真的有人主張過**的反面看法，並在 `counterpoint_source` 寫出是誰說的。**查不到就寫「原文未處理的反例：⋯」並說明是你自己提出的質疑**，絕對不要假裝那是某個人的說法。
+4. **`tone`**：四篇裡至少 1 篇標 `light`（相對輕鬆、有趣、好奇心驅動的那種），安排在整集倒數第二個話題。
+5. 請以純 JSON 回覆，格式如下：
+{{
+  "episode_title": "簡短單集標題，必須取自實際收錄的文章主題",
+  "episode_summary": "100字以內單集簡介，會顯示在 Spotify",
+  "sources": ["刊物：文章主題", "刊物：文章主題"],
+  "segments": [
+    {{
+      "id": "對應單元 id",
+      "title": "單元名稱",
+      "talking_points": [
+        {{
+          "source": "刊物名（例如 Foreign Affairs / Stratechery / Noahpinion）",
+          "author": "作者（素材裡沒寫就用 Google 搜尋補，查不到就寫「未署名」）",
+          "title": "文章原標題",
+          "link": "文章連結（照抄素材）",
+          "source_quote": "**逐字抄錄**原文一句，用來證明這篇文章確實存在於素材中",
+          "thesis": "作者的核心主張，一句話講完",
+          "thesis_quote": "**逐字抄錄**原文中最能支持上面 thesis 的那一句",
+          "key_arguments": ["作者的論據，每條一句，全部來自原文"],
+          "key_facts": ["文章引用的具體數字／年份／人名／機構，逐字取自原文"],
+          "weakest_step": "這篇論證最弱或最可質疑的一步",
+          "counterpoint": "有力的反面意見",
+          "counterpoint_source": "反方是誰說的；若是你自己提出的質疑就寫「主持人質疑」",
+          "taiwan_angle": "對台灣讀者或投資人的實際意義",
+          "tone": "hard 或 light"
+        }}
+      ]
+    }}
+  ]
+}}
+"""
+    print(f"[script] Generating weekend essay brief with Google Search grounding ({SCRIPT_MODEL})...")
+    resp = client.models.generate_content(
+        model=SCRIPT_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.25,
+        ),
+    )
+    text = resp.text.strip()
+    match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    json_str = match.group(1) if match else text
+    if not json_str.startswith("{"):
+        start, end = json_str.find("{"), json_str.rfind("}")
+        if start != -1 and end != -1:
+            json_str = json_str[start : end + 1]
+    return _finish_brief(json_str, date_str)
+
+
+def _finish_brief(json_str: str, date_str: str) -> Dict:
     brief = json.loads(json_str)
     brief["dropped_stories"] = _drop_unairable_stories(brief)
     brief["balance_warnings"] = _verify_allegation_balance(brief)
@@ -1017,10 +1160,11 @@ _REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊�
 實實 扎扎 紮紮 妥妥 穩穩 往往 通通 乖乖 頻頻 遙遙 單單 連連 死死 整整 短短 狠狠 僅僅 滾滾
 在在 息息 謝謝 毛毛 巴巴 皮皮 大大 小小 快快 早早 老老 分分 秒秒 重重 輕輕 白白 空空 聽聽
 吃吃 假假 眈眈 趴趴 足足 上上 下下 漆漆 環環 鬆鬆 哈哈 翼翼 厚厚 油油 拜拜 泡泡 講講 蠢蠢
-找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 玩玩 沸沸 揚揚 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
+找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 玩玩 沸沸 揚揚 摸摸 搖搖 晃晃 飄飄 塊塊 叔叔 寫寫
+跌跌 撞撞 條條 件件 樁樁 層層 疊疊 絮絮 喃喃 嗡嗡 隱隱 洋洋 得得 碌碌 隆隆 嘖嘖 咄咄 悶悶 淡淡 濃濃""".split())
 # Characters that end one word and open the next often enough that a doubling
 # tells you nothing: 中國+國家, 加州+州長, 日本+本地, 只要+要求, 回防+防禦.
-_DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公")
+_DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公驗線點面")
 _NUMERAL_CHARS = set("零〇○一二三四五六七八九十百千萬億兆兩點")
 # Function words are never doubled on purpose, and dropping one is always right.
 _DOUBLED_FUNCTION_RE = re.compile(r"([不那這的了我你他她也很就都呢嗎吧著])\1")
@@ -1220,8 +1364,39 @@ def generate_segment_script(
         num_parts = 1
 
     part_specs = []
-    if num_parts == 1:
-        part_specs = [(all_points, target_chars, is_first, is_last)]
+    # Measured 2026-12-05: a part yields about 20 turns whatever turn count the
+    # prompt asks for, so length is set by the number of parts. The news edition
+    # gets 12 parts and 147 turns; two essays per segment gave 4 parts and 82
+    # turns, a 20-minute episode. Give each essay two parts with distinct jobs --
+    # which is also the better shape for an argument: lay it out, then test it.
+    if segment_spec.get("essays") and all_points:
+        half = max(500, target_chars // (2 * len(all_points)))
+        # Split the fields, not just the instructions. Given the whole talking
+        # point, the first half used weakest_step, counterpoint and taiwan_angle
+        # too, and the second half then said all of it again -- the 2026-12-05
+        # draft repeated the settlements, the Hamas-Fatah split, the 80% of UN
+        # members and the Taiwan parallel twice each. A part can only discuss
+        # what it can see.
+        LAY_OUT = ("source", "author", "title", "link", "source_quote",
+                   "thesis", "thesis_quote", "key_arguments", "key_facts", "tone")
+        TEST_IT = ("source", "author", "title", "thesis", "weakest_step",
+                   "counterpoint", "counterpoint_source", "taiwan_angle",
+                   "key_facts", "tone")
+        pick = lambda pt, keys: {k: pt[k] for k in keys if isinstance(pt, dict) and k in pt}
+        for pi, pt in enumerate(all_points):
+            last_essay = pi == len(all_points) - 1
+            part_specs.append(([pick(pt, LAY_OUT)], half, is_first and pi == 0, False,
+                "【本部分的任務：鋪開這篇文章】先交代是誰在哪個刊物寫的、文章在回答什麼問題，"
+                "再把作者的主張與他的論據一條一條講清楚（用 key_arguments）。"
+                "兩位主持人在這半段就要開始表態：誰比較買他的說法、誰已經覺得哪裡怪。"
+                "**不要在這半段就下結論或講反方意見**，那是下半段的事（反方的素材也還沒給你）。"))
+            part_specs.append(([pick(pt, TEST_IT)], half, False, is_last and last_essay,
+                "【本部分的任務：檢驗這篇文章】承接上半段對同一篇文章的討論，不要重新介紹作者。"
+                "先攻 `weakest_step` 指出的那一步（至少聊 6 個回合），再帶入 `counterpoint`，"
+                "**講反方意見時要說清楚那是誰的看法**（照 counterpoint_source 寫，若是「主持人質疑」就說那是自己的疑問）。"
+                "最後落到 `taiwan_angle`，對台灣的讀者或投資人到底意味著什麼。"))
+    elif num_parts == 1:
+        part_specs = [(all_points, target_chars, is_first, is_last, "")]
     else:
         base_n, rem_n = divmod(len(all_points), num_parts)
         idx = 0
@@ -1230,7 +1405,8 @@ def generate_segment_script(
             chunk_pts = all_points[idx : idx + cnt]
             idx += cnt
             p_target = target_chars // num_parts
-            part_specs.append((chunk_pts, p_target, is_first and pi == 0, is_last and pi == num_parts - 1))
+            part_specs.append((chunk_pts, p_target, is_first and pi == 0,
+                               is_last and pi == num_parts - 1, ""))
 
 
     def _is_duplicate_turn(text: str, recent_texts: List[str]) -> bool:
@@ -1245,12 +1421,15 @@ def generate_segment_script(
 
     full_dialogue: List[Dict[str, str]] = []
     prior_points: List[str] = []
-    for p_idx, (pts, p_target, p_first, p_last) in enumerate(part_specs):
+    for p_idx, (pts, p_target, p_first, p_last, phase_note) in enumerate(part_specs):
         is_last_part = p_idx == len(part_specs) - 1
         # Anchor on turns per story. Measured: a char-count target alone gets ~38%
         # delivery, because the model writes a tight summary of the material and
         # stops. 2026-12-05: asked for 6,600 chars in segment 1, got 2,527.
-        turns_per_story = 10
+        # An essay is one argument discussed for eight minutes, not a headline
+        # summarised in two. 4 essays x 35 turns fills the same 30 minutes that
+        # 14 stories x 10 turns does.
+        turns_per_story = 22 if segment_spec.get("essays") else 10
         p_turns = max(14, turns_per_story * max(1, len(pts)))
         end_rule = final_ending_note if is_last_part else mid_part_ending_note
 
@@ -1278,6 +1457,7 @@ def generate_segment_script(
 【本單元資訊】
 - 單元名稱：{segment_spec['title']}（第 {p_idx+1}/{len(part_specs)} 部分）
 - 單元任務：{segment_spec['instructions']}
+{phase_note}
 - 本部分專屬新聞素材（請全部深入聊透、不要漏掉）：
 {json.dumps(pts, ensure_ascii=False, indent=2)}
 
@@ -1286,13 +1466,14 @@ def generate_segment_script(
 - 特別注意**地點與主事方不可寫反**：誰對誰做了什麼、事情發生在哪一國，請照 `key_facts` 寫，不要憑印象改寫。
 - 素材的 `must_include` 若非空，**每一項都必須在對話中講出來**（通常是當事方的否認或回應）。報導具名個人或企業的指控卻不帶對方回應，就是不合格。
 - 不要在稿子裡留下自我更正的痕跡（例如「大跌九成…不對，是九％」），直接寫正確的那一個。
+- **機構名與人名不要自己音譯**：素材裡是英文的（例如 Chatham House、Brookings Institution、Foreign Affairs），就**保留英文原名**，或使用台灣通行的既有譯名。沒有把握就直接唸英文，**絕對不要自創一個聽起來像的中文音譯**（把 Chatham House 寫成「柴門霍夫研究所」就是把它變成了另一個人）。
 {dedup_note}
 
 【銜接要求】
 {p_continuity}
 
 【回合數硬性目標 — 這是最重要的量化要求】
-- 本部分有 **{len(pts)} 則**新聞，**每則新聞至少聊 {turns_per_story} 個回合**，本部分合計**至少 {p_turns} 個回合**。
+- 本部分有 **{len(pts)} 則{"篇長文" if segment_spec.get("essays") else "新聞"}**，**每{"篇" if segment_spec.get("essays") else "則"}至少聊 {turns_per_story} 個回合**，本部分合計**至少 {p_turns} 個回合**。
 - 回合數不足就是不合格。每輪 55～95 字，{p_turns} 個回合約 {p_turns * 70} 字。
 - 請把每則新聞的背景脈絡、數據意義、受惠與受衝擊方、以及台灣投資人視角都聊到，**絕對不要寫成摘要後就收尾**。
 - **嚴禁重複繞圈、嚴禁抄寫前文最後幾句、嚴禁進廣告**：每則新聞聊透就流暢切下一則，絕對不要重複講過的新聞。
@@ -1524,7 +1705,10 @@ def fact_check_episode(episode: Dict, brief: Dict, date_str: str) -> Dict:
 
 def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "full") -> Dict:
     """Orchestrate editorial brief + segmented scriptwriting."""
-    brief = create_editorial_brief(news_digest, date_str, mode=mode)
+    if mode == "essay":
+        brief = create_essay_brief(news_digest, date_str)
+    else:
+        brief = create_editorial_brief(news_digest, date_str, mode=mode)
     segments_spec = _build_segments_spec(mode)
     brief_map = {s["id"]: s for s in brief.get("segments", [])}
 

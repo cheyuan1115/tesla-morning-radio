@@ -71,6 +71,47 @@ RSS_FEEDS = {
     for cat, entries in _raw_feeds.items()
 }
 
+# Weekend edition: discuss essays and commentary instead of the news cycle.
+#
+# Every source here was probed for full-text fetchability on 2026-12-05, because
+# the whole fact-checking design depends on having the actual text to quote from.
+# The newspaper opinion pages people would reach for first are unusable: NYT
+# Opinion and The Economist returned 0 bodies out of 3. Think tanks were worse --
+# Brookings, PIIE, CSIS, VoxEU, Bruegel and the IMF blog all 403 or 404 at their
+# advertised feeds, even over a 14-day window. What is left all returns full text.
+#
+# The counts are bodies fetched out of articles tried.
+_DEFAULT_ESSAY_FEEDS = {
+    "essay_finance": [
+        {"name": "Project Syndicate", "url": "https://www.project-syndicate.org/rss"},          # 2/3
+        {"name": "Foreign Affairs", "url": "https://www.foreignaffairs.com/rss.xml"},           # 2/2
+        {"name": "Noahpinion", "url": "https://www.noahpinion.blog/feed"},                      # 2/2
+        {"name": "Conversable Economist", "url": "https://conversableeconomist.com/feed/"},     # 2/2
+        {"name": "Not Boring", "url": "https://www.notboring.co/feed"},                         # 3/3
+        {"name": "Marginal Revolution", "url": "https://marginalrevolution.com/feed"},          # 2/4
+    ],
+    "essay_tech": [
+        {"name": "Stratechery", "url": "https://stratechery.com/feed/"},                        # 3/3
+        {"name": "MIT Technology Review", "url": "https://www.technologyreview.com/feed/"},     # 3/3
+        {"name": "IEEE Spectrum", "url": "https://spectrum.ieee.org/feeds/feed.rss"},           # 2/2
+        {"name": "Ars Technica", "url": "https://feeds.arstechnica.com/arstechnica/technology-lab"},  # 4/4
+        {"name": "Rest of World", "url": "https://restofworld.org/feed/latest/"},               # 2/2
+        {"name": "Construction Physics", "url": "https://www.construction-physics.com/feed"},   # 4/4
+        {"name": "The Conversation", "url": "https://theconversation.com/us/articles.atom"},     # 3/3
+    ],
+}
+
+_raw_essays = SETTINGS.get("essay_rss_feeds") or _DEFAULT_ESSAY_FEEDS
+ESSAY_FEEDS = {
+    cat: [(entry["name"], entry["url"]) for entry in entries]
+    for cat, entries in _raw_essays.items()
+}
+
+# An essay is argued over several thousand words, and a weekly column does not
+# publish every 48 hours like a newswire.
+ESSAY_BODY_CHARS = int(SETTINGS.get("essay_body_chars", 7000))
+ESSAY_MAX_AGE_HOURS = int(SETTINGS.get("essay_max_age_hours", 240))
+
 # Keywords to exclude from Taiwan news (strictly no Taiwan domestic politics)
 TAIWAN_POLITICS_BLOCKLIST = [
     "立法院", "藍白", "民進黨", "國民黨", "民眾黨", "立委", "罷免",

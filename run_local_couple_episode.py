@@ -24,7 +24,13 @@ from opencc import OpenCC
 
 from audio_generator import get_audio_duration_seconds
 from config import ASSETS_DIR, BASE_DIR, OUTPUT_DIR
-from news_fetcher import fetch_all_news, fetch_us_market_status, format_news_digest
+from news_fetcher import (
+    fetch_all_news,
+    fetch_essays,
+    fetch_us_market_status,
+    format_essay_digest,
+    format_news_digest,
+)
 from rss_builder import build_rss_feed
 from script_generator import generate_full_episode_script
 from tw_pronunciation import apply_tw_pronunciation
@@ -230,6 +236,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--reuse-script", default="", help="Path to existing script JSON to synthesize")
     parser.add_argument("--preview-turns", type=int, default=0, help="Only synthesize first N turns (for quick 3-min test)")
+    parser.add_argument("--mode", default="auto", choices=["auto", "news", "essay"], help="auto = essays on Sat/Sun, news on weekdays")
     parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
@@ -252,10 +259,27 @@ def main() -> None:
         print(f"[local-ep] Reusing script: {args.reuse_script}", flush=True)
     else:
         print(f"[local-ep] 1/3 Fetching international news & generating Peggy+Eric script ({date_label})...", flush=True)
-        news_by_cat = fetch_all_news()
-        market_status = fetch_us_market_status()
-        digest = format_news_digest(news_by_cat, market_status=market_status)
-        script_data = generate_full_episode_script(digest, date_label, mode="full")
+        # Saturday and Sunday have no market session and a thin news flow, which
+        # is why the weekday pipeline already degrades the finance segment to a
+        # week-ahead preview. Discuss the week's essays instead.
+        weekday = datetime.date.today().weekday()
+        mode = args.mode if args.mode != "auto" else ("essay" if weekday >= 5 else "news")
+        if mode == "essay":
+            print(f"[local-ep] 週末長文特輯模式（--mode={args.mode}）")
+            essays = fetch_essays()
+            if sum(len(v) for v in essays.values()) < 4:
+                print("[local-ep] 可用長文不足 4 篇，退回新聞模式")
+                mode = "news"
+            else:
+                digest = format_essay_digest(essays)
+                script_data = generate_full_episode_script(digest, date_label, mode="essay")
+
+        if mode == "news":
+            news_by_cat = fetch_all_news()
+            market_status = fetch_us_market_status()
+            digest = format_news_digest(news_by_cat, market_status=market_status)
+            script_data = generate_full_episode_script(digest, date_label, mode="full")
+
         script_data["date"] = today
         script_json_path.write_text(json.dumps(script_data, ensure_ascii=False, indent=2), encoding="utf-8")
         save_readable_script(script_data, script_md_path)
