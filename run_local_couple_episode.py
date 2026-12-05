@@ -230,6 +230,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--reuse-script", default="", help="Path to existing script JSON to synthesize")
     parser.add_argument("--preview-turns", type=int, default=0, help="Only synthesize first N turns (for quick 3-min test)")
+    parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
     parser.add_argument("--script-only", action="store_true", help="Only fetch news and generate script JSON/MD (stop before TTS)")
@@ -315,6 +316,13 @@ def main() -> None:
             check=True,
         )
 
+    # Re-reading a whole 30-minute episode to repair two sentences wastes half an
+    # hour of synthesis. With --only-turns, regenerate just those and keep the
+    # rest of the work directory as it stands.
+    only_turns = {int(x) for x in re.findall(r"\d+", args.only_turns)}
+    if only_turns:
+        print(f"[local-ep] --only-turns: 只重做第 {sorted(only_turns)} 句，其餘沿用既有音檔", flush=True)
+
     segments = script_data["segments"]
     total_turns = min(args.preview_turns, sum(len(s["dialogue"]) for s in segments)) if args.preview_turns else sum(len(s["dialogue"]) for s in segments)
     concat_entries: List[Path] = [stings["intro_sting.wav"]]
@@ -336,6 +344,15 @@ def main() -> None:
             speaker = turn["speaker"]
             text = turn["text"]
             turn_wav = work_dir / f"turn_{turn_idx:03d}_{speaker}.wav"
+
+            if only_turns and turn_idx not in only_turns:
+                if not turn_wav.exists():
+                    raise SystemExit(
+                        f"--only-turns needs every other turn already synthesized, but {turn_wav.name} is missing"
+                    )
+                concat_entries.append(turn_wav)
+                concat_entries.append(pause_wav)
+                continue
 
             ref_wav = str(WIFE_REF_WAV if speaker == "HostA" else HUSBAND_REF_WAV)
             ref_text = wife_ref_text if speaker == "HostA" else husband_ref_text
