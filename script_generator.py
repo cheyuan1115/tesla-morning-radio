@@ -125,6 +125,11 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("願聞其詳", "說來聽聽"),
     ("所言甚是", "說得沒錯"),
     ("哈囉", "嗨"),
+    # Observed slips, 2026-12-05
+    ("沒對，", "沒錯，"),
+    ("沒對。", "沒錯。"),
+    ("的打擊是連鎖的", "會一路連鎖下去"),
+    ("打擊是連鎖的", "會一路連鎖下去"),
 ]
 
 # Wrap-up detection, split by where each kind is legitimate. Measured leaks on
@@ -801,8 +806,20 @@ def _fix_mixed_numerals(text: str) -> str:
     return _MIXED_RUN_RE.sub(_repl, text)
 
 
+# A change of "zero points" asserts nothing and contradicts the figure it
+# precedes. Measured 2026-12-05: "勞動參與率下降了零個點至百分之六十一點八".
+_ZERO_DELTA_RE = re.compile(
+    r"(下降|上升|增加|減少|下滑|走低|走高|攀升)了?零(?:點零*)?個?(?:百分)?點(?=[至到])"
+)
+
+
+def _fix_zero_delta(text: str) -> str:
+    return _ZERO_DELTA_RE.sub(lambda m: m.group(1), text)
+
+
 def _sanitize_taiwan_terms(text: str) -> str:
     text = _fix_mixed_numerals(text)
+    text = _fix_zero_delta(text)
     text = text.translate(_SIMPLIFIED_CHARS)
     for src, dst in MAINLAND_TO_TAIWAN_MAP:
         text = text.replace(src, dst)
