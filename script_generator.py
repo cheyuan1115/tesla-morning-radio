@@ -127,6 +127,14 @@ MAINLAND_TO_TAIWAN_MAP = [
     ("願聞其詳", "說來聽聽"),
     ("所言甚是", "說得沒錯"),
     ("哈囉", "嗨"),
+    # Place names, Taiwan usage (CNA): the Strait of Hormuz is 荷莫茲海峽, not the
+    # hybrid 荷姆茲 the model produced nor the mainland 霍爾木茲.
+    ("荷姆茲", "荷莫茲"),
+    ("賀姆茲", "荷莫茲"),
+    ("霍爾木茲", "荷莫茲"),
+    ("荷莫滋", "荷莫茲"),
+    # Mike Waltz was national security adviser; "安安背景" is a mangled 國安背景.
+    ("安安背景", "國安背景"),
     # Nobody left the room, so there is nothing to come back from.
     ("回來囉，", ""),
     ("回來了，", ""),
@@ -934,6 +942,92 @@ def _fix_digit_string_numerals(text: str) -> str:
     return _DIGIT_STRING_RE.sub(_repl, text)
 
 
+# A character doubled by accident. Measured over 1,841 turns of today's drafts:
+# a bare (.)\1 scan fires 176 times, almost all of it legitimate -- either a real
+# reduplication (慢慢, 環環相扣, 虎視眈眈) or a compound boundary (中國+國家,
+# 加州+州長, 發現+現在). Excluding both, plus numerals (百分之七點三五五), leaves
+# three hits across all of today's drafts and all three were real: 安安背景,
+# 我不不知道, 那那些. So: collapse a doubled function word, which is never
+# legitimate and always mechanical to fix, and report whatever else survives.
+_REDUPLICATED_OK = set("""慢慢 剛剛 常常 天天 人人 看看 想想 聊聊 說說 試試 談談 走走 等等
+稍稍 漸漸 每每 時時 處處 家家 個個 件件 年年 多多 少少 好好 緊緊 牢牢 深深 高高 遠遠 悄悄
+偷偷 默默 靜靜 清清 明明 滿滿 團團 層層 步步 點點 滴滴 一一 再再 種種 樣樣 條條 聲聲 字字
+句句 口口 心心 念念 斤斤 津津 耿耿 依依 匆匆 紛紛 陣陣 片片 絲絲 隱隱 微微 恰恰 偏偏 真真
+實實 扎扎 紮紮 妥妥 穩穩 往往 通通 乖乖 頻頻 遙遙 單單 連連 死死 整整 短短 狠狠 僅僅 滾滾
+在在 息息 謝謝 毛毛 巴巴 皮皮 大大 小小 快快 早早 老老 分分 秒秒 重重 輕輕 白白 空空 聽聽
+吃吃 假假 眈眈 趴趴 足足 上上 下下 漆漆 環環 鬆鬆 哈哈 翼翼 厚厚 油油 拜拜 泡泡 講講 蠢蠢
+找找 管管 瑟瑟 侃侃 勃勃 栩栩 歷歷 babbling""".split())
+# Characters that end one word and open the next often enough that a doubling
+# tells you nothing: 中國+國家, 加州+州長, 日本+本地, 只要+要求, 回防+防禦.
+_DOUBLE_BOUNDARY_CHARS = set("國市政報會部院局署生學業務民黨軍警司法省縣區鄉鎮村里道事州本要防現把公")
+_NUMERAL_CHARS = set("零〇○一二三四五六七八九十百千萬億兆兩點")
+# Function words are never doubled on purpose, and dropping one is always right.
+_DOUBLED_FUNCTION_RE = re.compile(r"([不那這的了我你他她也很就都呢嗎吧著])\1")
+_DOUBLE_RE = re.compile(r"([一-鿿])\1")
+
+
+def _collapse_doubled_function_words(text: str) -> str:
+    return _DOUBLED_FUNCTION_RE.sub(lambda m: m.group(1), text)
+
+
+def _story_shingles(text: str) -> set:
+    cjk = re.sub(r"[^\u4e00-\u9fff]", "", text)
+    return {cjk[i:i + 3] for i in range(len(cjk) - 2)}
+
+
+def _report_retold_stories(episode: Dict, brief: Dict, gap: int = 5) -> List[str]:
+    """Catch a story covered twice in one segment, far apart.
+
+    Measured 2026-12-05: the Mike Waltz appointment ran at turns 0-7 of the
+    politics segment and again at 32-35. Turn-level de-duplication cannot see it,
+    because the retelling uses entirely different sentences.
+    """
+    brief_map = {s.get("id"): s for s in brief.get("segments", [])}
+    problems: List[str] = []
+    for seg in episode.get("segments", []):
+        points = brief_map.get(seg.get("id"), {}).get("talking_points", []) or []
+        sigs = [(p.get("headline", ""), _story_shingles(str(p.get("headline", ""))))
+                for p in points if isinstance(p, dict)]
+        turns = seg.get("dialogue", [])
+        for headline, sig in sigs:
+            if len(sig) < 4:
+                continue
+            hit = [i for i, t in enumerate(turns)
+                   if len(sig & _story_shingles(t["text"])) >= 2]
+            if len(hit) < 4:
+                continue
+            clusters: List[List[int]] = [[hit[0]]]
+            for i in hit[1:]:
+                (clusters[-1] if i - clusters[-1][-1] <= gap else clusters.append([]) or clusters[-1]).append(i)
+            clusters = [c for c in clusters if len(c) >= 2]
+            if len(clusters) >= 2:
+                spans = "、".join(f"{c[0]}-{c[-1]}" for c in clusters)
+                problems.append(f"[{seg.get('title')}] 回合 {spans} 都在講同一則：{headline[:44]}")
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 則新聞在同一單元裡被講了兩次：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
+
+
+def _report_suspicious_doubles(episode: Dict) -> List[str]:
+    problems: List[str] = []
+    for seg in episode.get("segments", []):
+        for turn in seg.get("dialogue", []):
+            for m in _DOUBLE_RE.finditer(turn["text"]):
+                ch = m.group(1)
+                if (m.group(0) in _REDUPLICATED_OK
+                        or ch in _DOUBLE_BOUNDARY_CHARS
+                        or ch in _NUMERAL_CHARS):
+                    continue
+                problems.append(f"[{seg.get('title')}] 「{m.group(0)}」 ← …{turn['text'][max(0, m.start() - 12):m.end() + 12]}…")
+    if problems:
+        print(f"[script] ⚠ {len(problems)} 處可疑疊字：")
+        for pr in problems:
+            print(f"    {pr}")
+    return problems
+
+
 def _strip_fake_stumbles(text: str) -> str:
     chunks = text.split("，")
     out: List[str] = []
@@ -947,6 +1041,7 @@ def _strip_fake_stumbles(text: str) -> str:
 
 def _sanitize_taiwan_terms(text: str) -> str:
     text = _strip_fake_stumbles(text)
+    text = _collapse_doubled_function_words(text)
     text = _fix_digit_string_numerals(text)
     text = _fix_mixed_numerals(text)
     text = _fix_zero_delta(text)
@@ -1078,6 +1173,10 @@ def generate_segment_script(
             last_turn = full_dialogue[-1] if full_dialogue else {"speaker": "HostA", "text": ""}
             next_spk = "HostB" if last_turn["speaker"] == "HostA" else "HostA"
             already_pts = "\n".join(f"- {x}" for x in prior_points)
+            # prior_points used to hold the whole talking-point dicts, so this
+            # block rendered as Python dict reprs with every key_fact inline.
+            # Unreadable, and on 2026-12-05 the model missed it and retold the
+            # Mike Waltz appointment from the top, 30 turns after covering it.
             p_continuity = (
                 f"請繼續「{segment_spec['title']}」的討論，由 **{next_spk}** 直接開口承接並切入下方全新的新聞素材。\n"
                 f"【嚴禁重新開場或自我介紹】這是在同一個單元中段自然接話，絕對不要再說「大家好、我是 {HOST_A_NAME}/{HOST_B_NAME}」或「剛泡好的咖啡／拿鐵還熱著」。\n"
@@ -1142,7 +1241,9 @@ def generate_segment_script(
             for d in part_dialogue:
                 d["speaker"] = "HostB" if d["speaker"] == "HostA" else "HostA"
         full_dialogue.extend(part_dialogue)
-        prior_points.extend(pts)
+        prior_points.extend(
+            str(x.get("headline", x)) if isinstance(x, dict) else str(x) for x in pts
+        )
 
     # Programmatic guard: prevent premature goodbye in non-final segments
     if not is_last and full_dialogue:
@@ -1386,6 +1487,8 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
     episode["fact_check"] = fact_check_episode(episode, brief, date_str)
     episode["number_warnings"] = _report_unsourced_numbers(episode, brief)
     episode["year_warnings"] = _report_past_year_as_future(episode)
+    episode["double_warnings"] = _report_suspicious_doubles(episode)
+    episode["retold_warnings"] = _report_retold_stories(episode, brief)
     try:
         (OUTPUT_DIR / f"{date_str}_factcheck.json").write_text(
             json.dumps(
