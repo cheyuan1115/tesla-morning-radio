@@ -18,6 +18,8 @@ TW_PRONUNCIATION_MAP = [
     ("嘲諷", "嘲鳳"),
     ("諷", "鳳"),
     ("垃圾", "樂色"),        # ㄌㄜˋ ㄙㄜˋ, not lā jī
+    ("獺祭", "踏祭"),        # ㄊㄚˋ ㄐㄧˋ, not tǎ jì
+    ("獺", "踏"),            # 水獺／海獺／獺祭在台灣皆讀四聲 ㄊㄚˋ
     ("愈來愈", "越來越"),    # 台灣口語習慣講「越來越」
     # Ear-tested 2026-12-06 on Base-bf16: 對厚/對吼/對齁/對喔/對耶/喔對喔 either
     # sound unnatural or swallow the trailing particle; 對啊 / 對呀 / 對喲 work cleanly.
@@ -260,9 +262,27 @@ def _fix_zhe(text: str) -> str:
     return text
 
 
+_ROMAN_NUMERALS = {
+    "II": "二", "III": "三", "IV": "四", "V": "五", "VI": "六",
+    "VII": "七", "VIII": "八", "IX": "九", "X": "十", "XI": "十一", "XII": "十二",
+}
+
+
+def _speak_roman_numerals(text: str) -> str:
+    """Convert standalone Roman numerals (II..XII) after spaces so 'GTA VI' reads 'GTA 六', not 'gtavi'."""
+    # Never touch single 'I' (English pronoun) or words like 'X' when standalone Twitter/X (only convert X if preceded by a title word, so restrict to II..IX + XI..XII).
+    pat = r"(?<=[A-Za-z0-9\s])(VIII|VII|XII|III|IV|VI|IX|XI|II|V)(?=$|[^A-Za-z0-9])"
+    return re.sub(
+        r"(?<=\s)(VIII|VII|XII|III|IV|VI|IX|XI|II|V)(?=$|[^A-Za-z0-9])",
+        lambda m: _ROMAN_NUMERALS[m.group(1)],
+        text,
+    )
+
+
 def apply_tw_pronunciation(text: str) -> str:
     """Clean awkward particles and apply Taiwan Mandarin phonetic overrides for Qwen3-TTS."""
     text = _format_iso_dates(text)
+    text = _speak_roman_numerals(text)
     text = _speak_numbers(text)
     text = re.sub(r"^[欸哎]\s*[，,]?\s*", "", text)
     text = re.sub(r"([，。！？!?\s])[欸哎](?=[，。！？!?\s\u4e00-\u9fff])", r"\1", text)
