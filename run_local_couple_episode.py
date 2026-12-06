@@ -38,7 +38,10 @@ from script_generator import generate_full_episode_script
 from tw_pronunciation import apply_tw_pronunciation
 
 TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
-MODEL_ID = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-6bit"
+# 2026-12-06 blind A/B on the same 35-second dialogue, same references and
+# sampling params: the user picked 8bit. CustomVoice is not an option -- it
+# requires a preset speaker name and ignores ref_audio, so it cannot clone.
+MODEL_ID = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
 
 WIFE_REF_WAV = Path("output/_work_qwen3_couple_v3/wife_ref_clean.wav")
 WIFE_REF_TEXT = "今天早上天氣蠻舒服的耶，開車出門前，我們先來輕鬆聊一下昨天國際財經跟科技圈最熱門的新聞吧！"
@@ -121,7 +124,15 @@ def synthesize_sentence_guarded(
     cn_chars = len(re.findall(r"[\u4e00-\u9fff]", fixed_text))
     en_words = len(re.findall(r"[A-Za-z0-9]+", fixed_text))
     units = cn_chars + en_words * 2
-    min_expected_sec = max(2.0, units * 0.145)
+    # The 2.0 s floor was wrong. Measured 2026-12-06 over 159 turns: the real
+    # rate is 4.69 chars/s (0.213 s per char), so 2.0 s needs ~9.4 characters --
+    # every sentence shorter than that failed the guard no matter how good it
+    # was. 22 of 55 short turns were retried 3 times and, because each retry
+    # lowers temperature by 0.08, the version finally shipped was the flattest
+    # one. Those are the one-breath reactions that carry the conversation.
+    # 0.145 s per char stays: at 0.213 actual, falling below it means content
+    # was genuinely dropped. Silence and clipped tails have their own checks.
+    min_expected_sec = max(0.65, units * 0.145)
     max_expected_sec = max(8.0, units * 0.42)
 
     best_audio = None

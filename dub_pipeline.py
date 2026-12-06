@@ -444,6 +444,262 @@ def build_script(slug: str, date_label: str, topic_zh: str, out_path: str,
     return script
 
 
+def fetch_episode_clean(slug: str) -> Dict:
+    """Fetch a No Stupid Questions transcript and strip ads, teasers, credits, and page footer.
+
+    Unlike fetch_episode(), this keeps producer/guest turns so listener Q&A segments
+    don't have missing context, stops before the webpage 'Sources' footer, removes
+    cold-open & mid-roll promos, and separates out the outro fact-check.
+    """
+    url = f"{BASE}{slug}/"
+    raw = urllib.request.urlopen(
+        urllib.request.Request(url, headers=UA), timeout=40
+    ).read(1_500_000).decode("utf-8", "ignore")
+    title = ""
+    m = re.search(r"<title>(.*?)</title>", raw, re.S)
+    if m:
+        title = H.unescape(re.sub(r"\s*[-|–]\s*Freakonomics.*$", "", m.group(1).strip()))
+
+    t = re.sub(r"<script.*?</script>|<style.*?</style>", "", raw, flags=re.S)
+    t = re.sub(r"<(p|br|div|h\d|li)[^>]*>", "\n", t)
+    t = H.unescape(re.sub(r"<[^>]+>", "", t))
+    t = re.sub(r"[ \t]+", " ", t)
+
+    turns: List[Dict] = []
+    cur = None
+    for line in (l.strip() for l in t.split("\n")):
+        if not line:
+            continue
+        if re.match(r"^(Read full Transcript|Sources|Resources|Extras|Episode Video)\b", line):
+            break
+        m = re.match(r"^([A-Z][A-Z\.\'\- ]{1,30}(?:\s*\+\s*[A-Z][A-Z\.\'\- ]{1,30})?):\s*(.*)$", line)
+        if m:
+            if cur:
+                turns.append(cur)
+            cur = {"speaker": m.group(1).strip(), "text": m.group(2).strip()}
+        elif cur:
+            cur["text"] += " " + line
+    if cur:
+        turns.append(cur)
+
+    # Identify main two hosts
+    counts = Counter(x["speaker"] for x in turns)
+    main = [k for k, _ in counts.most_common(2)]
+
+    # 1. Strip cold open / show self-intro ("you're listening to No Stupid Questions...")
+    start_idx = 0
+    for i, x in enumerate(turns[:15]):
+        if "no stupid questions" in x["text"].lower() and ("listening to" in x["text"].lower() or "today on the show" in x["text"].lower()):
+            # Skip the intro and teaser soundbites until the first substantive host turn
+            j = i + 1
+            while j < min(i + 8, len(turns)) and len(turns[j]["text"]) < 140:
+                if re.search(r"\b(email|question|today|let's|so,|welcome)\b", turns[j]["text"], re.I) and "also:" not in turns[j]["text"].lower() and "today on the show" not in turns[j]["text"].lower():
+                    break
+                j += 1
+            start_idx = j
+            break
+
+    cleaned: List[Dict] = []
+    fact_check = ""
+    skip_next_teaser = False
+    for x in turns[start_idx:]:
+        txt = re.sub(r"\s+", " ", x["text"]).strip()
+        if not txt:
+            continue
+
+        # 2. Detect outro credits block and extract optional fact-check
+        outro_m = re.search(
+            r"(?:\*\s*\*\s*\*\s*)?No Stupid Questions is part of the Freakonomics Radio Network.*",
+            txt,
+            re.I,
+        )
+        if outro_m:
+            before = txt[:outro_m.start()].strip()
+            before = re.sub(r"\*\s*\*\s*\*$", "", before).strip()
+            if before:
+                cleaned.append({"speaker": x["speaker"], "text": before})
+            outro_txt = outro_m.group(0)
+            fc_m = re.search(
+                r"(?:And now here is a fact-check.*?)(?:That['’]s it for the fact-check\.?)",
+                outro_txt,
+                re.I,
+            )
+            if fc_m:
+                fact_check = fc_m.group(0).strip()
+            break  # Drop credits, ads, promos, and post-credits stingers
+
+        # 3. Strip mid-roll "Still to come on No Stupid Questions..." teaser
+        mid_m = re.search(r"Still to come on No Stupid Questions.*", txt, re.I)
+        if mid_m:
+            before = txt[:mid_m.start()].strip()
+            if before:
+                cleaned.append({"speaker": x["speaker"], "text": before})
+            skip_next_teaser = True
+            continue
+        if skip_next_teaser:
+            # The single short teaser clip right after "Still to come..."
+            skip_next_teaser = False
+            if len(txt) < 180:
+                continue
+
+        txt = re.sub(r"\*\s*\*\s*\*", " ", txt)
+        txt = re.sub(r"\s+", " ", txt).strip()
+        if len(txt) > 1:
+            cleaned.append({"speaker": x["speaker"], "text": txt})
+
+    return {
+        "slug": slug,
+        "url": url,
+        "title": title,
+        "speakers": main,
+        "turns": cleaned,
+        "fact_check": fact_check,
+    }
+
+
+_ADAPT_RULES = """【核心目標：把這集英文 Podcast 完整改寫成 Peggy 跟 Eric 兩個人的自然台灣中文對談】
+1. **這不是逐字翻譯，是「自然改寫成我們兩個人聊天」**：
+   - HostA 是 **Peggy**，HostB 是 **Eric**，兩個人是感情很好的夫妻／默契搭檔，週末泡杯咖啡輕鬆聊這集的內容。
+   - 用**道地的台灣繁體中文口語**自然一來一往，有好奇、有吐槽、有笑點、有共鳴。
+   - **絕對禁止翻譯腔**（不要出現「首先我們應該注意到」「基於這個問題的精神」「這就暗示說」「充滿好奇的你」這類生硬書面語）。
+2. **嚴格去掉不要的東西，絕不冒充原主持人的身世**：
+   - 絕對不要把對方叫成 Angela 或 Stephen！只能叫 Peggy、Eric 或「你／妳」。
+   - 絕對不要冒充原主持人的個人生活（例如絕不能讓 Peggy 說「我老公 Jason」「我去 McKinsey 面試」，也絕不能讓 Eric 說「我爸媽從猶太教改信天主教」「我在紐約農場長大」）。
+   - 如果原文裡原主持人的某個故事很有趣、值得分享（例如小時候在農場買生乳、直接對嘴吸鯷魚醬、猶太魚丸、去日本吃到糖漬蟋蟀、帶同事去紐約吃昆蟲餐廳），請自然轉成第三人稱分享（「原節目主持人還講了一個超好笑的事…」「他小時候在紐約農場…」）或自然融入 Peggy & Eric 的台灣視角（例如聊到豆漿、大腸麵線、鴨舌、榴槤、納豆時可以很自然地呼應台灣人的體驗）。
+   - 去掉所有廣告、聽眾信箱宣傳、Ann Landers / Dear Abby 等台灣人不熟的冷門美國老梗、製作人連線寒暄。
+3. **保留全文所有實質知識、研究、數字、人名與笑點**：
+   - 原文裡的每個重要論點、數據、引用來源、專有名詞、趣味橋段都要完整保留，不要過度濃縮成大綱。
+   - **不可以捏造原文沒有的數字或研究**。
+   - 人名、品牌、專有名詞可保留英文（如 Edward Lee、Paul Rozin、Casu Marzu、Piggy's Palace），中文譯名一律用台灣譯名（佛洛伊德、莫札特、紐西蘭）。
+4. **台灣用語與語音合成友善**：
+   - 不可出現大陸用語（乾貨、賽道、重磅、底層邏輯、內捲、視頻、質量、信息、項目、靠譜、牛逼、給力）。
+   - **不要加任何括號備註、譯註、舞台動作**（如「（笑）」「（編按）」）。
+   - 每個 turn 控制在 **15～90 個中文字**，節奏明快好聽，避免單一角色連續講超長一段。"""
+
+
+def adapt_episode_to_couple(
+    slug: str,
+    date_label: str,
+    topic_zh: str,
+    out_path: str,
+    target_minutes: float = 24.0,
+) -> Dict:
+    """Fetch full clean transcript and adapt it into a natural Peggy & Eric Chinese conversation."""
+    ep = fetch_episode_clean(slug)
+    raw_turns = ep["turns"]
+    raw_chars = sum(len(t["text"]) for t in raw_turns)
+    print(f"[adapt] {ep['title']}")
+    print(f"[adapt] 清理後原文：{len(raw_turns)} turns / {raw_chars} 英文字元"
+          f"（含 fact_check {len(ep['fact_check'])} 字元）")
+
+    # Split cleaned transcript into 3 balanced sections by character count so the
+    # model has full context without losing details.
+    total_target_zh = int(target_minutes * 280)
+    sec_budgets = [int(total_target_zh * 0.34), int(total_target_zh * 0.33), int(total_target_zh * 0.33)]
+
+    formatted_lines = [f"{t['speaker']}: {t['text']}" for t in raw_turns]
+    sections: List[List[str]] = [[], [], []]
+    acc = 0
+    sec_idx = 0
+    third = raw_chars / 3.0
+    for line in formatted_lines:
+        if sec_idx < 2 and acc >= third * (sec_idx + 1):
+            sec_idx += 1
+        sections[sec_idx].append(line)
+        acc += len(line)
+    if ep["fact_check"]:
+        sections[2].append(f"\n[原節目事實查核補充]\n{ep['fact_check']}")
+
+    client = genai.Client(api_key=GEMINI_API_KEY)
+    seg_titles = [
+        f"Part 1：{topic_zh}（上）",
+        f"Part 2：{topic_zh}（下）",
+        "Part 3：延伸閱讀與趣味話題",
+    ]
+    segments_out: List[Dict] = []
+    prev_tail = ""
+
+    for si, (sec_lines, budget) in enumerate(zip(sections, sec_budgets), 1):
+        sec_text = "\n".join(sec_lines)
+        if si == 1:
+            pos_note = (
+                f"這是整集的【第 1 段（開場＋上半場）】。今天日期是 {date_label}（星期日）。\n"
+                "請用 Peggy（HostA）和 Eric（HostB）自然輕鬆的週日泡咖啡開場，一句帶過靈感來自美國的 podcast《No Stupid Questions》，"
+                "然後立刻切入主題，自然展開對話。不要收尾，留給第 2 段接著聊。"
+            )
+        elif si == 2:
+            pos_note = (
+                "這是整集的【第 2 段（中段深入）】。直接承接前一段的話題自然往下聊，不要重新打招呼，也不要收尾，留給第 3 段。"
+            )
+        else:
+            pos_note = (
+                "這是整集的【第 3 段（下半場＋收尾）】。直接承接前一段自然轉到下半場延伸話題，把最後的事實查核亮點（例如活蛆起司 Casu Marzu 的真相）自然聊進去，"
+                "最後由 Peggy 和 Eric 輕鬆道別收尾（不要提到進廣告）。"
+            )
+
+        carry = f"\n【前一段最後幾句（僅供銜接語氣，不要重複講）】\n{prev_tail}\n" if prev_tail else ""
+        prompt = f"""你是台灣最頂尖的 Podcast 編劇，要把美國節目《No Stupid Questions》的單集〈{ep['title']}〉完整改寫成 Peggy（HostA）與 Eric（HostB）兩人的中文對談。
+
+{_ADAPT_RULES}
+
+【本段定位】
+{pos_note}
+本段目標中文字數：約 **{budget} 字**（可落在 {int(budget*0.85)}～{int(budget*1.15)} 字之間），請充分展開、保留所有細節與笑點，不要草草帶過。
+{carry}
+【輸出格式】
+只輸出純 JSON 物件：
+{{"title": "這一段的簡短中文標題", "dialogue": [{{"speaker": "HostA", "text": "..."}}, {{"speaker": "HostB", "text": "..."}}]}}
+不要有任何 markdown 以外的說明文字。
+
+【本段清理後的英文原文】
+{sec_text}
+"""
+        resp = client.models.generate_content(
+            model=SCRIPT_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.65, max_output_tokens=16384),
+        )
+        txt = resp.text.strip()
+        m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", txt, re.DOTALL)
+        js = m.group(1) if m else txt[txt.find("{"): txt.rfind("}") + 1]
+        got = json.loads(js)
+        turns = split_long_turns(
+            [{"speaker": d["speaker"], "text": d["text"].strip()} for d in got["dialogue"] if d.get("text", "").strip()],
+            soft=85,
+            hard=120,
+        )
+        chars = sum(len(d["text"]) for d in turns)
+        print(f"[adapt] 第 {si}/3 段「{got.get('title', seg_titles[si-1])}」：{len(turns)} turns / {chars} 字")
+        segments_out.append({
+            "id": f"adapt_{si}",
+            "title": got.get("title") or seg_titles[si - 1],
+            "dialogue": turns,
+        })
+        prev_tail = "\n".join(f"{d['speaker']}: {d['text']}" for d in turns[-4:])
+
+    all_turns = [d for seg in segments_out for d in seg["dialogue"]]
+    probs = check_additions(all_turns)
+    total = sum(len(d["text"]) for d in all_turns)
+    script = {
+        "date": date_label,
+        "mode": "adapt",
+        "episode_title": topic_zh,
+        "episode_summary": f"改寫自 No Stupid Questions〈{ep['title']}〉，由 Peggy 與 Eric 以自然台灣中文對談呈現。",
+        "source_url": ep["url"],
+        "total_chars": total,
+        "segments": segments_out,
+        "addition_warnings": probs,
+    }
+    Path(out_path).write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"[adapt] 完成：{len(all_turns)} turns / {total} 字 → 約 {total/280:.1f} 分鐘")
+    if probs:
+        print(f"[adapt] ⚠ 檢查到 {len(probs)} 處問題：{probs[:6]}")
+    else:
+        print("[adapt] ✅ 沒有譯註、沒有捏造的口誤、沒有大陸譯名")
+    print(f"[adapt] 存檔：{out_path}")
+    return script
+
+
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
@@ -452,5 +708,9 @@ if __name__ == "__main__":
     ap.add_argument("--topic", default="為什麼豬奶是我們唯一不喝的奶？")
     ap.add_argument("--out", default="output/dub_script.json")
     ap.add_argument("--minutes", type=float, default=30, help="目標長度；0 = 完整不精簡")
+    ap.add_argument("--adapt", action="store_true", help="改寫成 Peggy & Eric 自然中文對談（而非逐字翻譯）")
     a = ap.parse_args()
-    build_script(a.slug, a.date, a.topic, a.out, a.minutes)
+    if a.adapt:
+        adapt_episode_to_couple(a.slug, a.date, a.topic, a.out, a.minutes)
+    else:
+        build_script(a.slug, a.date, a.topic, a.out, a.minutes)

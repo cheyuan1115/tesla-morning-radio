@@ -180,6 +180,10 @@ MAINLAND_TO_TAIWAN_MAP = [
     # 能力", where the 了 of 展示了 was swallowed into 瞭解.
     ("展示瞭解", "展示了解"),
     ("瞭解", "了解"),
+    # Register, not mainland usage: 愈 is literary, 越 is what people say out
+    # loud. 2026-12-06 the user corrected 「愈想愈」 to 「越想越」.
+    ("愈來愈", "越來越"), ("愈想愈", "越想越"), ("愈看愈", "越看愈"),
+    ("愈多愈", "越多越"), ("愈早愈", "越早越"), ("愈久愈", "越久越"),
     # The script stage transliterated Chatham House, which the brief had in
     # English, into 柴門霍夫研究所 -- Zamenhof, a different person entirely.
     ("柴門霍夫研究所", "查塔姆研究所"),
