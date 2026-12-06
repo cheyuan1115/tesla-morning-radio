@@ -38,9 +38,8 @@ from script_generator import generate_full_episode_script
 from tw_pronunciation import apply_tw_pronunciation
 
 TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
-# 2026-12-06 blind A/B on the same 35-second dialogue, same references and
-# sampling params: the user picked 8bit. CustomVoice is not an option -- it
-# requires a preset speaker name and ignores ref_audio, so it cannot clone.
+# 2026-12-06 blind A/B test (8bit vs bf16 at temp=1.00): user settled on
+# Base-8bit (3.1 GB) as the sweet spot for quality, speed, and memory.
 MODEL_ID = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
 
 WIFE_REF_WAV = Path("output/_work_qwen3_couple_v3/wife_ref_clean.wav")
@@ -256,6 +255,7 @@ def main() -> None:
                         help="--mode commentary 要討論的 No Stupid Questions 單集 slug，逗號分隔")
     parser.add_argument("--only-turns", default="", help="Re-synthesize just these 1-based turn numbers (e.g. 42,51,117) and reuse every other existing turn wav")
     parser.add_argument("--out", default="", help="Custom output MP3 path")
+    parser.add_argument("--model", default="", help="Override TTS model ID (e.g. mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16)")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
     parser.add_argument("--script-only", action="store_true", help="Only fetch news and generate script JSON/MD (stop before TTS)")
     parser.add_argument("--publish-only", action="store_true", help="Publish an already-synthesized MP3 + script to gh-pages without re-synthesizing")
@@ -367,11 +367,14 @@ def main() -> None:
     if last_seg and ("廣告" in last_seg[-1]["text"]):
         last_seg[-1]["text"] = "今天的咖啡也差不多喝完了，感謝大家的收聽，祝大家今天一切順利，我們下一集見！"
 
-    work_dir = OUTPUT_DIR / (f"_work_{today}_preview96" if args.preview_turns else f"_work_{today}_eric_peggy")
+    active_model_id = args.model or MODEL_ID
+    is_bf16 = "bf16" in active_model_id.lower()
+    work_suffix = "preview96" if args.preview_turns else ("eric_peggy_bf16" if is_bf16 else "eric_peggy")
+    work_dir = OUTPUT_DIR / f"_work_{today}_{work_suffix}"
     work_dir.mkdir(parents=True, exist_ok=True)
 
     mx.set_cache_limit(512 * 1024 * 1024)
-    mx.set_memory_limit(6 * 1024 * 1024 * 1024)
+    mx.set_memory_limit((12 if is_bf16 else 6) * 1024 * 1024 * 1024)
 
     cc = OpenCC("t2s")
     wife_ref_text = cc.convert(WIFE_REF_TEXT)
@@ -384,8 +387,8 @@ def main() -> None:
     husband_ref_text = cc.convert(husband_raw_ref)
     print(f"[local-ep] Using husband ref_text: {husband_raw_ref}", flush=True)
 
-    print(f"[local-ep] Loading {MODEL_ID}...", flush=True)
-    model = load_model(MODEL_ID)
+    print(f"[local-ep] Loading {active_model_id}...", flush=True)
+    model = load_model(active_model_id)
 
     stings = {}
     for name in ["intro_sting.wav", "transition_chime.wav", "outro_sting.wav"]:
@@ -445,8 +448,8 @@ def main() -> None:
 
             ref_wav = str(WIFE_REF_WAV if speaker == "HostA" else HUSBAND_REF_WAV)
             ref_text = wife_ref_text if speaker == "HostA" else husband_ref_text
-            temp = 0.60 if speaker == "HostA" else 0.86
-            top_p = 0.82 if speaker == "HostA" else 0.94
+            temp = 0.60 if speaker == "HostA" else 1.00
+            top_p = 0.82 if speaker == "HostA" else 0.95
 
             sents = split_full_sentences(text, min_chars=24)
             parts_audio = []
