@@ -521,7 +521,11 @@ def main() -> None:
 
     if args.publish and not args.preview_turns:
         publish_to_gh_pages(today, script_data, out_mp3, script_md_path)
-        shutil.rmtree(work_dir, ignore_errors=True)
+        # Keep today's work_dir for fast --only-turns post-publish fixes; prune _work_* older than 2 days.
+        cutoff = time.time() - 2 * 86400
+        for old_work in OUTPUT_DIR.glob("_work_*"):
+            if old_work.is_dir() and old_work != work_dir and old_work.stat().st_mtime < cutoff:
+                shutil.rmtree(old_work, ignore_errors=True)
 
 
 if __name__ == "__main__":
