@@ -21,6 +21,9 @@ $AgyExe = "C:\Users\user\AppData\Local\agy\bin\agy.exe"
 Set-Location $ProjectDir
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
+# Auto-sync latest scripts/pronunciation/personas from origin/main before each daily run
+git pull --ff-only origin main 2>&1 | Out-Null
+
 $tsStart = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $LogFile -Value "===== [$tsStart] Starting daily agy radio run =====" -Encoding UTF8
 
