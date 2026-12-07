@@ -21,6 +21,14 @@ $AgyExe = "C:\Users\user\AppData\Local\agy\bin\agy.exe"
 Set-Location $ProjectDir
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
+# Wait up to 60s for network after RTC wake from S3 sleep
+for ($i = 0; $i -lt 20; $i++) {
+    if (Test-Connection -ComputerName "github.com" -Count 1 -Quiet -ErrorAction SilentlyContinue) {
+        break
+    }
+    Start-Sleep -Seconds 3
+}
+
 # Auto-sync latest scripts/pronunciation/personas from origin/main before each daily run
 git pull --ff-only origin main 2>&1 | Out-Null
 
