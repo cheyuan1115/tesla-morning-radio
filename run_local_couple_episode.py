@@ -52,6 +52,7 @@ PAUSE_SECONDS = 0.28   # Crisp conversational turn-taking pause
 WIFE_PITCH = 0.97      # -3% (~0.5 semitone) softer, less fatiguing Peggy voice
 WIFE_WARM_EQ = "highshelf=f=4500:g=-3,equalizer=f=220:t=q:w=1.2:g=2"
 HUSBAND_PITCH = 1.05   # +5% (~0.85 semitone) pitch lift for brighter, livelier Eric voice
+HUSBAND_ATEMPO = 0.90  # -10% speed for Eric to match Peggy's relaxed broadcast pace
 
 
 def save_readable_script(script_data: Dict, md_path: Path) -> None:
@@ -474,8 +475,11 @@ def main() -> None:
                     af_chain.append(f"atempo={SPEECH_ATEMPO}")
                 if WIFE_WARM_EQ:
                     af_chain.append(WIFE_WARM_EQ)
-            elif speaker == "HostB" and HUSBAND_PITCH != 1.0:
-                af_chain.append(f"asetrate={sr}*{HUSBAND_PITCH:.4f},aresample={sr},atempo={SPEECH_ATEMPO / HUSBAND_PITCH:.6f},volume=1.5dB")
+            elif speaker == "HostB":
+                if HUSBAND_PITCH != 1.0:
+                    af_chain.append(f"asetrate={sr}*{HUSBAND_PITCH:.4f},aresample={sr},atempo={HUSBAND_ATEMPO / HUSBAND_PITCH:.6f},volume=1.5dB")
+                elif HUSBAND_ATEMPO != 1.0:
+                    af_chain.append(f"atempo={HUSBAND_ATEMPO:.6f},volume=1.5dB")
             elif SPEECH_ATEMPO != 1.0:
                 af_chain.append(f"atempo={SPEECH_ATEMPO}")
             ff_cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw_wav)]
