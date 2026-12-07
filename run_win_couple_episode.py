@@ -256,6 +256,7 @@ def main() -> None:
     parser.add_argument("--out", default="", help="Custom output MP3 path")
     parser.add_argument("--model", default="", help="Override TTS model ID (default: Qwen/Qwen3-TTS-12Hz-1.7B-Base)")
     parser.add_argument("--publish", action="store_true", help="Publish generated episode to GitHub Pages (gh-pages) & RSS")
+    parser.add_argument("--publish-id", default="", help="Optional custom publish slug/date ID (e.g. 2026-12-07-test) to avoid overwriting today's main episode")
     parser.add_argument("--script-only", action="store_true", help="Only fetch news and generate script JSON/MD (stop before TTS)")
     parser.add_argument("--publish-only", action="store_true", help="Publish an already-synthesized MP3 + script to gh-pages without re-synthesizing")
     args = parser.parse_args()
@@ -349,7 +350,7 @@ def main() -> None:
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
 
     if args.publish_only:
-        publish_to_gh_pages(today, script_data, out_mp3, script_md_path)
+        publish_to_gh_pages(args.publish_id or today, script_data, out_mp3, script_md_path)
         return
 
     # Guard against accidental "進廣告" in the final turn
@@ -519,7 +520,7 @@ def main() -> None:
     )
 
     if args.publish and not args.preview_turns:
-        publish_to_gh_pages(today, script_data, out_mp3, script_md_path)
+        publish_to_gh_pages(args.publish_id or today, script_data, out_mp3, script_md_path)
         # Keep today's work_dir for fast --only-turns post-publish fixes; prune dated _work_20* older than 2 days.
         cutoff = time.time() - 2 * 86400
         for old_work in OUTPUT_DIR.glob("_work_20*"):
