@@ -52,7 +52,7 @@ PAUSE_SECONDS = 0.28   # Crisp conversational turn-taking pause
 WIFE_PITCH = 0.97      # -3% (~0.5 semitone) softer, less fatiguing Peggy voice
 WIFE_WARM_EQ = "highshelf=f=4500:g=-3,equalizer=f=220:t=q:w=1.2:g=2"
 HUSBAND_PITCH = 1.05   # +5% (~0.85 semitone) pitch lift for brighter, livelier Eric voice
-HUSBAND_ATEMPO = 0.90  # -10% speed for Eric to match Peggy's relaxed broadcast pace
+HUSBAND_ATEMPO = 1.00  # Original speed (1.00x) per user preference
 
 
 def save_readable_script(script_data: Dict, md_path: Path) -> None:

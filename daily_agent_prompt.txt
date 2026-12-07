@@ -11,5 +11,5 @@
    - 嚴格遵守 `personas.md` 的角色個性、老友關係（非夫妻）與所有口語發音鐵則（不寫「哈哈／哈哈哈／呵呵」、避免單字「對，／對！」開頭改用「對啊、對呀、對喲、沒錯、真的、是啊」、用「越來越」不用「愈來愈」、羅馬數字直接寫阿拉伯數字如 `GTA 6`、省略不重要的分析師／議員／官員英文人名改用職稱帶過、單句 15～90 字；Peggy 報完日期星期後，Eric 開場直接用「早安大家好，我是 Eric！」接正文，不重複星期幾）。
 5. 跑快速驗證腳本確認字數達標、0 禁詞、0 超長句，再執行：
    `cd /Users/ericchen/app/tesla-morning-radio && .venv/bin/python run_local_couple_episode.py --reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
-   （使用目前預設的 Base-8bit、Peggy 微降 -3%＋溫暖 EQ、Eric 語速 0.90x 與 temp=1.00 / top_p=0.95，完成後會自動推上 gh-pages 更新 Spotify RSS）。
+   （使用目前預設的 Base-8bit、Peggy 微降 -3%＋溫暖 EQ、Eric 語速 1.00x 與 temp=1.00 / top_p=0.95，完成後會自動推上 gh-pages 更新 Spotify RSS）。
 6. 完成後輸出簡短摘要（今日標題、字數、音檔時長與發佈狀態）。
