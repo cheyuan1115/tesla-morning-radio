@@ -9,3 +9,5 @@ assets/
 # 個人聲音樣本 / 訓練素材：public repo 不放
 /*.wav
 /*.webm
+youtube_client_secret.json
+youtube_token.json
