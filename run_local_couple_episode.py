@@ -42,10 +42,10 @@ TAIPEI_TZ = datetime.timezone(datetime.timedelta(hours=8))
 # Base-8bit (3.1 GB) as the sweet spot for quality, speed, and memory.
 MODEL_ID = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
 
-WIFE_REF_WAV = Path("output/_work_qwen3_couple_v3/wife_ref_clean.wav")
+WIFE_REF_WAV = Path("assets/refs/wife_ref_clean.wav")
 WIFE_REF_TEXT = "今天早上天氣蠻舒服的耶，開車出門前，我們先來輕鬆聊一下昨天國際財經跟科技圈最熱門的新聞吧！"
 HUSBAND_REF_WAV = Path("my_voice_v2.wav")
-HUSBAND_REF_TEXT = "對啊，其實這件事蠻關鍵的。昨天美股跟 AI 晶片的新聞一個比一個精彩，背後牽動的不只是股價，還有整個供應鏈的佈局，我們馬上來聊聊。"
+HUSBAND_REF_TEXT = "我跟你說，昨天黃仁勳去美國國會真的超硬的，整整被追問了三個小時，市場一聽到消息整個都緊張起來。終於禮拜五了，今天這杯咖啡泡得蠻香的。剛剛滑手機看到美股還有輝達的新聞超熱鬧，趁現在有空，我們來輕鬆聊一下吧。"
 
 SPEECH_ATEMPO = 1.00   # Original natural speed (no slowdown)
 PAUSE_SECONDS = 0.28   # Crisp conversational turn-taking pause
@@ -521,9 +521,9 @@ def main() -> None:
 
     if args.publish and not args.preview_turns:
         publish_to_gh_pages(today, script_data, out_mp3, script_md_path)
-        # Keep today's work_dir for fast --only-turns post-publish fixes; prune _work_* older than 2 days.
+        # Keep today's work_dir for fast --only-turns post-publish fixes; prune dated _work_20* older than 2 days.
         cutoff = time.time() - 2 * 86400
-        for old_work in OUTPUT_DIR.glob("_work_*"):
+        for old_work in OUTPUT_DIR.glob("_work_20*"):
             if old_work.is_dir() and old_work != work_dir and old_work.stat().st_mtime < cutoff:
                 shutil.rmtree(old_work, ignore_errors=True)
 
