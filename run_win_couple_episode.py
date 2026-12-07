@@ -55,8 +55,8 @@ MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
 
 WIFE_REF_WAV = BASE_DIR / "assets" / "refs" / "wife_ref_clean.wav"
 WIFE_REF_TEXT = "今天早上天氣蠻舒服的耶，開車出門前，我們先來輕鬆聊一下昨天國際財經跟科技圈最熱門的新聞吧！"
-HUSBAND_REF_WAV = BASE_DIR / "my_voice_v2.wav"
-HUSBAND_REF_TEXT = "我跟你說，昨天黃仁勳去美國國會真的超硬的，整整被追問了三個小時，市場一聽到消息整個都緊張起來。終於禮拜五了，今天這杯咖啡泡得蠻香的。剛剛滑手機看到美股還有輝達的新聞超熱鬧，趁現在有空，我們來輕鬆聊一下吧。"
+HUSBAND_REF_WAV = BASE_DIR / "assets" / "refs" / "husband_ref_clean.wav"
+HUSBAND_REF_TEXT = "終於禮拜五了，今天這杯咖啡泡得蠻香的。剛剛滑手機看到美股還有輝達的新聞超熱鬧，趁現在有空，我們來輕鬆聊一下吧。"
 
 SPEECH_ATEMPO = 1.00   # Original natural speed (no slowdown)
 PAUSE_SECONDS = 0.28   # Crisp conversational turn-taking pause
@@ -157,6 +157,8 @@ def synthesize_sentence_guarded(
                 top_p=top_p,
                 repetition_penalty=1.05,
                 max_new_tokens=360,
+                non_streaming_mode=True,
+                append_silence=False,
             )
         if not wavs:
             continue
@@ -440,8 +442,8 @@ def main() -> None:
 
             ref_wav = str(WIFE_REF_WAV if speaker == "HostA" else HUSBAND_REF_WAV)
             ref_txt = wife_ref_text if speaker == "HostA" else husband_ref_text
-            temp = 0.60 if speaker == "HostA" else 1.00
-            top_p = 0.82 if speaker == "HostA" else 0.95
+            temp = 0.60 if speaker == "HostA" else 0.72
+            top_p = 0.82 if speaker == "HostA" else 0.85
 
             sents = split_full_sentences(text, min_chars=24)
             parts_audio = []
