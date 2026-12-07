@@ -44,8 +44,8 @@ MODEL_ID = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"
 
 WIFE_REF_WAV = Path("assets/refs/wife_ref_clean.wav")
 WIFE_REF_TEXT = "今天早上天氣蠻舒服的耶，開車出門前，我們先來輕鬆聊一下昨天國際財經跟科技圈最熱門的新聞吧！"
-HUSBAND_REF_WAV = Path("my_voice_v2.wav")
-HUSBAND_REF_TEXT = "我跟你說，昨天黃仁勳去美國國會真的超硬的，整整被追問了三個小時，市場一聽到消息整個都緊張起來。終於禮拜五了，今天這杯咖啡泡得蠻香的。剛剛滑手機看到美股還有輝達的新聞超熱鬧，趁現在有空，我們來輕鬆聊一下吧。"
+HUSBAND_REF_WAV = Path("assets/refs/husband_ref_clean.wav")
+HUSBAND_REF_TEXT = "終於禮拜五了，今天這杯咖啡泡得蠻香的。剛剛滑手機看到美股還有輝達的新聞超熱鬧，趁現在有空，我們來輕鬆聊一下吧。"
 
 SPEECH_ATEMPO = 1.00   # Original natural speed (no slowdown)
 PAUSE_SECONDS = 0.28   # Crisp conversational turn-taking pause
@@ -381,14 +381,8 @@ def main() -> None:
 
     cc = OpenCC("t2s")
     wife_ref_text = cc.convert(WIFE_REF_TEXT)
-    refs_json = OUTPUT_DIR / "_work_qwen3_couple_v2" / "refs.json"
-    if refs_json.exists():
-        saved_refs = json.loads(refs_json.read_text(encoding="utf-8"))
-        husband_raw_ref = saved_refs.get("husband", {}).get("ref_text") or HUSBAND_REF_TEXT
-    else:
-        husband_raw_ref = HUSBAND_REF_TEXT
-    husband_ref_text = cc.convert(husband_raw_ref)
-    print(f"[local-ep] Using husband ref_text: {husband_raw_ref}", flush=True)
+    husband_ref_text = cc.convert(HUSBAND_REF_TEXT)
+    print(f"[local-ep] Using husband ref: {HUSBAND_REF_WAV} | {HUSBAND_REF_TEXT}", flush=True)
 
     print(f"[local-ep] Loading {active_model_id}...", flush=True)
     model = load_model(active_model_id)
@@ -451,8 +445,8 @@ def main() -> None:
 
             ref_wav = str(WIFE_REF_WAV if speaker == "HostA" else HUSBAND_REF_WAV)
             ref_text = wife_ref_text if speaker == "HostA" else husband_ref_text
-            temp = 0.60 if speaker == "HostA" else 1.00
-            top_p = 0.82 if speaker == "HostA" else 0.95
+            temp = 0.60 if speaker == "HostA" else 0.72
+            top_p = 0.82 if speaker == "HostA" else 0.85
 
             sents = split_full_sentences(text, min_chars=24)
             parts_audio = []
