@@ -31,9 +31,6 @@ TW_PRONUNCIATION_MAP = [
     ("溶液", "容意"),        # ㄧˋ, not yè
     ("包庇", "包屁"),        # ㄆㄧˋ, not bì
     ("打烊", "打洋"),        # 台灣口語習慣讀二聲 ㄉㄚˇ ㄧㄤˊ（不打洋）
-    ("紐約證交所旗下的 NYSE Arca", "紐約證交所旗下的電子交易平台"),
-    ("NYSE Arca", "紐約證交所電子交易平台"),
-    ("NYSE", "紐約證交所"),
     ("愈來愈", "越來越"),    # 台灣口語習慣講「越來越」
     # Ear-tested 2026-12-06 on Base-bf16: 對厚/對吼/對齁/對喔/對耶/喔對喔 either
     # sound unnatural or swallow the trailing particle; 對啊 / 對呀 / 對喲 work cleanly.
