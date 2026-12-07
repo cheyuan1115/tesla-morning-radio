@@ -8,7 +8,7 @@
    - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（若單集篇幅較短，可補抓第 2 集或延伸討論以達標；標題前綴 `【週日輕鬆聊】`）。
 4. 由你親自撰寫高品質 Peggy（HostA）與 Eric（HostB）自然台灣繁體中文對談腳本，存成 `output/{YYYY-MM-DD}_agent_script.json`（並另存可讀版 `output/{YYYY-MM-DD}_agent_script.md`）：
    - **目標字數：約 8,500～9,500 中文字（約 30 分鐘完整節目），分 4 個段落**，各段事實切分清楚不重複。
-   - 嚴格遵守 `personas.md` 的角色個性、老友關係（非夫妻）與所有口語發音鐵則（不寫「哈哈／哈哈哈／呵呵」、避免單字「對，／對！」開頭改用「對啊、對呀、對喲、沒錯、真的、是啊」、用「越來越」不用「愈來愈」、羅馬數字直接寫阿拉伯數字如 `GTA 6`、單句 15～90 字；Peggy 報完日期星期後，Eric 開場直接用「早安大家好，我是 Eric！」接正文，不重複星期幾）。
+   - 嚴格遵守 `personas.md` 的角色個性、老友關係（非夫妻）與所有口語發音鐵則（不寫「哈哈／哈哈哈／呵呵」、避免單字「對，／對！」開頭改用「對啊、對呀、對喲、沒錯、真的、是啊」、用「越來越」不用「愈來愈」、羅馬數字直接寫阿拉伯數字如 `GTA 6`、省略不重要的分析師／議員／官員英文人名改用職稱帶過、單句 15～90 字；Peggy 報完日期星期後，Eric 開場直接用「早安大家好，我是 Eric！」接正文，不重複星期幾）。
 5. 跑快速驗證腳本確認字數達標、0 禁詞、0 超長句，再執行：
    `cd /Users/ericchen/app/tesla-morning-radio && .venv/bin/python run_local_couple_episode.py --reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
    （使用目前預設的 Base-8bit、Peggy 微降 -3%＋溫暖 EQ、Eric 語速 0.90x 與 temp=1.00 / top_p=0.95，完成後會自動推上 gh-pages 更新 Spotify RSS）。
