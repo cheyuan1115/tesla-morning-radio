@@ -21,6 +21,7 @@ TW_PRONUNCIATION_MAP = [
     ("獺祭", "踏祭"),        # ㄊㄚˋ ㄐㄧˋ, not tǎ jì
     ("獺", "踏"),            # 水獺／海獺／獺祭在台灣皆讀四聲 ㄊㄚˋ
     ("拚", "拼"),            # OpenCC t2s 保留「拚」，簡體 TTS 會誤讀成 pàn/pēng；一律轉「拼」pīn
+    ("矽", "戲"),            # 大陸寫「硅」，簡體 TTS 不認識「矽」會誤讀成 xū（噓）；台灣讀四聲 ㄒㄧˋ（矽谷、矽晶圓、矽光子）
     ("愈來愈", "越來越"),    # 台灣口語習慣講「越來越」
     # Ear-tested 2026-12-06 on Base-bf16: 對厚/對吼/對齁/對喔/對耶/喔對喔 either
     # sound unnatural or swallow the trailing particle; 對啊 / 對呀 / 對喲 work cleanly.
