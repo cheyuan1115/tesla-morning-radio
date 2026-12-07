@@ -7,6 +7,13 @@
    - 週六：用 `news_fetcher.py` 的 `fetch_light()` 抓咖啡與生活奇聞（標題前綴 `【週六輕鬆聊】`）。
    - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（標題前綴 `【週日輕鬆聊】`）。
 4. 撰寫 3 大段完整對談腳本（8,500～9,500 字，約 30 分鐘），存成 `output/{YYYY-MM-DD}_agent_script.json` 與 `output/{YYYY-MM-DD}_agent_script.md`。
-5. 快速驗證字數達標、0 禁詞、0 超長句後，執行合成與發佈（Mac 跑 `run_local_couple_episode.py`，Windows 4070 跑 `run_win_couple_episode.py`）：
+5. **獨立審稿關卡（必做）**：呼叫一個獨立的審稿 subagent（不帶原始新聞素材，只讀 `personas.md` 與剛產出的腳本 `.md`/`.json`），以「總編輯＋第一位聽眾」視角逐句檢查並回報需要修改的行號與改寫建議，重點抓 5 件事：
+   - 重複主題或前後矛盾（例如前面說四則、後面講成三則）
+   - 打破第四面牆（把節目規則、分段名稱唸進台詞，或結尾報菜名）
+   - 口語自然度（將生硬書面新聞句改成真正老友聊天口吻、刪掉不重要的外國人名）
+   - 人設與禁詞（絕不寫成夫妻同住、無 `哈哈/呵呵`、無單字 `對，/對！` 開頭、用 `越來越`、無台灣國內政治）
+   - TTS 唸稿地雷（超過 90 字的超長句、易誤讀破音字、羅馬數字改阿拉伯數字）
+   主 agent 依審稿意見直接修正 `output/{YYYY-MM-DD}_agent_script.json` 與 `.md` 後才進入合成。
+6. 快速驗證字數達標、0 禁詞、0 超長句後，執行合成與發佈（Mac 跑 `run_local_couple_episode.py`，Windows 4070 跑 `run_win_couple_episode.py`）：
    `--reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
-6. 輸出簡短摘要（今日標題、字數、音檔時長與發佈狀態）。
+7. 輸出簡短摘要（今日標題、字數、審稿修正重點、音檔時長與發佈狀態）。
