@@ -70,19 +70,19 @@ def extract_stat(text: str):
 
 
 def make_headline(text: str, chapter: str):
-    parts = [p.strip() for p in re.split(r"[。！？]", text) if len(p.strip()) >= 6]
-    if not parts:
-        return chapter
-    h = parts[0]
-    for prefix in ["沒錯，", "對啊，", "而且", "不過", "其實", "你看", "所以", "這就是"]:
-        if h.startswith(prefix):
-            h = h[len(prefix):]
-    h = h.split("，")[0].strip()
-    if len(h) < 6 and len(parts[0]) >= 8:
-        h = parts[0][:16]
-    if len(h) > 18:
-        h = h[:17] + "…"
-    return h
+    """Fallback headline cleaner (used only when AI-authored editorial beats are not provided)."""
+    # Always prefer clean topic chapter title over chopping casual conversational filler
+    parts = [p.strip() for p in re.split(r"[。！？]", text) if len(p.strip()) >= 8]
+    for p in parts:
+        # Skip conversational filler / questions
+        if any(p.startswith(w) for w in ["欸", "對啊", "沒錯", "真的", "可是", "不過", "其實", "你看", "我剛", "而且", "所以", "那你", "哈哈"]):
+            continue
+        if "？" in p or "?" in p:
+            continue
+        seg = p.split("，")[0].strip()
+        if 7 <= len(seg) <= 18:
+            return seg
+    return chapter
 
 
 def main():
@@ -111,7 +111,7 @@ def main():
     default_topic = ("早安開場", "wallstreet.jpg", "#38bdf8", "navy", "國際財經科技早報")
     cur_topic = default_topic
     seen_chapters = set()
-    cycle_types = ["photo_card", "stat_pop", "quote_card", "vs_split", "trend_chart"]
+    cycle_types = ["photo_card", "stat_pop", "takeaway_card", "vs_split", "trend_chart"]
     last_type = ""
 
     for idx, (st, en, caps) in enumerate(raw_groups):
@@ -164,7 +164,7 @@ def main():
                 if btype == last_type:
                     btype = cycle_types[(idx + 1) % len(cycle_types)]
                 if btype == "stat_pop" and not stat_val:
-                    btype = "photo_card" if last_type != "photo_card" else "quote_card"
+                    btype = "photo_card" if last_type != "photo_card" else "takeaway_card"
 
             if btype == "photo_card":
                 beat = {
@@ -231,19 +231,15 @@ def main():
                     "accent": "#fb7185" if is_down else "#34d399",
                     "theme": theme,
                 }
-            else:  # quote_card
-                best_quote = max((c["text"] for c in caps), key=len)
-                if len(best_quote) > 34:
-                    best_quote = best_quote[:33] + "…"
+            else:  # takeaway_card (clean structured summary, NO 本段金句)
                 beat = {
                     "start": round(st, 2),
                     "end": round(en, 2),
-                    "type": "quote_card",
+                    "type": "takeaway_card",
                     "chapter": chapter,
-                    "badge": "本段金句",
-                    "headline": chapter,
-                    "quote": best_quote,
-                    "sub": clauses[0] if clauses else "",
+                    "badge": "重點整理",
+                    "headline": headline if headline != chapter else f"{chapter}・核心焦點",
+                    "points": clauses[:3] if len(clauses) >= 2 else [clauses[0], f"延伸觀察：{chapter}"],
                     "accent": accent,
                     "theme": theme,
                 }

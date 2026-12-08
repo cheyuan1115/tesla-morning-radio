@@ -441,20 +441,20 @@ export const EpisodeVideoV3 = () => {
           </div>
         )}
 
-        {/* 5. QUOTE / KEY INSIGHT SPOTLIGHT */}
-        {beat.type === 'quote_card' && (
+        {/* 5. TAKEAWAY / STRUCTURED SUMMARY CARD (replaces 本段金句) */}
+        {beat.type === 'takeaway_card' && (
           <div
             style={{
-              width: '92%',
+              width: '94%',
               background: '#1e293b',
               border: `6px solid ${accent}`,
-              borderRadius: 38,
-              padding: '54px 66px',
+              borderRadius: 36,
+              padding: '44px 56px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
-              gap: 26,
-              transform: `scale(${pop})`,
+              gap: 24,
+              transform: `translateY(${slideY}px)`,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
@@ -462,26 +462,37 @@ export const EpisodeVideoV3 = () => {
                 style={{
                   background: accent,
                   color: '#020617',
-                  fontSize: 32,
+                  fontSize: 30,
                   fontWeight: 900,
                   padding: '8px 24px',
                   borderRadius: 12,
                 }}
               >
-                {beat.badge || '核心觀點'}
+                {beat.badge || beat.chapter}
               </div>
-              <div style={{ fontSize: 34, fontWeight: 800, color: '#cbd5e1' }}>
+              <div style={{ fontSize: 52, fontWeight: 900, color: '#ffffff', lineHeight: 1.2 }}>
                 {beat.headline}
               </div>
             </div>
-            <div style={{ fontSize: 60, fontWeight: 900, lineHeight: 1.32, color: '#ffffff' }}>
-              「{beat.quote}」
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+              {(beat.points || []).map((pt, i) => (
+                <div
+                  key={i}
+                  style={{
+                    background: '#0f172a',
+                    borderLeft: `8px solid ${accent}`,
+                    borderRadius: 16,
+                    padding: '18px 26px',
+                    fontSize: 38,
+                    fontWeight: 800,
+                    color: '#f8fafc',
+                    lineHeight: 1.38,
+                  }}
+                >
+                  {pt}
+                </div>
+              ))}
             </div>
-            {beat.sub && (
-              <div style={{ fontSize: 36, fontWeight: 700, color: '#cbd5e1', lineHeight: 1.4 }}>
-                ▸ {beat.sub}
-              </div>
-            )}
           </div>
         )}
 
