@@ -11,3 +11,6 @@ assets/
 /*.webm
 youtube_client_secret.json
 youtube_token.json
+yt_video/node_modules/
+yt_video/public/*.m4a
+yt_video/public/*.mp3
