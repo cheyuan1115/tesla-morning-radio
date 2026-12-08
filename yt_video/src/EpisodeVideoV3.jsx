@@ -53,10 +53,48 @@ export const EpisodeVideoV3 = () => {
   const beatDur = Math.max(1, beat.end - beat.start);
   const beatProg = Math.min(1, Math.max(0, (now - beat.start) / beatDur));
 
-  const pop = spring({ frame: lf, fps, config: { damping: 14, stiffness: 170 } });
-  const slideY = interpolate(pop, [0, 1], [28, 0]);
+  const pop = spring({ frame: lf, fps, config: { damping: 13, stiffness: 175 } });
+  const slideY = interpolate(pop, [0, 1], [32, 0]);
   const fade = interpolate(lf, [0, 5], [0, 1], { extrapolateRight: 'clamp' });
-  const imgScale = interpolate(beatProg, [0, 1], [1.0, 1.05]);
+  const imgScale = interpolate(beatProg, [0, 1], [1.0, 1.09]);
+  const imgPanX = interpolate(beatProg, [0, 1], [-18, 18]);
+
+  // Animate numeric stat value count-up over first 1.2s
+  const formatAnimatedStat = (raw) => {
+    if (!raw) return '';
+    const m = String(raw).match(/^([+-]?)(\d[\d,]*(?:\.\d+)?)(.*)$/);
+    if (!m) return raw;
+    const [, sign, numStr, suffix] = m;
+    const hasComma = numStr.includes(',');
+    const decMatch = numStr.match(/\.(\d+)/);
+    const decPlaces = decMatch ? decMatch[1].length : 0;
+    const target = parseFloat(numStr.replace(/,/g, ''));
+    const p = interpolate(lf, [0, Math.round(fps * 1.15)], [0, 1], { extrapolateRight: 'clamp' });
+    const eased = 1 - Math.pow(1 - p, 3);
+    const val = target * eased;
+    let formatted = decPlaces > 0 ? val.toFixed(decPlaces) : String(Math.round(val));
+    if (hasComma) {
+      const parts = formatted.split('.');
+      parts[0] = Number(parts[0]).toLocaleString('en-US');
+      formatted = parts.join('.');
+    }
+    return `${sign}${formatted}${suffix}`;
+  };
+
+  // Staggered bullet reveal helper
+  const bulletAnim = (idx, total) => {
+    const startFrac = total <= 1 ? 0 : idx * (0.55 / Math.max(1, total - 1));
+    const startFrame = Math.round(startFrac * beatDur * fps);
+    const age = lf - startFrame;
+    const sp = spring({ frame: Math.max(0, age), fps, config: { damping: 14, stiffness: 165 } });
+    const visible = age >= 0;
+    const isActive = age >= 0 && (idx === total - 1 || lf < Math.round((idx + 1) * (0.55 / Math.max(1, total - 1)) * beatDur * fps));
+    return {
+      opacity: visible ? interpolate(age, [0, 5], [0, 1], { extrapolateRight: 'clamp' }) : 0,
+      transform: `translateX(${visible ? interpolate(sp, [0, 1], [36, 0]) : 36}px)`,
+      isActive,
+    };
+  };
 
   const accent = beat.accent || '#38bdf8';
   const bg = BG_THEMES[beat.theme] || '#0f172a';
@@ -78,11 +116,13 @@ export const EpisodeVideoV3 = () => {
     >
       <Audio src={staticFile(audioFile)} />
 
-      {/* Subtle flat geometric accents (zero blur = 3x faster render) */}
-      <svg viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.12 }}>
-        <circle cx="1760" cy="140" r="240" fill={accent} />
-        <circle cx="140" cy="860" r="190" fill={accent} />
+      {/* Subtle drifting flat geometric accents (zero blur = 3x faster render) */}
+      <svg viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.14 }}>
+        <circle cx={1760 + Math.sin(now * 0.55) * 42} cy={140 + Math.cos(now * 0.4) * 28} r="240" fill={accent} />
+        <circle cx={140 + Math.cos(now * 0.45) * 38} cy={860 + Math.sin(now * 0.5) * 30} r="190" fill={accent} />
+        <circle cx={960 + Math.sin(now * 0.35) * 90} cy={520 + Math.cos(now * 0.3) * 45} r="110" fill={accent} opacity="0.35" />
         <line x1="0" y1="106" x2="1920" y2="106" stroke="#334155" strokeWidth="2" />
+        <line x1="0" y1="106" x2={1920 * beatProg} y2="106" stroke={accent} strokeWidth="4" />
       </svg>
 
       {/* Top HUD */}
@@ -230,7 +270,7 @@ export const EpisodeVideoV3 = () => {
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
-                    transform: `scale(${imgScale})`,
+                    transform: `scale(${imgScale}) translateX(${imgPanX}px)`,
                   }}
                 />
               </div>
@@ -280,25 +320,30 @@ export const EpisodeVideoV3 = () => {
                 {beat.headline}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                {(beat.points || []).map((pt, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      gap: 16,
-                      fontSize: 42,
-                      fontWeight: 700,
-                      color: '#f1f5f9',
-                      lineHeight: 1.38,
-                      background: '#0f172a',
-                      borderLeft: `6px solid ${accent}`,
-                      padding: '16px 22px',
-                      borderRadius: 14,
-                    }}
-                  >
-                    <span>{pt}</span>
-                  </div>
-                ))}
+                {(beat.points || []).map((pt, i, arr) => {
+                  const ba = bulletAnim(i, arr.length);
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        display: 'flex',
+                        gap: 16,
+                        fontSize: 42,
+                        fontWeight: 700,
+                        color: '#f1f5f9',
+                        lineHeight: 1.38,
+                        background: ba.isActive ? '#172554' : '#0f172a',
+                        borderLeft: `8px solid ${accent}`,
+                        padding: '16px 22px',
+                        borderRadius: 14,
+                        opacity: ba.opacity,
+                        transform: ba.transform,
+                      }}
+                    >
+                      <span>{pt}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -341,7 +386,7 @@ export const EpisodeVideoV3 = () => {
                   margin: '20px 0',
                 }}
               >
-                {beat.statValue}
+                {formatAnimatedStat(beat.statValue)}
               </div>
               <div style={{ fontSize: 42, fontWeight: 700, color: '#cbd5e1', lineHeight: 1.38 }}>
                 {beat.statSub}
@@ -475,23 +520,28 @@ export const EpisodeVideoV3 = () => {
               </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-              {(beat.points || []).map((pt, i) => (
-                <div
-                  key={i}
-                  style={{
-                    background: '#0f172a',
-                    borderLeft: `8px solid ${accent}`,
-                    borderRadius: 16,
-                    padding: '18px 26px',
-                    fontSize: 44,
-                    fontWeight: 800,
-                    color: '#f8fafc',
-                    lineHeight: 1.38,
-                  }}
-                >
-                  {pt}
-                </div>
-              ))}
+              {(beat.points || []).map((pt, i, arr) => {
+                const ba = bulletAnim(i, arr.length);
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      background: ba.isActive ? '#172554' : '#0f172a',
+                      borderLeft: `8px solid ${accent}`,
+                      borderRadius: 16,
+                      padding: '18px 26px',
+                      fontSize: 44,
+                      fontWeight: 800,
+                      color: '#f8fafc',
+                      lineHeight: 1.38,
+                      opacity: ba.opacity,
+                      transform: ba.transform,
+                    }}
+                  >
+                    {pt}
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -610,6 +660,23 @@ export const EpisodeVideoV3 = () => {
           }}
         >
           {cap.speaker}
+        </div>
+        {/* Living audio equalizer bars */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 5, height: 44, flexShrink: 0 }}>
+          {[0, 1, 2, 3, 4].map((b) => {
+            const h = 10 + Math.abs(Math.sin(now * 9.5 + b * 1.4)) * 32;
+            return (
+              <div
+                key={b}
+                style={{
+                  width: 7,
+                  height: h,
+                  borderRadius: 99,
+                  background: speakerColor,
+                }}
+              />
+            );
+          })}
         </div>
         <div style={{ fontSize: subFontSize, fontWeight: 900, lineHeight: 1.24, color: '#ffffff' }}>
           {cap.text}
