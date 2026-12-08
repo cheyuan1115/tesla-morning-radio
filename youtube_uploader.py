@@ -3,6 +3,11 @@ import os
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -74,7 +79,7 @@ def upload_video(
 
     video_id = response["id"]
     url = f"https://youtu.be/{video_id}"
-    print(f"[youtube] ✅ Uploaded! {url}", flush=True)
+    print(f"[youtube] Uploaded! {url}", flush=True)
 
     if thumbnail_path and thumbnail_path.exists():
         try:
@@ -82,9 +87,9 @@ def upload_video(
                 videoId=video_id,
                 media_body=MediaFileUpload(str(thumbnail_path), mimetype="image/png"),
             ).execute()
-            print(f"[youtube] ✅ Thumbnail set: {thumbnail_path.name}", flush=True)
+            print(f"[youtube] Thumbnail set: {thumbnail_path.name}", flush=True)
         except Exception as e:
-            print(f"[youtube] ⚠️ Thumbnail upload skipped (channel may need phone verification): {e}", flush=True)
+            print(f"[youtube] Thumbnail upload skipped (channel may need phone verification): {e}", flush=True)
 
     return url
 
