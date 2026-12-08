@@ -63,7 +63,7 @@ export const EpisodeVideoV3 = () => {
   const speakerColor = cap.speaker === 'Peggy' ? '#f472b6' : '#38bdf8';
 
   const capLen = cap.text.length;
-  const subFontSize = capLen <= 15 ? 60 : capLen <= 20 ? 54 : 48;
+  const subFontSize = capLen <= 15 ? 64 : capLen <= 20 ? 58 : 52;
 
   const totalProg = Math.min(1, frame / Math.max(1, durationInFrames));
 
@@ -104,14 +104,14 @@ export const EpisodeVideoV3 = () => {
               border: '3px solid #020617',
               padding: '6px 18px',
               borderRadius: 10,
-              fontSize: 26,
+              fontSize: 32,
               fontWeight: 900,
               letterSpacing: 1,
             }}
           >
             ON AIR
           </div>
-          <div style={{ fontSize: 30, fontWeight: 900, color: '#f8fafc' }}>
+          <div style={{ fontSize: 36, fontWeight: 900, color: '#f8fafc' }}>
             {brandName}  •  {dateLabel}
           </div>
         </div>
@@ -119,9 +119,9 @@ export const EpisodeVideoV3 = () => {
           style={{
             background: '#1e293b',
             border: `3px solid ${accent}`,
-            padding: '7px 24px',
+            padding: '7px 26px',
             borderRadius: 999,
-            fontSize: 28,
+            fontSize: 34,
             fontWeight: 900,
             color: '#f8fafc',
           }}
@@ -181,19 +181,19 @@ export const EpisodeVideoV3 = () => {
                   background: accent,
                   color: '#020617',
                   fontWeight: 900,
-                  fontSize: 34,
-                  padding: '10px 30px',
+                  fontSize: 38,
+                  padding: '10px 32px',
                   borderRadius: 14,
                   marginBottom: 24,
                 }}
               >
                 {beat.badge || beat.chapter}
               </div>
-              <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.18, color: '#ffffff' }}>
+              <div style={{ fontSize: 82, fontWeight: 900, lineHeight: 1.18, color: '#ffffff' }}>
                 {beat.headline}
               </div>
               {beat.sub && (
-                <div style={{ fontSize: 40, fontWeight: 700, color: '#e2e8f0', marginTop: 22, lineHeight: 1.38 }}>
+                <div style={{ fontSize: 44, fontWeight: 700, color: '#e2e8f0', marginTop: 22, lineHeight: 1.38 }}>
                   {beat.sub}
                 </div>
               )}
@@ -239,7 +239,7 @@ export const EpisodeVideoV3 = () => {
                   padding: '16px 26px',
                   background: '#0f172a',
                   borderTop: `3px solid ${accent}66`,
-                  fontSize: 30,
+                  fontSize: 36,
                   fontWeight: 800,
                   color: '#e2e8f0',
                 }}
@@ -268,15 +268,15 @@ export const EpisodeVideoV3 = () => {
                   background: `${accent}2b`,
                   border: `2px solid ${accent}`,
                   color: accent,
-                  fontSize: 30,
+                  fontSize: 36,
                   fontWeight: 900,
-                  padding: '6px 20px',
+                  padding: '6px 22px',
                   borderRadius: 12,
                 }}
               >
                 {beat.badge || '重點解析'}
               </div>
-              <div style={{ fontSize: 52, fontWeight: 900, lineHeight: 1.2, color: '#ffffff' }}>
+              <div style={{ fontSize: 56, fontWeight: 900, lineHeight: 1.2, color: '#ffffff' }}>
                 {beat.headline}
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -286,7 +286,7 @@ export const EpisodeVideoV3 = () => {
                     style={{
                       display: 'flex',
                       gap: 16,
-                      fontSize: 36,
+                      fontSize: 42,
                       fontWeight: 700,
                       color: '#f1f5f9',
                       lineHeight: 1.38,
@@ -329,12 +329,12 @@ export const EpisodeVideoV3 = () => {
                 transform: `scale(${pop})`,
               }}
             >
-              <div style={{ fontSize: 36, fontWeight: 900, color: accent }}>
+              <div style={{ fontSize: 40, fontWeight: 900, color: accent }}>
                 {beat.statLabel || '關鍵數字'}
               </div>
               <div
                 style={{
-                  fontSize: (beat.statValue || '').length > 6 ? 104 : 138,
+                  fontSize: (beat.statValue || '').length > 6 ? 108 : 142,
                   fontWeight: 900,
                   color: '#ffffff',
                   lineHeight: 1.08,
@@ -343,7 +343,7 @@ export const EpisodeVideoV3 = () => {
               >
                 {beat.statValue}
               </div>
-              <div style={{ fontSize: 36, fontWeight: 700, color: '#cbd5e1', lineHeight: 1.38 }}>
+              <div style={{ fontSize: 42, fontWeight: 700, color: '#cbd5e1', lineHeight: 1.38 }}>
                 {beat.statSub}
               </div>
             </div>
@@ -362,14 +362,14 @@ export const EpisodeVideoV3 = () => {
                 transform: `translateY(${slideY}px)`,
               }}
             >
-              <div style={{ fontSize: 52, fontWeight: 900, lineHeight: 1.22, color: '#ffffff' }}>
+              <div style={{ fontSize: 56, fontWeight: 900, lineHeight: 1.22, color: '#ffffff' }}>
                 {beat.headline}
               </div>
               {(beat.points || []).map((pt, i) => (
                 <div
                   key={i}
                   style={{
-                    fontSize: 36,
+                    fontSize: 42,
                     fontWeight: 700,
                     color: '#e2e8f0',
                     lineHeight: 1.42,
@@ -388,7 +388,7 @@ export const EpisodeVideoV3 = () => {
         {/* 4. SPLIT VS / COMPARISON CARD */}
         {beat.type === 'vs_split' && (
           <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <div style={{ fontSize: 56, fontWeight: 900, marginBottom: 28, textAlign: 'center', color: '#ffffff' }}>
+            <div style={{ fontSize: 60, fontWeight: 900, marginBottom: 28, textAlign: 'center', color: '#ffffff' }}>
               {beat.headline}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 38, flex: 1, maxHeight: 560 }}>
@@ -405,11 +405,11 @@ export const EpisodeVideoV3 = () => {
                   transform: `translateY(${slideY}px)`,
                 }}
               >
-                <div style={{ fontSize: 46, fontWeight: 900, color: beat.leftColor || '#38bdf8' }}>
+                <div style={{ fontSize: 50, fontWeight: 900, color: beat.leftColor || '#38bdf8' }}>
                   {beat.leftTitle}
                 </div>
                 {(beat.leftPoints || []).map((pt, i) => (
-                  <div key={i} style={{ fontSize: 36, fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
+                  <div key={i} style={{ fontSize: 42, fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
                     • {pt}
                   </div>
                 ))}
@@ -428,11 +428,11 @@ export const EpisodeVideoV3 = () => {
                   transform: `translateY(${slideY * 1.4}px)`,
                 }}
               >
-                <div style={{ fontSize: 46, fontWeight: 900, color: beat.rightColor || '#fb7185' }}>
+                <div style={{ fontSize: 50, fontWeight: 900, color: beat.rightColor || '#fb7185' }}>
                   {beat.rightTitle}
                 </div>
                 {(beat.rightPoints || []).map((pt, i) => (
-                  <div key={i} style={{ fontSize: 36, fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
+                  <div key={i} style={{ fontSize: 42, fontWeight: 700, color: '#f8fafc', lineHeight: 1.4 }}>
                     • {pt}
                   </div>
                 ))}
@@ -462,7 +462,7 @@ export const EpisodeVideoV3 = () => {
                 style={{
                   background: accent,
                   color: '#020617',
-                  fontSize: 30,
+                  fontSize: 36,
                   fontWeight: 900,
                   padding: '8px 24px',
                   borderRadius: 12,
@@ -470,7 +470,7 @@ export const EpisodeVideoV3 = () => {
               >
                 {beat.badge || beat.chapter}
               </div>
-              <div style={{ fontSize: 52, fontWeight: 900, color: '#ffffff', lineHeight: 1.2 }}>
+              <div style={{ fontSize: 56, fontWeight: 900, color: '#ffffff', lineHeight: 1.2 }}>
                 {beat.headline}
               </div>
             </div>
@@ -483,7 +483,7 @@ export const EpisodeVideoV3 = () => {
                     borderLeft: `8px solid ${accent}`,
                     borderRadius: 16,
                     padding: '18px 26px',
-                    fontSize: 38,
+                    fontSize: 44,
                     fontWeight: 800,
                     color: '#f8fafc',
                     lineHeight: 1.38,
@@ -520,7 +520,7 @@ export const EpisodeVideoV3 = () => {
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ fontSize: 40, fontWeight: 900, color: accent }}>
+              <div style={{ fontSize: 44, fontWeight: 900, color: accent }}>
                 {beat.chartTitle || beat.headline}
               </div>
               <svg viewBox="0 0 640 310" style={{ width: '100%', height: 320 }}>
@@ -550,7 +550,7 @@ export const EpisodeVideoV3 = () => {
                   strokeWidth="4"
                 />
               </svg>
-              <div style={{ fontSize: 34, fontWeight: 800, color: '#e2e8f0' }}>
+              <div style={{ fontSize: 40, fontWeight: 800, color: '#e2e8f0' }}>
                 {beat.chartFooter}
               </div>
             </div>
@@ -569,11 +569,11 @@ export const EpisodeVideoV3 = () => {
                 transform: `translateY(${slideY}px)`,
               }}
             >
-              <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1.24, color: '#ffffff' }}>
+              <div style={{ fontSize: 54, fontWeight: 900, lineHeight: 1.24, color: '#ffffff' }}>
                 {beat.headline}
               </div>
               {(beat.points || []).map((pt, i) => (
-                <div key={i} style={{ fontSize: 36, fontWeight: 700, color: '#e2e8f0', lineHeight: 1.4 }}>
+                <div key={i} style={{ fontSize: 42, fontWeight: 700, color: '#e2e8f0', lineHeight: 1.4 }}>
                   ▸ {pt}
                 </div>
               ))}
@@ -603,8 +603,8 @@ export const EpisodeVideoV3 = () => {
             background: speakerColor,
             color: '#020617',
             fontWeight: 900,
-            fontSize: 34,
-            padding: '10px 24px',
+            fontSize: 38,
+            padding: '10px 26px',
             borderRadius: 14,
             flexShrink: 0,
           }}
