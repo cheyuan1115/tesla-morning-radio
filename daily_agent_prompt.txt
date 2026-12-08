@@ -16,4 +16,8 @@
    主 agent 依審稿意見直接修正 `output/{YYYY-MM-DD}_agent_script.json` 與 `.md` 後才進入合成。
 6. 快速驗證字數達標、0 禁詞、0 超長句後，執行合成與發佈（Mac 跑 `run_local_couple_episode.py`，Windows 4070 跑 `run_win_couple_episode.py`）：
    `--reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
-7. 輸出簡短摘要（今日標題、字數、審稿修正重點、音檔時長與發佈狀態）。
+7. **YouTube 影片產出與公開上傳（早安咖啡聊世界）**：
+   - 依剛完成的 `output/{YYYY-MM-DD}_agent_script.json` 撰寫新聞編輯級簡報分鏡檔 `output/{YYYY-MM-DD}_yt_beats.json`（約 50～65 張卡片，覆蓋所有 0-based 對話編號 `t0`～`t1`，格式參考 `yt_video/beats_2026-12-08.json`）。
+   - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話；圖片僅選用 `yt_video/public/` 既有 `.jpg`（開場與收尾用 `brand_coffee.jpg`）。
+   - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public` 完成混音、1080p 15fps 渲染並公開上傳至 YouTube。
+8. 輸出簡短摘要（今日標題、字數、審稿修正重點、Spotify 音檔時長與發佈狀態、YouTube 公開連結）。

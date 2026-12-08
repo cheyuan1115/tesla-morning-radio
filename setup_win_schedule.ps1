@@ -21,7 +21,7 @@ Register-ScheduledTask -TaskName "TeslaMorningRadioNightSleep" -Action $actSleep
 $actDaily = New-ScheduledTaskAction -Execute "powershell.exe" -Argument '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\antigravity\tesla-morning-radio\run_daily_agent.ps1"'
 $trigDaily = New-ScheduledTaskTrigger -Daily -At "05:00"
 $prinDaily = New-ScheduledTaskPrincipal -UserId "user" -LogonType S4U -RunLevel Highest
-$setDaily = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -RestartCount 1 -RestartInterval (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
+$setDaily = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 3) -RestartCount 1 -RestartInterval (New-TimeSpan -Minutes 5) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName "TeslaMorningRadioDaily" -Action $actDaily -Trigger $trigDaily -Principal $prinDaily -Settings $setDaily -Force | Out-Null
 
 Write-Host "=== SCHEDULED TASKS ==="

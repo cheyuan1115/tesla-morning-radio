@@ -38,7 +38,7 @@ Add-Content -Path $LogFile -Value "===== [$tsStart] Starting daily agy radio run
 $prompt = Get-Content -Path $PromptFile -Raw -Encoding UTF8
 
 # Run agy non-interactively and capture all output to daily_agent.log
-& $AgyExe --dangerously-skip-permissions --print-timeout 55m --print "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全部步驟，不要跳過任何一步。" 2>&1 | ForEach-Object {
+& $AgyExe --dangerously-skip-permissions --print-timeout 130m --print "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全部步驟，不要跳過任何一步。" 2>&1 | ForEach-Object {
     Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
 }
 $exitCode = $LASTEXITCODE
