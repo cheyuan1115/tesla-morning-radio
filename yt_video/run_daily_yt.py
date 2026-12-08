@@ -403,18 +403,16 @@ def main():
 
     ep_title, desc_path, thumb_path = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
 
-    out_mp4 = Path(args.out_mp4).resolve() if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_v3.mp4").resolve()
+    out_mp4 = Path(args.out_mp4).resolve() if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_nvenc_24fps.mp4").resolve()
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    chrome = find_chrome()
-    npx_cmd = "npx.cmd" if os.name == "nt" else "npx"
-    cmd = [
-        npx_cmd, "remotion", "render", "src/index.js", "EpisodeV3", str(out_mp4),
-        f"--concurrency={args.concurrency}", "--jpeg-quality=85",
+    render_cmd = [
+        sys.executable, str(YT_DIR / "render_fast_nvenc.py"),
+        "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
+        "--out-mp4", str(out_mp4),
+        "--fps", "24",
     ]
-    if chrome:
-        cmd.append(f"--browser-executable={chrome}")
-    print(f"[daily-yt] Rendering {out_mp4.name}...", flush=True)
-    subprocess.run(cmd, cwd=str(YT_DIR), check=True)
+    print(f"[daily-yt] Rendering {out_mp4.name} via Skia + RTX 4070 h264_nvenc (24fps)...", flush=True)
+    subprocess.run(render_cmd, cwd=str(REPO_DIR), check=True)
 
     if not args.skip_upload:
         yt_title = f"{ep_title}｜{date_str.replace('-', '.')} {BRAND_NAME}"
