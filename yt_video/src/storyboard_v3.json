@@ -7,1863 +7,905 @@
   "totalFrames": 29762,
   "beats": [
     {
-      "start": 0.0,
-      "end": 15.31,
       "type": "chapter_title",
       "chapter": "週二早安開場",
       "badge": "2026.12.08（二）",
       "headline": "早安咖啡聊世界",
-      "sub": "美股重挫・Tesla 合併破局・輝達審查・LINE AI 代理人",
+      "sub": "美股科技股重挫・Tesla 合併破局・輝達審查・LINE AI",
       "image": "brand_coffee.jpg",
       "accent": "#38bdf8",
-      "theme": "navy"
+      "theme": "navy",
+      "start": 0.0,
+      "end": 17.85
     },
     {
-      "start": 15.31,
-      "end": 30.14,
-      "type": "photo_card",
+      "type": "stat_pop",
       "chapter": "美股科技股重挫",
-      "badge": "美股科技股重挫",
-      "headline": "科技股幾乎被殺得片甲不留 這禮拜才…",
+      "statLabel": "那斯達克單日重挫",
+      "statValue": "-1.7%",
+      "statSub": "跌破 23,900 點整數大關",
+      "headline": "週一美股開盤科技股領跌",
       "points": [
-        "科技股幾乎被殺得片甲不留 這禮拜才第一個交…",
-        "昨晚收盤到底跌多慘"
+        "標普 500 跌 1.1%，收 7,219 點",
+        "AI 與晶片概念股賣壓最沉重"
+      ],
+      "accent": "#fb7185",
+      "theme": "crimson",
+      "start": 17.85,
+      "end": 36.69
+    },
+    {
+      "type": "trend_chart",
+      "chapter": "美股科技股重挫",
+      "chartTitle": "三大指數收盤表現",
+      "chartFooter": "道瓊小跌 0.6%，守住 50,480 點",
+      "direction": "down",
+      "headline": "傳統藍籌相對抗跌",
+      "points": [
+        "賣壓高度集中於科技與 AI 權值股",
+        "特斯拉單日崩跌拖累市場信心"
+      ],
+      "accent": "#fb7185",
+      "theme": "crimson",
+      "start": 36.69,
+      "end": 61.51
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "聯準會升息兩難",
+      "statLabel": "市場預期週三升息",
+      "statValue": "+1 碼",
+      "statSub": "基準利率上看 4.00%–4.25%",
+      "headline": "聯準會今年最終利率決策",
+      "points": [
+        "市場幾乎篤定本週三再度升息",
+        "資金告別降息期待，重估科技股"
+      ],
+      "accent": "#fbbf24",
+      "theme": "amber",
+      "start": 61.51,
+      "end": 94.2
+    },
+    {
+      "type": "photo_card",
+      "chapter": "聯準會升息兩難",
+      "badge": "總體經濟數據",
+      "headline": "表面過熱卻暗藏隱憂",
+      "points": [
+        "美國 Q3 經濟成長率衝上 4.3%",
+        "通膨頑強，始終壓不回 2% 目標"
+      ],
+      "image": "wallstreet.jpg",
+      "photoCaption": "華爾街緊盯聯準會利率路徑",
+      "accent": "#fbbf24",
+      "theme": "amber",
+      "start": 94.2,
+      "end": 116.07
+    },
+    {
+      "type": "takeaway_card",
+      "chapter": "聯準會升息兩難",
+      "badge": "摩根資產管理警告",
+      "headline": "「無就業擴張」的經濟矛盾",
+      "points": [
+        "帳面 GDP 成長率看似非常亮眼",
+        "實際新增就業機會卻明顯稀少",
+        "一般上班族薪資幾乎停滯未漲"
+      ],
+      "accent": "#fbbf24",
+      "theme": "amber",
+      "start": 116.07,
+      "end": 147.48
+    },
+    {
+      "type": "vs_split",
+      "chapter": "聯準會升息兩難",
+      "headline": "美國經濟呈現極端兩極化",
+      "leftTitle": "科技巨頭與少數富人",
+      "leftColor": "#38bdf8",
+      "leftPoints": [
+        "AI 資本支出強撐 GDP",
+        "滿手現金不怕高利率"
+      ],
+      "rightTitle": "一般家庭與上班族",
+      "rightColor": "#fb7185",
+      "rightPoints": [
+        "日常物價居高不下",
+        "就業市場體感偏冷"
+      ],
+      "accent": "#fbbf24",
+      "theme": "amber",
+      "start": 147.48,
+      "end": 171.76
+    },
+    {
+      "type": "photo_card",
+      "chapter": "聯準會升息兩難",
+      "badge": "高利率衝擊",
+      "headline": "升息重傷房市與購屋族",
+      "points": [
+        "美國房市交易已冷卻至谷底",
+        "房貸族與建商承受最大壓力"
       ],
       "image": "trading.jpg",
-      "photoCaption": "華爾街交易室即時盤勢",
+      "photoCaption": "高利率難以約束科技大廠支出",
       "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 30.14,
-      "end": 45.28,
-      "type": "quote_card",
-      "chapter": "美股科技股重挫",
-      "badge": "本段金句",
-      "headline": "美股科技股重挫",
-      "quote": "那斯達克最重，直接重挫將近百分之一點七",
-      "sub": "那斯達克最重",
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 45.28,
-      "end": 61.51,
-      "type": "stat_pop",
-      "chapter": "美股科技股重挫",
-      "statLabel": "關鍵數據 • 美股科技股重挫",
-      "statValue": "五萬",
-      "statSub": "道瓊只小跌了大概百分之零點六 守在五萬零四…",
-      "headline": "道瓊只小跌了大概百分之零點六 守在…",
-      "points": [
-        "還有跌到讓人心驚膽跳的特斯拉"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 61.51,
-      "end": 76.49,
-      "type": "chapter_title",
-      "chapter": "聯準會升息兩難",
-      "badge": "焦點新聞 • 聯準會升息兩難",
-      "headline": "聯準會升息兩難",
-      "sub": "特斯拉跟輝達我們等一下再來好好聊 我先問一…",
-      "image": "wallstreet.jpg",
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 76.49,
-      "end": 91.1,
-      "type": "stat_pop",
-      "chapter": "聯準會升息兩難",
-      "statLabel": "關鍵數據 • 聯準會升息兩難",
-      "statValue": "一碼",
-      "statSub": "而且市場現在幾乎百分之百篤定 聯準會這次要…",
-      "headline": "市場現在幾乎百分之百篤定 聯準會這…",
-      "points": [
-        "我沒聽錯吧",
-        "大家以前天天盼降息"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 91.1,
-      "end": 106.69,
-      "type": "quote_card",
-      "chapter": "聯準會升息兩難",
-      "badge": "本段金句",
-      "headline": "聯準會升息兩難",
-      "quote": "加上今年第三季美國的經濟成長率竟然衝到百分之四點三",
-      "sub": "現在怎麼又走回升息這條路",
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 106.69,
-      "end": 122.72,
-      "type": "vs_split",
-      "chapter": "聯準會升息兩難",
-      "headline": "聯準會升息兩難・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "經濟成長百分之四點三聽起來超強的啊",
-        "那聯準會升息壓通膨不是很合理嗎？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "問題就出在這個數字太有欺騙性了！",
-        "摩根資產管理的首席策略師就吐槽"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 122.72,
-      "end": 138.55,
-      "type": "stat_pop",
-      "chapter": "聯準會升息兩難",
-      "statLabel": "關鍵數據 • 聯準會升息兩難",
-      "statValue": "一碼",
-      "statSub": "這禮拜升息一碼是最簡單的決定 真正難搞的是…",
-      "headline": "這禮拜升息一碼其實是最簡單的決定 …",
-      "points": [
-        "經濟這麼強 還會怕明年撐不住",
-        "他用了一個超傳神的詞 叫做「無就業擴張」"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 138.55,
-      "end": 156.0,
-      "type": "trend_chart",
-      "chapter": "聯準會升息兩難",
-      "chartTitle": "聯準會升息兩難・趨勢觀察",
-      "chartFooter": "意思就是帳面上的經濟成長率超漂亮 但實際新…",
-      "direction": "up",
-      "headline": "意思就是帳面上的經濟成長率超漂亮 …",
-      "points": [
-        "意思就是帳面上的經濟成長率超漂亮 但實際新…",
-        "我懂了 就是財富高度集中在少數人跟科技巨頭…"
-      ],
-      "accent": "#34d399",
-      "theme": "amber"
-    },
-    {
-      "start": 156.0,
-      "end": 171.76,
-      "type": "photo_card",
-      "chapter": "聯準會升息兩難",
-      "badge": "聯準會升息兩難",
-      "headline": "反而覺得物價貴 工作難找 賓果",
-      "points": [
-        "反而覺得物價貴 工作難找 賓果",
-        "而且他還點破一個超殘酷的現實 現在撐起美國…"
-      ],
-      "image": "wallstreet.jpg",
-      "photoCaption": "美國聯準會利率決策",
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
+      "theme": "crimson",
       "start": 171.76,
-      "end": 187.56,
-      "type": "quote_card",
-      "chapter": "聯準會升息兩難",
-      "badge": "本段金句",
-      "headline": "聯準會升息兩難",
-      "quote": "全中！美國房市現在已經冷到谷底了",
-      "sub": "那升息下去到底打到誰",
-      "accent": "#fbbf24",
-      "theme": "amber"
+      "end": 187.56
     },
     {
+      "type": "takeaway_card",
+      "chapter": "聯準會升息兩難",
+      "badge": "華爾街真正焦慮",
+      "headline": "聯準會陷入進退兩難",
+      "points": [
+        "本週升息一碼市場早已消化",
+        "最怕會後聲明暗示明年繼續升息",
+        "利率路徑鷹派直接壓縮科技股估值"
+      ],
+      "accent": "#fbbf24",
+      "theme": "amber",
       "start": 187.56,
-      "end": 202.79,
-      "type": "stat_pop",
-      "chapter": "聯準會升息兩難",
-      "statLabel": "關鍵數據 • 聯準會升息兩難",
-      "statValue": "一碼",
-      "statSub": "聽起來聯準會根本進退兩難嘛 通膨壓不下來就…",
-      "headline": "聽起來聯準會根本進退兩難嘛 通膨壓…",
-      "points": [
-        "深入拆解：聯準會升息兩難"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
+      "end": 209.11
     },
     {
-      "start": 202.79,
-      "end": 219.61,
-      "type": "vs_split",
-      "chapter": "美股科技股重挫",
-      "headline": "美股科技股重挫・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "好，那說到昨天被砍最慘的科技股",
-        "特斯拉到底發生什麼事？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "而是怕會後聲明暗示明年還要繼續升",
-        "科技股估值自然先被砍一刀"
+      "type": "chapter_title",
+      "chapter": "Tesla × SpaceX 合併破局",
+      "badge": "焦點頭條",
+      "headline": "世紀合併談判宣告破局",
+      "sub": "馬斯克打造兆元科技帝國計畫暫時喊卡",
+      "image": "spacex.jpg",
+      "accent": "#38bdf8",
+      "theme": "navy",
+      "start": 209.11,
+      "end": 230.5
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "Tesla × SpaceX 合併破局",
+      "statLabel": "特斯拉單日股價崩跌",
+      "statValue": "-11.8%",
+      "statSub": "兩家兆美元企業僅談兩個月即告吹",
+      "headline": "估值與交易條件談不攏",
+      "points": [
+        "雙方發表簡短聲明終止合併談判",
+        "SpaceX 股價同樣開高走低"
       ],
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 230.5,
+      "end": 258.52
     },
     {
-      "start": 219.61,
-      "end": 235.62,
-      "type": "chapter_title",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "焦點新聞 • Tesla × SpaceX 合併破局",
-      "headline": "Tesla × SpaceX 合併破局",
-      "sub": "因為馬斯克原本想搞一場人類史上最大規模的企…",
-      "image": "spacex.jpg",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 235.62,
-      "end": 250.55,
       "type": "photo_card",
       "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "Tesla × SpaceX 合併破局",
-      "headline": "十月的時候不是才剛成立特別委員會在…",
+      "badge": "馬斯克原本構想",
+      "headline": "整合電動車與太空帝國",
       "points": [
-        "十月的時候不是才剛成立特別委員會在談嗎 怎…",
-        "雙方發出簡短聲明 說在估值跟交易條件上實在…"
+        "結合電動車、AI、機器人與星鏈",
+        "原計畫在德州共建超大型晶片廠"
       ],
       "image": "spacex.jpg",
-      "photoCaption": "SpaceX 太空發射與資本市場",
+      "photoCaption": "SpaceX 與 Tesla 跨界整併藍圖",
       "accent": "#38bdf8",
-      "theme": "navy"
+      "theme": "navy",
+      "start": 258.52,
+      "end": 294.18
     },
     {
-      "start": 250.55,
-      "end": 267.06,
-      "type": "quote_card",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "本段金句",
-      "headline": "Tesla × SpaceX 合併破局",
-      "quote": "馬斯克當初為什麼那麼想把電動車公司跟火箭公司綁在一起？",
-      "sub": "特斯拉股價直接崩跌百分之十一點八 Spac…",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 267.06,
-      "end": 283.68,
-      "type": "chapter_title",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "焦點新聞 • 輝達審查台灣出貨",
-      "headline": "輝達審查台灣出貨",
-      "sub": "聽起來業務差很多啊 帳面上很有故事性啦 他…",
-      "image": "chip.jpg",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 283.68,
-      "end": 299.39,
       "type": "vs_split",
       "chapter": "Tesla × SpaceX 合併破局",
-      "headline": "Tesla × SpaceX 合併破局・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
+      "headline": "馬斯克投票權落差成關鍵",
+      "leftTitle": "SpaceX 掌控力",
       "leftColor": "#38bdf8",
       "leftPoints": [
-        "聽起來根本是把整個科幻宇宙打包在一起",
-        "那既然馬斯克兩邊都是執行長"
+        "掌握超過 80% 投票權",
+        "具高度主導與決策權"
       ],
-      "rightTitle": "背後邏輯與影響",
+      "rightTitle": "Tesla 股權結構",
       "rightColor": "#fb7185",
       "rightPoints": [
-        "關鍵就在股權結構！",
-        "馬斯克自己也承認這件事有利益衝突"
+        "僅剩約 20% 投票權",
+        "須由特別委員會把關"
       ],
       "accent": "#38bdf8",
-      "theme": "navy"
+      "theme": "navy",
+      "start": 294.18,
+      "end": 322.79
     },
     {
-      "start": 299.39,
-      "end": 315.61,
-      "type": "stat_pop",
+      "type": "takeaway_card",
       "chapter": "Tesla × SpaceX 合併破局",
-      "statLabel": "關鍵數據 • Tesla × SpaceX 合併破局",
-      "statValue": "八成",
-      "statSub": "所以他沒進談判委員會 還自嘲連公開評論都像…",
-      "headline": "他沒進談判委員會 還自嘲連公開評論…",
+      "badge": "股東立場分析",
+      "headline": "特斯拉委員會踩下煞車",
       "points": [
-        "馬斯克在兩家公司的掌控力不一樣嗎",
-        "他在 SpaceX 握有超過八成的投票權"
+        "機構看穿 SpaceX 推動合併意願更高",
+        "併購估值過於複雜且資本風險偏高",
+        "股東偏好先顧好電動車與機器人本業"
       ],
       "accent": "#38bdf8",
-      "theme": "navy"
+      "theme": "navy",
+      "start": 322.79,
+      "end": 359.49
     },
     {
-      "start": 315.61,
-      "end": 332.57,
-      "type": "photo_card",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "Tesla × SpaceX 合併破局",
-      "headline": "幾乎說了算；但在特斯拉這邊 他只剩…",
-      "points": [
-        "幾乎說了算",
-        "但在特斯拉這邊 他只剩大約兩成投票權 早就…"
-      ],
-      "image": "spacex.jpg",
-      "photoCaption": "SpaceX 太空發射與資本市場",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 332.57,
-      "end": 349.28,
-      "type": "quote_card",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "本段金句",
-      "headline": "Tesla × SpaceX 合併破局",
-      "quote": "代表他們覺得與其吞下這麼複雜又高估值的併購案",
-      "sub": "美國投資機構分析師就直接點破 特斯拉委員會…",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 349.28,
-      "end": 364.83,
-      "type": "vs_split",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "headline": "Tesla × SpaceX 合併破局・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "我買的是電動車跟自駕車的未來",
-        "突然要我去承擔太空火箭燒錢的風險"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "但市場短線還是很失望",
-        "因為原本不少人期待合體之後"
-      ],
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 364.83,
-      "end": 379.88,
-      "type": "stat_pop",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "statLabel": "關鍵數據 • Tesla × SpaceX 合併破局",
-      "statValue": "一天",
-      "statSub": "兩邊能共同分攤德州晶片廠的龐大建廠資金 現…",
-      "headline": "兩邊能共同分攤德州晶片廠的龐大建廠…",
-      "points": [
-        "錢從哪來又成了大問號 加上特斯拉在中國本來…"
-      ],
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 379.88,
-      "end": 396.2,
       "type": "trend_chart",
       "chapter": "Tesla × SpaceX 合併破局",
-      "chartTitle": "Tesla × SpaceX 合併破局・趨勢觀察",
-      "chartFooter": "真的會讓股東手裡的咖啡差點噴出來 如果特斯…",
+      "chartTitle": "短線題材消退衝擊",
+      "chartFooter": "德州晶片廠龐大資金缺口待解",
       "direction": "down",
-      "headline": "真的會讓股東手裡的咖啡差點噴出來 …",
+      "headline": "失去合併題材支撐股價",
       "points": [
-        "真的會讓股東手裡的咖啡差點噴出來 如果特斯…"
+        "中國電動車市場競爭持續白熱化",
+        "少了超級帝國想像空間引發賣壓"
       ],
       "accent": "#fb7185",
-      "theme": "navy"
+      "theme": "crimson",
+      "start": 359.49,
+      "end": 383.46
     },
     {
-      "start": 396.2,
-      "end": 414.07,
-      "type": "photo_card",
-      "chapter": "Tesla × SpaceX 合併破局",
-      "badge": "Tesla × SpaceX 合併破局",
-      "headline": "我記得上禮拜五已經重挫快百分之八了…",
+      "type": "chapter_title",
+      "chapter": "輝達審查台灣出貨",
+      "badge": "半導體風暴",
+      "headline": "輝達內控危機波及台灣",
+      "sub": "延後第三季財報並重審台灣受管制產品出貨",
+      "image": "chip.jpg",
+      "accent": "#34d399",
+      "theme": "teal",
+      "start": 383.46,
+      "end": 414.07
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "輝達審查台灣出貨",
+      "statLabel": "輝達連兩日重挫",
+      "statValue": "-6%",
+      "statSub": "盤中一度跌逾 7%，台積電 ADR 跌逾 5%",
+      "headline": "向證交會申報延後季報",
       "points": [
-        "我記得上禮拜五已經重挫快百分之八了 怎麼禮…",
-        "禮拜一盤中一度再大跌超過百分之七 收盤還是…"
+        "財務內控遭查出「重大缺失」",
+        "華爾街視為高風險警訊加速減碼"
       ],
-      "image": "spacex.jpg",
-      "photoCaption": "SpaceX 太空發射與資本市場",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
+      "accent": "#fb7185",
+      "theme": "crimson",
       "start": 414.07,
-      "end": 430.61,
-      "type": "quote_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "本段金句",
-      "headline": "輝達審查台灣出貨",
-      "quote": "上禮拜黃仁勳去美國參議院聽證會的事還沒落幕嗎？",
-      "sub": "這波跌勢到底是為了什麼",
-      "accent": "#34d399",
-      "theme": "teal"
+      "end": 444.46
     },
     {
-      "start": 430.61,
-      "end": 447.25,
-      "type": "vs_split",
-      "chapter": "美股科技股重挫",
-      "headline": "美股科技股重挫・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "哇",
-        "「財務內控重大缺失」這幾個字在美股市場根…"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "理由是公司財務內控被查出「重大缺失」",
-        "輝達在申報文件裡直接挑明"
+      "type": "takeaway_card",
+      "chapter": "輝達審查台灣出貨",
+      "badge": "治理與合規風波",
+      "headline": "高層內控文化遭點名",
+      "points": [
+        "申報文件直言高層未建立適當內控",
+        "涉及黃仁勳先前坦承之婚外情風波",
+        "外界質疑對象與海外情報網有關"
       ],
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 444.46,
+      "end": 469.62
     },
     {
-      "start": 447.25,
-      "end": 466.37,
-      "type": "trend_chart",
-      "chapter": "輝達審查台灣出貨",
-      "chartTitle": "輝達審查台灣出貨・趨勢觀察",
-      "chartFooter": "高層沒有建立好適當的內控文化 點名這跟執行…",
-      "direction": "up",
-      "headline": "高層沒有建立好適當的內控文化 點名…",
-      "points": [
-        "高層沒有建立好適當的內控文化 點名這跟執行…"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 466.37,
-      "end": 482.42,
       "type": "photo_card",
       "chapter": "輝達審查台灣出貨",
-      "badge": "輝達審查台灣出貨",
-      "headline": "外界還懷疑對方跟中國情報網有關 更…",
+      "badge": "台灣供應鏈警戒",
+      "headline": "清查台灣受管制出貨流向",
       "points": [
-        "外界還懷疑對方跟中國情報網有關 更讓台灣投…",
-        "焦點追蹤：輝達審查台灣出貨"
+        "重新審查台灣受管制產品出口合規",
+        "美國國會追查晶片經中間商繞道流向"
       ],
       "image": "chip.jpg",
-      "photoCaption": "AI 晶片供應鏈與合規審查",
+      "photoCaption": "AI 晶片與伺服器代工供應鏈承壓",
       "accent": "#34d399",
-      "theme": "teal"
+      "theme": "teal",
+      "start": 469.62,
+      "end": 502.99
     },
     {
-      "start": 482.42,
-      "end": 496.96,
-      "type": "quote_card",
+      "type": "takeaway_card",
       "chapter": "輝達審查台灣出貨",
-      "badge": "本段金句",
-      "headline": "輝達審查台灣出貨",
-      "quote": "輝達最頂級的人工智慧晶片和伺服器機櫃",
-      "sub": "直接點名台灣出貨",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 496.96,
-      "end": 512.62,
-      "type": "photo_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "輝達審查台灣出貨",
-      "headline": "到底是怎麼透過第三方中間商繞道 最…",
+      "badge": "後續關鍵時間點",
+      "headline": "供應鏈全面核對出貨流向",
       "points": [
-        "到底是怎麼透過第三方中間商繞道 最後流進受…",
-        "焦點追蹤：輝達審查台灣出貨"
+        "台積電與 AI 伺服器概念股同步受拖累",
+        "黃仁勳本週四赴眾院情報委閉門作證",
+        "短期內出口管制雜音難以完全消散"
       ],
-      "image": "chip.jpg",
-      "photoCaption": "AI 晶片供應鏈與合規審查",
       "accent": "#34d399",
-      "theme": "teal"
+      "theme": "teal",
+      "start": 502.99,
+      "end": 525.02
     },
     {
-      "start": 512.62,
-      "end": 530.46,
-      "type": "quote_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "本段金句",
-      "headline": "輝達審查台灣出貨",
-      "quote": "加上黃仁勳這禮拜四還要去眾議院情報委員會閉門作證",
-      "sub": "所以台積電跟相關概念股一起被拖累 加上黃仁…",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 530.46,
-      "end": 546.33,
       "type": "vs_split",
       "chapter": "輝達審查台灣出貨",
-      "headline": "輝達審查台灣出貨・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
+      "headline": "副總統范斯白宮表態兩面解讀",
+      "leftTitle": "對黃仁勳個人緩頰",
+      "leftColor": "#34d399",
       "leftPoints": [
-        "他不是幫黃仁勳緩頰了一下嗎？"
+        "澄清司法部未調查個人",
+        "呼籲不應未審先判"
       ],
-      "rightTitle": "背後邏輯與影響",
+      "rightTitle": "對晶片管制立場強硬",
       "rightColor": "#fb7185",
       "rightPoints": [
-        "是啊，范斯在白宮記者會澄清",
-        "先前行政團隊跟黃仁勳說的只是實話"
+        "強調國會須加強出口管制",
+        "防止頂尖技術外流"
       ],
       "accent": "#34d399",
-      "theme": "teal"
+      "theme": "teal",
+      "start": 525.02,
+      "end": 567.49
     },
     {
-      "start": 546.33,
-      "end": 563.72,
-      "type": "trend_chart",
-      "chapter": "輝達審查台灣出貨",
-      "chartTitle": "輝達審查台灣出貨・趨勢觀察",
-      "chartFooter": "聽起來白宮沒有要立刻對黃仁勳下重手 但范斯…",
-      "direction": "up",
-      "headline": "聽起來白宮沒有要立刻對黃仁勳下重手…",
+      "type": "stat_pop",
+      "chapter": "超微滅火與預測市場",
+      "statLabel": "超微中港帳單占比",
+      "statValue": "22%",
+      "statSub": "財務長現身瑞銀論壇緊急澄清",
+      "headline": "放空機構點名超微遭波及",
       "points": [
-        "聽起來白宮沒有要立刻對黃仁勳下重手 但范斯…",
-        "你真懂政治人物的套路"
+        "分析師追問中國與東南亞營收結構",
+        "強調多為筆電、PC 與遊戲機晶片"
       ],
-      "accent": "#34d399",
-      "theme": "teal"
+      "accent": "#38bdf8",
+      "theme": "slate",
+      "start": 567.49,
+      "end": 610.39
     },
     {
-      "start": 563.72,
-      "end": 582.68,
-      "type": "photo_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "輝達審查台灣出貨",
-      "headline": "絕不能讓最頂尖的技術落入錯的人手裡…",
+      "type": "takeaway_card",
+      "chapter": "超微滅火與預測市場",
+      "badge": "產品結構差異",
+      "headline": "消費晶片與管制 AI 晶片有別",
       "points": [
-        "絕不能讓最頂尖的技術落入錯的人手裡 這風暴…",
-        "該不會也被波及"
+        "過去兩季銷陸 AI 晶片金額微乎其微",
+        "消費級晶片不在美國出口管制清單",
+        "分析師直言將超微類比輝達並不準確"
       ],
-      "image": "chip.jpg",
-      "photoCaption": "AI 晶片供應鏈與合規審查",
-      "accent": "#34d399",
-      "theme": "teal"
+      "accent": "#38bdf8",
+      "theme": "slate",
+      "start": 610.39,
+      "end": 637.13
     },
     {
-      "start": 582.68,
-      "end": 601.66,
-      "type": "quote_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "本段金句",
-      "headline": "輝達審查台灣出貨",
-      "quote": "帳單開在中國跟香港的營收大約占百分之二十二",
-      "sub": "超微財務長昨天出席瑞銀投資論壇 當場就被分…",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 601.66,
-      "end": 619.78,
-      "type": "vs_split",
-      "chapter": "輝達審查台灣出貨",
-      "headline": "輝達審查台灣出貨・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "喔！",
-        "那些消費級晶片本來就不在美國出口管制清單…"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "但超微財務長趕緊滅火",
-        "強調裡面大部分是幫全球組裝筆電"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 619.78,
-      "end": 637.13,
-      "type": "trend_chart",
-      "chapter": "輝達審查台灣出貨",
-      "chartTitle": "輝達審查台灣出貨・趨勢觀察",
-      "chartFooter": "超微也特別澄清 過去兩季賣去中國的資料中心…",
-      "direction": "up",
-      "headline": "對喲，超微也特別澄清 過去兩季賣",
+      "type": "stat_pop",
+      "chapter": "超微滅火與預測市場",
+      "statLabel": "28 歲玩家逆勢獲利",
+      "statValue": "92.7 萬美元",
+      "statSub": "砸 13 萬美元押注黃仁勳回鍋成功",
+      "headline": "預測市場豪賭執行長去留",
       "points": [
-        "超微也特別澄清 過去兩季賣去中國的資料中心…"
+        "上月醜聞爆發時逆勢押注董事會留人",
+        "同步放空其他熱門接班人選大獲全勝"
       ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
+      "accent": "#fbbf24",
+      "theme": "amber",
       "start": 637.13,
-      "end": 653.08,
-      "type": "stat_pop",
-      "chapter": "輝達審查台灣出貨",
-      "statLabel": "關鍵數據 • 輝達審查台灣出貨",
-      "statValue": "一百萬",
-      "statSub": "不過講到黃仁勳這場大戲 你今天有看到那個超…",
-      "headline": "講到黃仁勳這場大戲 你今天有看到那…",
-      "points": [
-        "有人靠押注黃仁勳的去留 直接海撈快一百萬美元",
-        "美國合法預測市場上有位二十八歲玩家"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
+      "end": 679.27
     },
     {
-      "start": 653.08,
-      "end": 669.28,
       "type": "photo_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "輝達審查台灣出貨",
-      "headline": "上個月黃仁勳爆出醜聞一度請辭時 大…",
+      "chapter": "超微滅火與預測市場",
+      "badge": "加碼再戰",
+      "headline": "續押黃仁勳坐穩大位至明年底",
       "points": [
-        "上個月黃仁勳爆出醜聞一度請辭時 大家都以為…",
-        "他逆勢砸了快十三萬美元押黃仁勳回鍋"
+        "再投入 6.4 萬美元看好不會下台",
+        "認為市場高估董事會換人機率"
       ],
-      "image": "chip.jpg",
-      "photoCaption": "AI 晶片供應鏈與合規審查",
-      "accent": "#34d399",
-      "theme": "teal"
+      "image": "trading.jpg",
+      "photoCaption": "預測市場成為華爾街另類風向球",
+      "accent": "#fbbf24",
+      "theme": "amber",
+      "start": 679.27,
+      "end": 714.51
     },
     {
-      "start": 669.28,
-      "end": 685.36,
-      "type": "stat_pop",
-      "chapter": "輝達審查台灣出貨",
-      "statLabel": "關鍵數據 • 輝達審查台灣出貨",
-      "statValue": "九十二萬",
-      "statSub": "還順便放空其他熱門接班人選 結果最後輝達真…",
-      "headline": "還順便放空其他熱門接班人選 結果最…",
-      "points": [
-        "接近台幣三千萬耶",
-        "而且他賺飽了竟然還沒收手"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 685.36,
-      "end": 700.08,
-      "type": "quote_card",
-      "chapter": "輝達審查台灣出貨",
-      "badge": "本段金句",
-      "headline": "輝達審查台灣出貨",
-      "quote": "他又拿了六萬四千美元去押「黃仁勳到明年底都還會穩坐執行長大位」",
-      "sub": "聽說他又下注了",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 700.08,
-      "end": 717.98,
-      "type": "vs_split",
-      "chapter": "輝達審查台灣出貨",
-      "headline": "輝達審查台灣出貨・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "只能說現在的華爾街",
-        "股票市場在殺估值"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "董事會哪有臉剛請回來又趕走",
-        "聊完這些讓人心跳加速的科技巨頭風暴"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 717.98,
-      "end": 734.04,
       "type": "chapter_title",
       "chapter": "全美無人機外送擴張",
-      "badge": "焦點新聞 • 全美無人機外送擴張",
-      "headline": "全美無人機外送擴張",
-      "sub": "我來分享一個比較有未來感 而且真的開始走進…",
+      "badge": "科技商轉進展",
+      "headline": "無人機外送邁入大規模商轉",
+      "sub": "Google 旗下無人機公司攜手 DoorDash 搶攻全美",
       "image": "drone.jpg",
       "accent": "#38bdf8",
-      "theme": "slate"
+      "theme": "navy",
+      "start": 714.51,
+      "end": 747.89
     },
     {
-      "start": 734.04,
-      "end": 752.25,
-      "type": "photo_card",
-      "chapter": "全美無人機外送擴張",
-      "badge": "全美無人機外送擴張",
-      "headline": "這次是玩真的 Google 旗下的…",
-      "points": [
-        "這次是玩真的 Google 旗下的無人機公…",
-        "包括哪些地方"
-      ],
-      "image": "drone.jpg",
-      "photoCaption": "美國商業無人機外送商轉",
-      "accent": "#38bdf8",
-      "theme": "slate"
-    },
-    {
-      "start": 752.25,
-      "end": 767.79,
-      "type": "quote_card",
-      "chapter": "全美無人機外送擴張",
-      "badge": "本段金句",
-      "headline": "全美無人機外送擴張",
-      "quote": "對啊，除了原本的達拉斯跟亞特蘭大",
-      "sub": "該不會連休士頓 費城那種大城市都有",
-      "accent": "#38bdf8",
-      "theme": "slate"
-    },
-    {
-      "start": 767.79,
-      "end": 784.67,
       "type": "stat_pop",
       "chapter": "全美無人機外送擴張",
-      "statLabel": "關鍵數據 • 全美無人機外送擴張",
-      "statValue": "二九年",
-      "statSub": "版圖擴張超快 不只他們吧",
-      "headline": "版圖擴張超快 其實不只他們吧",
+      "statLabel": "明年進軍美國版圖",
+      "statValue": "10 大都會區",
+      "statSub": "涵蓋 50 個社區，新增 7 座大城",
+      "headline": "科技與外送巨頭搶占天空",
       "points": [
-        "我記得亞馬遜跟沃爾瑪不是也都在搶天空",
-        "整個產業進入肉搏戰 Uber 也跟合作夥伴…"
+        "新增休士頓、費城、鳳凰城與底特律",
+        "亞馬遜、沃爾瑪與 Uber 全面參戰"
       ],
       "accent": "#38bdf8",
-      "theme": "slate"
+      "theme": "navy",
+      "start": 747.89,
+      "end": 788.53
     },
     {
-      "start": 784.67,
-      "end": 803.19,
       "type": "vs_split",
       "chapter": "全美無人機外送擴張",
-      "headline": "全美無人機外送擴張・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
+      "headline": "美台住宅型態決定空投難度",
+      "leftTitle": "美國郊區優勢",
+      "leftColor": "#34d399",
       "leftPoints": [
-        "以後點一杯手搖飲或一份漢堡",
-        "不用看外送員在路邊塞車"
+        "獨棟透天與寬敞後院",
+        "適合無人機精準垂降"
       ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
+      "rightTitle": "台灣都會挑戰",
+      "rightColor": "#fbbf24",
       "rightPoints": [
-        "這家外送龍頭甚至自己拿到航空貨運認證",
-        "但你別忘了，美國郊區大多是獨棟透天房子"
+        "高樓公寓密集且有鐵窗",
+        "缺乏安全空投降落空間"
       ],
       "accent": "#38bdf8",
-      "theme": "slate"
+      "theme": "navy",
+      "start": 788.53,
+      "end": 823.29
     },
     {
-      "start": 803.19,
-      "end": 818.05,
-      "type": "trend_chart",
-      "chapter": "全美無人機外送擴張",
-      "chartTitle": "全美無人機外送擴張・趨勢觀察",
-      "chartFooter": "有後院可以空投 如果搬到台北那種滿滿高樓公…",
-      "direction": "up",
-      "headline": "有後院可以空投 如果搬到台北那種滿…",
-      "points": [
-        "有後院可以空投 如果搬到台北那種滿滿高樓公…",
-        "這畫面太有既視感了 看來台灣要靠無人機送宵夜"
-      ],
-      "accent": "#34d399",
-      "theme": "slate"
-    },
-    {
-      "start": 818.05,
-      "end": 834.82,
-      "type": "photo_card",
-      "chapter": "全美無人機外送擴張",
-      "badge": "全美無人機外送擴張",
-      "headline": "還得先解決「請幫我放在三樓陽台鐵窗…",
-      "points": [
-        "還得先解決「請幫我放在三樓陽台鐵窗外」這個…",
-        "在中東荷姆茲海峽 軍用無人載具這兩天卻上演…"
-      ],
-      "image": "drone.jpg",
-      "photoCaption": "美國商業無人機外送商轉",
-      "accent": "#38bdf8",
-      "theme": "slate"
-    },
-    {
-      "start": 834.82,
-      "end": 851.0,
-      "type": "quote_card",
-      "chapter": "全美無人機外送擴張",
-      "badge": "本段金句",
-      "headline": "全美無人機外送擴張",
-      "quote": "十二月四號美軍在荷姆茲海峽附近攔截伊朗無人機跟飛彈威脅時",
-      "sub": "美軍不是最自豪高科技裝備嗎 到底發生什麼事",
-      "accent": "#38bdf8",
-      "theme": "slate"
-    },
-    {
-      "start": 851.0,
-      "end": 867.31,
       "type": "chapter_title",
       "chapter": "荷姆茲海峽無人艇危機",
-      "badge": "焦點新聞 • 荷姆茲海峽無人艇危機",
-      "headline": "荷姆茲海峽無人艇危機",
-      "sub": "竟然發生友軍誤擊事件 等等",
+      "badge": "第二段・國際大事",
+      "headline": "荷姆茲海峽友軍誤擊與反轉",
+      "sub": "美軍先進無人救生艇疑遭伊朗俘獲",
       "image": "ocean.jpg",
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 823.29,
+      "end": 853.17
     },
     {
-      "start": 867.31,
-      "end": 883.45,
-      "type": "vs_split",
-      "chapter": "荷姆茲海峽無人艇危機",
-      "headline": "荷姆茲海峽無人艇危機・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "呼，人沒事最重要",
-        "不過在那麼緊張的交戰海域"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "還好人平安被救起來",
-        "身體沒什麼大礙"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 883.45,
-      "end": 898.48,
-      "type": "trend_chart",
-      "chapter": "荷姆茲海峽無人艇危機",
-      "chartTitle": "荷姆茲海峽無人艇危機・趨勢觀察",
-      "chartFooter": "救起這位飛官的不是傳統艦艇 而是美國海軍部…",
-      "direction": "up",
-      "headline": "救起這位飛官的不是傳統艦艇 而是美…",
-      "points": [
-        "救起這位飛官的不是傳統艦艇 而是美國海軍部…"
-      ],
-      "accent": "#34d399",
-      "theme": "crimson"
-    },
-    {
-      "start": 898.48,
-      "end": 916.39,
       "type": "photo_card",
       "chapter": "荷姆茲海峽無人艇危機",
-      "badge": "荷姆茲海峽無人艇危機",
-      "headline": "這聽起來超先進的 難怪美軍這幾年一…",
+      "badge": "中東交戰海域",
+      "headline": "美軍誤擊自家 F-16 戰機",
       "points": [
-        "這聽起來超先進的 難怪美軍這幾年一直在推無…",
-        "焦點追蹤：荷姆茲海峽無人艇危機"
+        "攔截伊朗飛彈無人機時誤判目標",
+        "飛官緊急彈射落海，所幸平安獲救"
       ],
       "image": "ocean.jpg",
-      "photoCaption": "荷姆茲海峽海域情勢",
+      "photoCaption": "荷姆茲海峽高強度防空攔截任務",
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 853.17,
+      "end": 881.47
     },
     {
+      "type": "takeaway_card",
+      "chapter": "荷姆茲海峽無人艇危機",
+      "badge": "無人艦隊立功",
+      "headline": "海盜船自主無人艇完成救援",
+      "points": [
+        "靠遠端與自主導航衝進交戰海域救人",
+        "今年 6 月曾成功救出阿帕契機組員",
+        "展現美軍無人海上搜救最新戰力"
+      ],
+      "accent": "#38bdf8",
+      "theme": "navy",
+      "start": 881.47,
+      "end": 916.39
+    },
+    {
+      "type": "photo_card",
+      "chapter": "荷姆茲海峽無人艇危機",
+      "badge": "劇情急轉直下",
+      "headline": "伊朗宣稱俘獲美軍無人艇",
+      "points": [
+        "伊朗官媒公開照片宣稱整艘截獲",
+        "感測器與自主導航恐遭逆向工程"
+      ],
+      "image": "ocean.jpg",
+      "photoCaption": "美軍機密自主導航技術面臨外洩風險",
+      "accent": "#fb7185",
+      "theme": "crimson",
       "start": 916.39,
-      "end": 933.65,
-      "type": "quote_card",
-      "chapter": "荷姆茲海峽無人艇危機",
-      "badge": "本段金句",
-      "headline": "荷姆茲海峽無人艇危機",
-      "quote": "他們已經俘獲了那艘去救人的美軍無人艇",
-      "sub": "既然救人立了大功 為什麼你剛剛說美軍臉超綠",
-      "accent": "#fb7185",
-      "theme": "crimson"
+      "end": 958.31
     },
     {
-      "start": 933.65,
-      "end": 950.73,
-      "type": "vs_split",
+      "type": "takeaway_card",
       "chapter": "荷姆茲海峽無人艇危機",
-      "headline": "荷姆茲海峽無人艇危機・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "不會吧！",
-        "救完人結果自己被敵軍整艘打包帶走？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "伊朗官方媒體還大方貼出了照片炫耀",
-        "非常頭痛！"
+      "badge": "現代戰爭警示",
+      "headline": "高強度無人混戰暴露盲點",
+      "points": [
+        "雷達目標密集，反應時間僅剩數秒",
+        "精銳部隊仍難完全避免誤擊友軍",
+        "無人載具落入敵手恐反助對手升級"
       ],
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 958.31,
+      "end": 983.69
     },
     {
-      "start": 950.73,
-      "end": 965.59,
-      "type": "trend_chart",
-      "chapter": "荷姆茲海峽無人艇危機",
-      "chartTitle": "荷姆茲海峽無人艇危機・趨勢觀察",
-      "chartFooter": "通訊模組跟自主導航軟體 如果真的完整落入伊…",
-      "direction": "up",
-      "headline": "通訊模組跟自主導航軟體 如果真的完…",
-      "points": [
-        "通訊模組跟自主導航軟體 如果真的完整落入伊…"
-      ],
-      "accent": "#34d399",
-      "theme": "crimson"
-    },
-    {
-      "start": 965.59,
-      "end": 981.09,
-      "type": "photo_card",
-      "chapter": "全美無人機外送擴張",
-      "badge": "全美無人機外送擴張",
-      "headline": "又疑似把最先進的無人艇送給對手研究…",
-      "points": [
-        "又疑似把最先進的無人艇送給對手研究 對啊 …",
-        "焦點追蹤：全美無人機外送擴張"
-      ],
-      "image": "drone.jpg",
-      "photoCaption": "美國商業無人機外送商轉",
-      "accent": "#38bdf8",
-      "theme": "slate"
-    },
-    {
-      "start": 981.09,
-      "end": 997.19,
       "type": "chapter_title",
-      "chapter": "德國政經雙重震撼",
-      "badge": "焦點新聞 • 德國政經雙重震撼",
-      "headline": "德國政經雙重震撼",
-      "sub": "戰場自動化還藏著一堆盲點 離開火藥味十足的…",
+      "chapter": "德國極右翼首度執政",
+      "badge": "歐洲政局震撼",
+      "headline": "德國極右翼首奪邦執政權",
+      "sub": "薩克森安哈特邦將選出史上首位極右翼邦總理",
       "image": "berlin.jpg",
       "accent": "#f59e0b",
-      "theme": "amber"
+      "theme": "amber",
+      "start": 983.69,
+      "end": 1019.83
     },
     {
-      "start": 997.19,
-      "end": 1014.77,
       "type": "photo_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "德國政經雙重震撼",
-      "headline": "極右翼的德國另類選擇黨 這禮拜真的…",
+      "chapter": "德國極右翼首度執政",
+      "badge": "無聲抗議行動",
+      "headline": "移民店家集體罷市一天",
       "points": [
-        "極右翼的德國另類選擇黨 這禮拜真的要歷史性…",
-        "就在德國東部的薩克森安哈特邦 這個政黨今年…"
+        "餐廳、診所與商店同步拉下鐵門",
+        "反問「沒有我們，城市怎麼辦？」"
       ],
       "image": "berlin.jpg",
-      "photoCaption": "德國政局與汽車產業轉型",
+      "photoCaption": "德國東部城市面臨劇烈社會撕裂",
       "accent": "#f59e0b",
-      "theme": "amber"
+      "theme": "amber",
+      "start": 1019.83,
+      "end": 1065.0
     },
     {
-      "start": 1014.77,
-      "end": 1030.64,
-      "type": "quote_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "本段金句",
-      "headline": "德國政經雙重震撼",
-      "quote": "這禮拜就要投票推選出德國史上第一位極右翼邦總理",
-      "sub": "這禮拜就要投票推選出德國史上第一位極右翼邦…",
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1030.64,
-      "end": 1047.35,
       "type": "vs_split",
-      "chapter": "德國政經雙重震撼",
-      "headline": "德國政經雙重震撼・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
+      "chapter": "德國極右翼首度執政",
+      "headline": "歐洲政治與經濟的深層矛盾",
+      "leftTitle": "選民政治焦慮",
+      "leftColor": "#fb7185",
       "leftPoints": [
-        "哇，這聽起來超有戲！",
-        "他們具體做了什麼"
+        "不滿經濟長期停滯",
+        "支持強硬反移民口號"
       ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
+      "rightTitle": "現實缺工危機",
+      "rightColor": "#38bdf8",
       "rightPoints": [
-        "更直接！當地所有移民經營的店家",
-        "包含第一代、第二代"
+        "高齡少子化極度缺工",
+        "醫院餐廳高度依賴移民"
       ],
       "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1047.35,
-      "end": 1065.0,
-      "type": "stat_pop",
-      "chapter": "德國政經雙重震撼",
-      "statLabel": "關鍵數據 • 德國政經雙重震撼",
-      "statValue": "一天",
-      "statSub": "全部一起拉下鐵門罷市一天 哇",
-      "headline": "全部一起拉下鐵門罷市一天 哇",
-      "points": [
-        "全部關門一天 然後大家舉牌問「沒有我們 這…",
-        "」這招好聰明耶 直接讓當地居民體會沒有移民…"
-      ],
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
+      "theme": "amber",
       "start": 1065.0,
-      "end": 1082.7,
-      "type": "photo_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "德國政經雙重震撼",
-      "headline": "真的超寫實 像是有位十一年前從敘利…",
-      "points": [
-        "真的超寫實 像是有位十一年前從敘利亞逃來德…",
-        "焦點追蹤：德國政經雙重震撼"
-      ],
-      "image": "berlin.jpg",
-      "photoCaption": "德國政局與汽車產業轉型",
-      "accent": "#f59e0b",
-      "theme": "amber"
+      "end": 1102.64
     },
     {
-      "start": 1082.7,
-      "end": 1097.79,
-      "type": "quote_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "本段金句",
-      "headline": "德國政經雙重震撼",
-      "quote": "醫院、餐廳跟工廠到底誰來顧？",
-      "sub": "東部各邦尤其缺工 如果真的把移民勞工趕走 …",
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1097.79,
-      "end": 1113.15,
-      "type": "vs_split",
-      "chapter": "德國政經雙重震撼",
-      "headline": "德國政經雙重震撼・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "說到德國經濟焦慮",
-        "德國人最引以為傲的汽車工業"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "但現實經濟卻比以往任何時候都更依賴外來勞…"
-      ],
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1113.15,
-      "end": 1128.2,
       "type": "stat_pop",
-      "chapter": "德國政經雙重震撼",
-      "statLabel": "關鍵數據 • 德國政經雙重震撼",
-      "statValue": "四十億",
-      "statSub": "奧迪監事會昨天正式拍板 要砸下四十億美元 …",
-      "headline": "對喲，奧迪監事會昨天正式拍板 要",
+      "chapter": "奧迪赴美設廠與裁員",
+      "statLabel": "奧迪德國本土恐裁員",
+      "statValue": "12,500 人",
+      "statSub": "同日拍板砸 40 億美元赴美蓋新廠",
+      "headline": "德國汽車工業雙重震撼",
       "points": [
-        "深入拆解：德國政經雙重震撼"
-      ],
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1128.2,
-      "end": 1146.55,
-      "type": "trend_chart",
-      "chapter": "德國政經雙重震撼",
-      "chartTitle": "德國政經雙重震撼・趨勢觀察",
-      "chartFooter": "去美國設廠聽起來是為了躲川普的關稅政策吧",
-      "direction": "down",
-      "headline": "去美國設廠聽起來是為了躲川普的關稅…",
-      "points": [
-        "去美國設廠聽起來是為了躲川普的關稅政策吧",
-        "可是德國國內為什麼會氣炸"
+        "美國新廠預計明年動工、2030 量產",
+        "德國工會與地方政府強烈反彈"
       ],
       "accent": "#fb7185",
-      "theme": "amber"
+      "theme": "crimson",
+      "start": 1102.64,
+      "end": 1146.55
     },
     {
+      "type": "photo_card",
+      "chapter": "奧迪赴美設廠與裁員",
+      "badge": "勞資衝突升溫",
+      "headline": "執行長站台造勢惹怒員工",
+      "points": [
+        "曾登川普造勢舞台宣布赴美建廠",
+        "福斯總部所在邦首長公開痛批"
+      ],
+      "image": "berlin.jpg",
+      "photoCaption": "德國製造面臨產業外移陣痛",
+      "accent": "#f59e0b",
+      "theme": "amber",
       "start": 1146.55,
-      "end": 1162.12,
+      "end": 1180.12
+    },
+    {
+      "type": "takeaway_card",
+      "chapter": "奧迪赴美設廠與裁員",
+      "badge": "車廠生存夾殺",
+      "headline": "美中夾擊下的無奈選擇",
+      "points": [
+        "面臨中國電動車與美國關稅雙重夾擊",
+        "赴美製造才能保住北美市場利潤",
+        "本週四交由福斯集團監事會最終拍板"
+      ],
+      "accent": "#f59e0b",
+      "theme": "amber",
+      "start": 1180.12,
+      "end": 1222.87
+    },
+    {
       "type": "stat_pop",
-      "chapter": "德國政經雙重震撼",
-      "statLabel": "關鍵數據 • 德國政經雙重震撼",
-      "statValue": "一萬",
-      "statSub": "天啊 一邊裁掉德國自己人一萬兩千五百個飯碗…",
-      "headline": "天啊 一邊裁掉德國自己人一萬兩千五…",
+      "chapter": "華府凱旋門爭議",
+      "statLabel": "挪用 TikTok 和解金",
+      "statValue": "3 億美元",
+      "statSub": "白宮證實用於改造華府並蓋紀念拱門",
+      "headline": "美版凱旋門計畫震撼華府",
       "points": [
-        "更讓德國員工心寒的是 今年十月美國期中選舉前"
+        "外媒踢爆靈感取自法國巴黎凱旋門",
+        "川普展現鮮明房地產開發商思維"
       ],
-      "accent": "#f59e0b",
-      "theme": "amber"
+      "accent": "#a78bfa",
+      "theme": "plum",
+      "start": 1222.87,
+      "end": 1272.55
     },
     {
-      "start": 1162.12,
-      "end": 1176.85,
-      "type": "quote_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "本段金句",
-      "headline": "德國政經雙重震撼",
-      "quote": "連福斯總部所在地的德國邦首長都跳出來痛批",
-      "sub": "奧迪執行長竟然還親自站上川普的造勢舞台 當…",
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1176.85,
-      "end": 1193.97,
-      "type": "vs_split",
-      "chapter": "德國政經雙重震撼",
-      "headline": "德國政經雙重震撼・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "讓擔心丟飯碗的德國員工超錯愕"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "奧迪高層雖然急著喊話",
-        "說「強化國際競爭力」跟「保住德國本土產業…"
-      ],
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1193.97,
-      "end": 1208.99,
-      "type": "trend_chart",
-      "chapter": "德國政經雙重震撼",
-      "chartTitle": "德國政經雙重震撼・趨勢觀察",
-      "chartFooter": "根本沒別的選擇 想在美國賣車就得在美國製造…",
-      "direction": "up",
-      "headline": "根本沒別的選擇 想在美國賣車就得在…",
-      "points": [
-        "根本沒別的選擇 想在美國賣車就得在美國製造…"
-      ],
-      "accent": "#34d399",
-      "theme": "amber"
-    },
-    {
-      "start": 1208.99,
-      "end": 1227.6,
       "type": "photo_card",
-      "chapter": "德國政經雙重震撼",
-      "badge": "德國政經雙重震撼",
-      "headline": "這場轉型陣痛真的好沉重 而且這案子…",
+      "chapter": "華府凱旋門爭議",
+      "badge": "憲政預算風暴",
+      "headline": "國會質疑繞過預算審查權",
       "points": [
-        "這場轉型陣痛真的好沉重 而且這案子這禮拜四…",
-        "焦點追蹤：德國政經雙重震撼"
+        "聯邦預算支出權依憲法歸屬國會",
+        "國家公園突獲 3.45 億美元神秘資金"
       ],
-      "image": "berlin.jpg",
-      "photoCaption": "德國政局與汽車產業轉型",
-      "accent": "#f59e0b",
-      "theme": "amber"
-    },
-    {
-      "start": 1227.6,
-      "end": 1242.81,
-      "type": "chapter_title",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "badge": "焦點新聞 • 華府凱旋門與 TikTok 金流",
-      "headline": "華府凱旋門與 TikTok 金流",
-      "sub": "今天華府政治圈本身也有一則讓人下巴掉下來的…",
       "image": "capitol.jpg",
+      "photoCaption": "美國國會追查企業和解金流向",
       "accent": "#a78bfa",
-      "theme": "plum"
+      "theme": "plum",
+      "start": 1272.55,
+      "end": 1332.65
     },
     {
-      "start": 1242.81,
-      "end": 1258.6,
-      "type": "stat_pop",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "statLabel": "關鍵數據 • 華府凱旋門與 TikTok 金流",
-      "statValue": "三億",
-      "statSub": "真的不是惡搞",
-      "headline": "真的不是惡搞",
-      "points": [
-        "華盛頓郵報跟紐約時報接連踢爆 白宮也已經向…"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1258.6,
-      "end": 1275.77,
-      "type": "quote_card",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "badge": "本段金句",
-      "headline": "華府凱旋門與 TikTok 金流",
-      "quote": "重點專案是要在華府蓋一座巨型紀念拱門",
-      "sub": "改造首都聽起來還好啊 修修馬路",
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1275.77,
-      "end": 1292.38,
-      "type": "stat_pop",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "statLabel": "關鍵數據 • 華府凱旋門與 TikTok 金流",
-      "statValue": "一座",
-      "statSub": "在美國首都蓋一座「美版凱旋門」",
-      "headline": "在美國首都蓋一座「美版凱旋門」",
-      "points": [
-        "川普果然不管當幾次總統 骨子裡永遠都是房地…",
-        "大家吵的不是凱旋門好不好看"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1292.38,
-      "end": 1309.51,
-      "type": "trend_chart",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "chartTitle": "華府凱旋門與 TikTok 金流・趨勢觀察",
-      "chartFooter": "而是行政部門怎麼可以隨便把企業和解金拿去蓋…",
-      "direction": "up",
-      "headline": "而是行政部門怎麼可以隨便把企業和解…",
-      "points": [
-        "而是行政部門怎麼可以隨便把企業和解金拿去蓋…",
-        "按照美國憲法設計 聯邦政府的錢要怎麼花 錢…"
-      ],
-      "accent": "#34d399",
-      "theme": "plum"
-    },
-    {
-      "start": 1309.51,
-      "end": 1325.48,
-      "type": "stat_pop",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "statLabel": "關鍵數據 • 華府凱旋門與 TikTok 金流",
-      "statValue": "三億四千五百萬",
-      "statSub": "自己生出一筆小金庫來蓋工程 那國會預算審查…",
-      "headline": "自己生出一筆小金庫來蓋工程 那國會…",
-      "points": [
-        "而且國會議員上禮拜就發現不對勁 因為管理美…"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1325.48,
-      "end": 1343.11,
-      "type": "quote_card",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "badge": "本段金句",
-      "headline": "華府凱旋門與 TikTok 金流",
-      "quote": "一追查才發現裡面絕大部分都跟那筆三億美元的 TikTok 和解金扯…",
-      "sub": "一追查才發現裡面絕大部分都跟那筆三億美元的…",
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1343.11,
-      "end": 1358.67,
       "type": "vs_split",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "headline": "華府凱旋門與 TikTok 金流・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
+      "chapter": "華府凱旋門爭議",
+      "headline": "白宮強硬護航 vs 法界擔憂",
+      "leftTitle": "白宮與范斯立場",
       "leftColor": "#38bdf8",
       "leftPoints": [
-        "完全合法。不過外媒也很酸地補了一句",
-        "現在的司法部高層正是川普以前自己的私人律…"
+        "稱司法部已審核合法",
+        "強調翻新首都省公帑"
       ],
-      "rightTitle": "背後邏輯與影響",
+      "rightTitle": "國會與法界質疑",
       "rightColor": "#fb7185",
       "rightPoints": [
-        "那副總統范斯在同一場白宮記者會上",
-        "是不是也順便護航了？"
+        "憂心行政部門自設小金庫",
+        "衝擊美國三權分立底線"
       ],
       "accent": "#a78bfa",
-      "theme": "plum"
+      "theme": "plum",
+      "start": 1332.65,
+      "end": 1375.81
     },
     {
-      "start": 1358.67,
-      "end": 1375.81,
-      "type": "trend_chart",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "chartTitle": "華府凱旋門與 TikTok 金流・趨勢觀察",
-      "chartFooter": "范斯把這件事形容成「小題大作」 說美國是全…",
-      "direction": "up",
-      "headline": "范斯把這件事形容成「小題大作」 說…",
+      "type": "takeaway_card",
+      "chapter": "華府凱旋門爭議",
+      "badge": "制度先例風險",
+      "headline": "爭議焦點超越建築美學",
       "points": [
-        "范斯把這件事形容成「小題大作」 說美國是全…",
-        "反而是在幫納稅人省錢"
+        "若開先例未來政府恐任意動用和解金",
+        "國會勢必針對金流展開嚴格聽證追查",
+        "拱門尚未動工已先引爆華府政治攻防"
       ],
-      "accent": "#34d399",
-      "theme": "plum"
-    },
-    {
+      "accent": "#a78bfa",
+      "theme": "plum",
       "start": 1375.81,
-      "end": 1392.23,
-      "type": "photo_card",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "badge": "華府凱旋門與 TikTok 金流",
-      "headline": "幫納稅人省錢聽起來很動聽啦 但如果…",
-      "points": [
-        "幫納稅人省錢聽起來很動聽啦 但如果開了這個…",
-        "這已經不只是蓋不蓋拱門的美學問題"
-      ],
-      "image": "capitol.jpg",
-      "photoCaption": "華盛頓特區白宮與國會",
-      "accent": "#a78bfa",
-      "theme": "plum"
+      "end": 1406.09
     },
     {
-      "start": 1392.23,
-      "end": 1409.45,
-      "type": "stat_pop",
-      "chapter": "華府凱旋門與 TikTok 金流",
-      "statLabel": "關鍵數據 • 華府凱旋門與 TikTok 金流",
-      "statValue": "三億",
-      "statSub": "而是牽動美國三權分立底線的大辯論 接下來國…",
-      "headline": "而是牽動美國三權分立底線的大辯論 …",
-      "points": [
-        "深入拆解：華府凱旋門與 TikTok 金流"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1409.45,
-      "end": 1425.0,
       "type": "chapter_title",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "badge": "焦點新聞 • 日本最大上市案遭駭喊卡",
-      "headline": "日本最大上市案遭駭喊卡",
-      "sub": "離台灣最近的日本 這兩天商界也發生了一件讓…",
+      "chapter": "日本最大上市案遭駭",
+      "badge": "第三段・東亞與商業",
+      "headline": "日本 24 億美元 IPO 臨時喊卡",
+      "sub": "今年最大掛牌案前夕因資安事件緊急取消",
       "image": "shinjuku.jpg",
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 1406.09,
+      "end": 1449.68
     },
     {
-      "start": 1425.0,
-      "end": 1441.88,
       "type": "stat_pop",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "statLabel": "關鍵數據 • 日本最大上市案遭駭喊卡",
-      "statValue": "七億五千萬",
-      "statSub": "就是那家背後有知名私募基金跟新加坡主權基金…",
-      "headline": "就是那家背後有知名私募基金跟新加坡…",
+      "chapter": "日本最大上市案遭駭",
+      "statLabel": "上市案原估公司市值",
+      "statValue": "24 億美元",
+      "statSub": "原定 12/15 掛牌，募資最高 7.5 億",
+      "headline": "竟敗給「沒開兩步驟驗證」",
       "points": [
-        "深入拆解：日本最大上市案遭駭喊卡"
+        "子公司雲端帳號遭盜、上千機密外洩",
+        "全球企業資安最痛的活教材"
       ],
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 1449.68,
+      "end": 1496.11
     },
     {
-      "start": 1441.88,
-      "end": 1457.08,
-      "type": "vs_split",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "headline": "日本最大上市案遭駭喊卡・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "全都是因為一場駭客攻擊！",
-        "最誇張的是，你知道駭客怎麼闖進去的嗎？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "公司估值上看二十四億美元",
-        "是今年日本股市最受矚目的重頭戲"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1457.08,
-      "end": 1473.42,
-      "type": "trend_chart",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "chartTitle": "日本最大上市案遭駭喊卡・趨勢觀察",
-      "chartFooter": "難道是什麼高深莫測的零日漏洞 還是國家級駭…",
-      "direction": "down",
-      "headline": "難道是什麼高深莫測的零日漏洞 還是…",
-      "points": [
-        "難道是什麼高深莫測的零日漏洞 還是國家級駭…",
-        "他們旗下子公司的雲端帳號被盜 而且竟然沒開…"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1473.42,
-      "end": 1488.86,
-      "type": "stat_pop",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "statLabel": "關鍵數據 • 日本最大上市案遭駭喊卡",
-      "statValue": "二十四億",
-      "statSub": "價值二十四億美元的上市案 竟然敗給一個「沒…",
-      "headline": "天啊，價值二十四億美元的上市案 ",
-      "points": [
-        "這根本是全球資訊安全教科書等級的鬼故事 董…"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1488.86,
-      "end": 1504.12,
-      "type": "quote_card",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "badge": "本段金句",
-      "headline": "日本最大上市案遭駭喊卡",
-      "quote": "跟我們台灣人每天生活超切身的通訊軟體 LINE",
-      "sub": "這真的是活生生的提醒 不管公司或個人帳號 …",
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1504.12,
-      "end": 1521.89,
-      "type": "vs_split",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "headline": "日本最大上市案遭駭喊卡・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "喔？LINE 又要推什麼新功能了？",
-        "該不會又要改版面讓大家找不到東西吧？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "昨天在日本正式跨出了一大步！",
-        "這次不是改版面"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1521.89,
-      "end": 1537.65,
-      "type": "chapter_title",
+      "type": "photo_card",
       "chapter": "LINE 推出 AI 代理人",
-      "badge": "焦點新聞 • LINE 推出 AI 代理人",
-      "headline": "LINE 推出 AI 代理人",
-      "sub": "人工智慧代理人跟以前那種陪你聊天的機器人有…",
+      "badge": "日本科技新戰場",
+      "headline": "LINE 正式上線 AI 代理人",
+      "points": [
+        "不只聊天，能直接代辦多步驟任務",
+        "支援規劃旅遊、找食譜與比價購物"
+      ],
       "image": "office.jpg",
+      "photoCaption": "日本近億月活市場引爆 AI 代理人之戰",
       "accent": "#34d399",
-      "theme": "teal"
+      "theme": "teal",
+      "start": 1496.11,
+      "end": 1542.26
     },
     {
-      "start": 1537.65,
-      "end": 1553.46,
-      "type": "stat_pop",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "statLabel": "關鍵數據 • 日本最大上市案遭駭喊卡",
-      "statValue": "一億",
-      "statSub": "比價購物 甚至一步步幫你完成多步驟任務 聽…",
-      "headline": "找食譜、比價購物 甚至一步步幫你完…",
-      "points": [
-        "深入拆解：日本最大上市案遭駭喊卡"
-      ],
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1553.46,
-      "end": 1570.65,
-      "type": "photo_card",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "badge": "日本最大上市案遭駭喊卡",
-      "headline": "LINE 這次出手也是被美國科技巨…",
-      "points": [
-        "LINE 這次出手也是被美國科技巨頭逼急了…",
-        "Meta 竟然直接殺進日本後院搶人"
-      ],
-      "image": "shinjuku.jpg",
-      "photoCaption": "東京金融市場與資安事件",
-      "accent": "#fb7185",
-      "theme": "crimson"
-    },
-    {
-      "start": 1570.65,
-      "end": 1586.97,
-      "type": "quote_card",
-      "chapter": "LINE 推出 AI 代理人",
-      "badge": "本段金句",
-      "headline": "LINE 推出 AI 代理人",
-      "quote": "也難怪 LINE 要趕緊端出自家的智慧代理人守城",
-      "sub": "還跟當地二手拍賣 訂房跟理財服務串接 也難…",
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 1586.97,
-      "end": 1602.69,
       "type": "vs_split",
       "chapter": "LINE 推出 AI 代理人",
-      "headline": "LINE 推出 AI 代理人・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
+      "headline": "日本國民入口正面對決",
+      "leftTitle": "LINE 日本主場守城",
+      "leftColor": "#34d399",
       "leftPoints": [
-        "老實說，我只希望它在幫我訂餐廳之前",
-        "先把我永遠找不到過期檔案"
+        "近 1 億月活深入日常",
+        "主打萬能且保有人味"
       ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
+      "rightTitle": "Meta 搶攻海外首站",
+      "rightColor": "#38bdf8",
       "rightPoints": [
-        "你會想在 LINE 裡叫智慧代理人幫你訂…"
+        "海外首發直接鎖定日本",
+        "串接拍賣、訂房與理財"
       ],
       "accent": "#34d399",
-      "theme": "teal"
+      "theme": "teal",
+      "start": 1542.26,
+      "end": 1578.76
     },
     {
-      "start": 1602.69,
-      "end": 1618.27,
-      "type": "stat_pop",
-      "chapter": "日本最大上市案遭駭喊卡",
-      "statLabel": "關鍵數據 • 日本最大上市案遭駭喊卡",
-      "statValue": "十二年",
-      "statSub": "太真實了 如果智慧代理人能先幫我一鍵整理主…",
-      "headline": "太真實了 如果智慧代理人能先幫我一…",
+      "type": "takeaway_card",
+      "chapter": "LINE 推出 AI 代理人",
+      "badge": "台灣用戶許願清單",
+      "headline": "AI 進駐通訊軟體的真實期待",
       "points": [
-        "深入拆解：日本最大上市案遭駭喊卡"
+        "先解決檔案過期無法下載的痛點",
+        "一鍵彙整群組洗版數百則工作訊息",
+        "能省下整理時間才真正願意付費訂閱"
+      ],
+      "accent": "#34d399",
+      "theme": "teal",
+      "start": 1578.76,
+      "end": 1612.22
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "馬航 MH370 重啟搜尋",
+      "statLabel": "失蹤 12 年再啟深海搜索",
+      "statValue": "60 天",
+      "statSub": "鎖定南印度洋專家研判高機率海域",
+      "headline": "海洋探索公司重派深海探測船",
+      "points": [
+        "2014 年載 239 人失蹤成航空最大謎團",
+        "馬來西亞交通部證實週日已啟動搜尋"
+      ],
+      "accent": "#38bdf8",
+      "theme": "navy",
+      "start": 1612.22,
+      "end": 1660.27
+    },
+    {
+      "type": "takeaway_card",
+      "chapter": "馬航 MH370 重啟搜尋",
+      "badge": "零風險合約條件",
+      "headline": "找不到不收費・找到付 7 千萬美元",
+      "points": [
+        "合約效期一路延續至明年 6 月底",
+        "近年深海機器人與聲納精度大幅提升",
+        "盼給 239 個失蹤家庭遲來的交代"
+      ],
+      "accent": "#38bdf8",
+      "theme": "navy",
+      "start": 1660.27,
+      "end": 1697.38
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "澳洲社群禁令週年",
+      "statLabel": "Meta 一年封鎖疑似未滿 16 歲帳號",
+      "statValue": "150 萬+",
+      "statSub": "12 月 10 日將迎來禁令上路滿一週年",
+      "headline": "全球緊盯澳洲禁令成績單",
+      "points": [
+        "英美歐各國都在觀望是否跟進立法",
+        "違規科技平台最高面臨近 1 億澳幣罰款"
+      ],
+      "accent": "#a78bfa",
+      "theme": "plum",
+      "start": 1697.38,
+      "end": 1746.58
+    },
+    {
+      "type": "stat_pop",
+      "chapter": "澳洲社群禁令週年",
+      "statLabel": "14–15 歲照常滑手機比例",
+      "statValue": "91%",
+      "statSub": "美國兒科醫學期刊追蹤 8 個月實測",
+      "headline": "上有政策、青少年下有對策",
+      "points": [
+        "改大生日、使用翻牆軟體輕鬆繞過",
+        "轉戰監管較寬鬆的海外熱門論壇"
       ],
       "accent": "#fb7185",
-      "theme": "crimson"
+      "theme": "crimson",
+      "start": 1746.58,
+      "end": 1785.01
     },
     {
-      "start": 1618.27,
-      "end": 1635.46,
-      "type": "chapter_title",
-      "chapter": "馬航 MH370 重啟搜尋",
-      "badge": "焦點新聞 • 馬航 MH370 重啟搜尋",
-      "headline": "馬航 MH370 重啟搜尋",
-      "sub": "就是失蹤的馬航三七零班機 終於又有新進度了",
-      "image": "ocean.jpg",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 1635.46,
-      "end": 1651.99,
-      "type": "photo_card",
-      "chapter": "馬航 MH370 重啟搜尋",
-      "badge": "馬航 MH370 重啟搜尋",
-      "headline": "馬來西亞交通部昨天正式宣布 深海搜…",
+      "type": "takeaway_card",
+      "chapter": "澳洲社群禁令週年",
+      "badge": "監管與實務拉鋸",
+      "headline": "貓捉老鼠攻防戰仍將持續",
       "points": [
-        "馬來西亞交通部昨天正式宣布 深海搜尋已經在…",
-        "這次一樣是找那家海洋機器人探索公司去南印度…"
-      ],
-      "image": "ocean.jpg",
-      "photoCaption": "南印度洋深海搜救計畫",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 1651.99,
-      "end": 1669.18,
-      "type": "stat_pop",
-      "chapter": "馬航 MH370 重啟搜尋",
-      "statLabel": "關鍵數據 • 馬航 MH370 重啟搜尋",
-      "statValue": "六十天",
-      "statSub": "鎖定專家研判最可能有殘骸的南印度洋海域 預…",
-      "headline": "鎖定專家研判最可能有殘骸的南印度洋…",
-      "points": [
-        "深入拆解：馬航 MH370 重啟搜尋"
-      ],
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 1669.18,
-      "end": 1687.23,
-      "type": "quote_card",
-      "chapter": "馬航 MH370 重啟搜尋",
-      "badge": "本段金句",
-      "headline": "馬航 MH370 重啟搜尋",
-      "quote": "十二年過去了，家屬還在等一個確切的答案",
-      "sub": "馬來西亞談到的條件很划算 是「找不到就不收…",
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 1687.23,
-      "end": 1703.52,
-      "type": "stat_pop",
-      "chapter": "馬航 MH370 重啟搜尋",
-      "statLabel": "關鍵數據 • 馬航 MH370 重啟搜尋",
-      "statValue": "十六歲",
-      "statSub": "雖然希望渺茫 但這幾年深海機器人跟聲納技術…",
-      "headline": "雖然希望渺茫 但這幾年深海機器人跟…",
-      "points": [
-        "深入拆解：馬航 MH370 重啟搜尋"
-      ],
-      "accent": "#38bdf8",
-      "theme": "navy"
-    },
-    {
-      "start": 1703.52,
-      "end": 1721.64,
-      "type": "chapter_title",
-      "chapter": "澳洲社群禁令週年成績單",
-      "badge": "焦點新聞 • 澳洲社群禁令週年成績單",
-      "headline": "澳洲社群禁令週年成績單",
-      "sub": "也就是十二月十號 就要正式滿一週年了",
-      "image": "brooklyn.jpg",
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1721.64,
-      "end": 1738.07,
-      "type": "stat_pop",
-      "chapter": "LINE 推出 AI 代理人",
-      "statLabel": "關鍵數據 • LINE 推出 AI 代理人",
-      "statValue": "一年",
-      "statSub": "一年過去了",
-      "headline": "一年過去了，真的有效嗎",
-      "points": [
-        "真的有效嗎",
-        "這就要看你問科技公司 還是問醫學研究團隊了…"
-      ],
-      "accent": "#34d399",
-      "theme": "teal"
-    },
-    {
-      "start": 1738.07,
-      "end": 1754.61,
-      "type": "quote_card",
-      "chapter": "澳洲社群禁令週年成績單",
-      "badge": "本段金句",
-      "headline": "澳洲社群禁令週年成績單",
-      "quote": "美國一家很權威的兒科醫學期刊追蹤了禁令上路後八個月的青少年行為",
-      "sub": "一百五十萬個帳號耶",
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1754.61,
-      "end": 1769.2,
-      "type": "stat_pop",
-      "chapter": "澳洲社群禁令週年成績單",
-      "statLabel": "關鍵數據 • 澳洲社群禁令週年成績單",
-      "statValue": "九成",
-      "statSub": "結果跌破眼鏡：高達九成一的十四 十五歲少年…",
-      "headline": "結果跌破眼鏡：高達九成一的十四 十…",
-      "points": [
-        "砍了一百五十萬個帳號 結果九成一的青少年照…"
+        "澳洲通訊部長批評平台執法仍不夠力",
+        "近一成青少年回饋少滑手機更專心平靜",
+        "如何兼顧年齡驗證與實效仍是全球難題"
       ],
       "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1769.2,
-      "end": 1785.01,
-      "type": "vs_split",
-      "chapter": "澳洲社群禁令週年成績單",
-      "headline": "澳洲社群禁令週年成績單・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "他們是怎麼辦到的？"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "太小看數位原住民的求生本能了！",
-        "這群國中生不是把生日隨便往前提早幾年"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
+      "theme": "plum",
       "start": 1785.01,
-      "end": 1801.31,
-      "type": "stat_pop",
-      "chapter": "澳洲社群禁令週年成績單",
-      "statLabel": "關鍵數據 • 澳洲社群禁令週年成績單",
-      "statValue": "一億",
-      "statSub": "果然上有政策下有對策 連澳洲通訊部長都跳出…",
-      "headline": "果然上有政策下有對策 連澳洲通訊部…",
-      "points": [
-        "深入拆解：澳洲社群禁令週年成績單"
-      ],
-      "accent": "#a78bfa",
-      "theme": "plum"
+      "end": 1811.27
     },
     {
-      "start": 1801.31,
-      "end": 1818.67,
       "type": "photo_card",
-      "chapter": "澳洲社群禁令週年成績單",
-      "badge": "澳洲社群禁令週年成績單",
-      "headline": "少滑手機之後心情比較平靜 讀書也更…",
+      "chapter": "百貨專櫃推銷術揭密",
+      "badge": "消費警訊揭密",
+      "headline": "前員工踢爆高壓推銷劇本",
       "points": [
-        "少滑手機之後心情比較平靜 讀書也更專心",
-        "這場政府 演算法與青少年的貓捉老鼠 看來還…"
+        "美媒訪問前員工揭露連鎖保養品套路",
+        "走廊免費塞試用包拉進店內疲勞轟炸"
       ],
-      "image": "brooklyn.jpg",
-      "photoCaption": "全球青少年社群監管趨勢",
-      "accent": "#a78bfa",
-      "theme": "plum"
-    },
-    {
-      "start": 1818.67,
-      "end": 1836.15,
-      "type": "chapter_title",
-      "chapter": "百貨專櫃推銷術揭密",
-      "badge": "焦點新聞 • 百貨專櫃推銷術揭密",
-      "headline": "百貨專櫃推銷術揭密",
-      "sub": "逛百貨公司幾乎人人都遇過類似場景",
       "image": "sake.jpg",
+      "photoCaption": "商場免費體驗背後的高壓成交話術",
       "accent": "#fbbf24",
-      "theme": "amber"
+      "theme": "amber",
+      "start": 1811.27,
+      "end": 1850.63
     },
     {
-      "start": 1836.15,
-      "end": 1853.73,
-      "type": "quote_card",
-      "chapter": "百貨專櫃推銷術揭密",
-      "badge": "本段金句",
-      "headline": "百貨專櫃推銷術揭密",
-      "quote": "直接踢爆美國多家連鎖保養品專櫃背後的「高壓推銷劇本」",
-      "sub": "直接踢爆美國多家連鎖保養品專櫃背後的「高壓…",
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 1853.73,
-      "end": 1871.23,
       "type": "stat_pop",
       "chapter": "百貨專櫃推銷術揭密",
-      "statLabel": "關鍵數據 • 百貨專櫃推銷術揭密",
-      "statValue": "八十四歲",
-      "statSub": "報導揭露一個真實案例 紐約有一位八十四歲 …",
-      "headline": "報導揭露一個真實案例 紐約有一位八…",
+      "statLabel": "84 歲長輩遭連刷金額",
+      "statValue": "4.4 萬美元",
+      "statSub": "折合約台幣 140 萬元，引發聯邦介入調查",
+      "headline": "刷爆卡竟開公司車載回家拿卡",
       "points": [
-        "深入拆解：百貨專櫃推銷術揭密"
+        "初期失智老奶奶首刷 2.2 萬美元刷爆",
+        "店員開車陪返家取運通卡再刷 2.2 萬"
       ],
-      "accent": "#fbbf24",
-      "theme": "amber"
+      "accent": "#fb7185",
+      "theme": "crimson",
+      "start": 1850.63,
+      "end": 1919.41
     },
     {
-      "start": 1871.23,
-      "end": 1887.85,
-      "type": "trend_chart",
+      "type": "takeaway_card",
       "chapter": "百貨專櫃推銷術揭密",
-      "chartTitle": "百貨專櫃推銷術揭密・趨勢觀察",
-      "chartFooter": "她先刷了兩萬兩千美元 直接把身上唯一一張信…",
-      "direction": "up",
-      "headline": "對呀，她先刷了兩萬兩千美元 直接",
+      "badge": "逛街自保絕招",
+      "headline": "面對熱情推銷的「微笑快走術」",
       "points": [
-        "她先刷了兩萬兩千美元 直接把身上唯一一張信…",
-        "猜猜這家店怎麼做"
+        "眼睛不對視、雙手插口袋不接試用包",
+        "絕不因臉皮薄停下超過三秒鐘",
+        "提醒家中長輩遇免費體驗先致電家人"
       ],
       "accent": "#34d399",
-      "theme": "amber"
-    },
-    {
-      "start": 1887.85,
-      "end": 1904.22,
-      "type": "photo_card",
-      "chapter": "百貨專櫃推銷術揭密",
-      "badge": "百貨專櫃推銷術揭密",
-      "headline": "還是直接簽借據吧",
-      "points": [
-        "還是直接簽借據吧",
-        "店員竟然直接開公司車 載著老奶奶回到她曼哈…"
-      ],
-      "image": "sake.jpg",
-      "photoCaption": "消費心理與專櫃話術拆解",
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 1904.22,
-      "end": 1919.41,
-      "type": "stat_pop",
-      "chapter": "百貨專櫃推銷術揭密",
-      "statLabel": "關鍵數據 • 百貨專櫃推銷術揭密",
-      "statValue": "四萬",
-      "statSub": "總共刷掉四萬四千美元 將近台幣一百四十萬耶",
-      "headline": "我的天啊，總共刷掉四萬四千美元 ",
-      "points": [
-        "開公司車專程載高齡長輩回家拿卡再回來刷 這…"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
+      "theme": "teal",
       "start": 1919.41,
-      "end": 1937.55,
-      "type": "quote_card",
-      "chapter": "百貨專櫃推銷術揭密",
-      "badge": "本段金句",
-      "headline": "百貨專櫃推銷術揭密",
-      "quote": "平常逛百貨或商圈也常遇到熱情到讓人壓力山大的推銷員",
-      "sub": "更氣人的是",
-      "accent": "#fbbf24",
-      "theme": "amber"
+      "end": 1969.69
     },
     {
-      "start": 1937.55,
-      "end": 1954.13,
-      "type": "vs_split",
-      "chapter": "百貨專櫃推銷術揭密",
-      "headline": "百貨專櫃推銷術揭密・雙向觀點拆解",
-      "leftTitle": "市場現象與提問",
-      "leftColor": "#38bdf8",
-      "leftPoints": [
-        "對喲",
-        "所以我現在練就了一套「無情微笑快走術」"
-      ],
-      "rightTitle": "背後邏輯與影響",
-      "rightColor": "#fb7185",
-      "rightPoints": [
-        "一直誇你皮膚好",
-        "拉你免費體驗，臉皮薄的就默默掏錢了"
-      ],
-      "accent": "#fbbf24",
-      "theme": "amber"
-    },
-    {
-      "start": 1954.13,
-      "end": 1969.69,
-      "type": "trend_chart",
-      "chapter": "百貨專櫃推銷術揭密",
-      "chartTitle": "百貨專櫃推銷術揭密・趨勢觀察",
-      "chartFooter": "只要心一軟停下來三秒鐘 荷包就危險了 這招…",
-      "direction": "up",
-      "headline": "只要心一軟停下來三秒鐘 荷包就危險…",
-      "points": [
-        "只要心一軟停下來三秒鐘 荷包就危險了 這招…",
-        "今天逛街或回家 也記得提醒長輩 遇到太熱情…"
-      ],
-      "accent": "#34d399",
-      "theme": "amber"
-    },
-    {
+      "type": "chapter_title",
+      "chapter": "週二收尾",
+      "badge": "感謝收聽",
+      "headline": "早安咖啡聊世界",
+      "sub": "祝您今天開車順暢、工作順利，我們明天見！",
+      "image": "brand_coffee.jpg",
+      "accent": "#38bdf8",
+      "theme": "navy",
       "start": 1969.69,
-      "end": 1984.62,
-      "type": "photo_card",
-      "chapter": "百貨專櫃推銷術揭密",
-      "badge": "百貨專櫃推銷術揭密",
-      "headline": "願大家的荷包跟心情今天都平平安安 …",
-      "points": [
-        "願大家的荷包跟心情今天都平平安安 咖啡也喝…",
-        "我們明天見"
-      ],
-      "image": "sake.jpg",
-      "photoCaption": "消費心理與專櫃話術拆解",
-      "accent": "#fbbf24",
-      "theme": "amber"
+      "end": 1984.62
     }
   ],
   "captions": [
