@@ -403,7 +403,8 @@ def main():
 
     ep_title, desc_path, thumb_path = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
 
-    out_mp4 = Path(args.out_mp4) if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_v3.mp4")
+    out_mp4 = Path(args.out_mp4).resolve() if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_v3.mp4").resolve()
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
     chrome = find_chrome()
     npx_cmd = "npx.cmd" if os.name == "nt" else "npx"
     cmd = [
