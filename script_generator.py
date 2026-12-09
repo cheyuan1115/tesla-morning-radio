@@ -2338,6 +2338,71 @@ def generate_full_episode_script(news_digest: str, date_str: str, mode: str = "f
         )
     except Exception as exc:
         print(f"[factcheck] (could not save report: {exc})")
+    episode = _independent_review_and_polish(episode)
+    return episode
+
+
+def _independent_review_and_polish(episode: Dict) -> Dict:
+    """Independent Gemini API editor pass (for Tier-3 fallback) applying personas.md 5-point review."""
+    try:
+        client = _get_client()
+        personas_path = Path(__file__).resolve().parent / "personas.md"
+        personas_text = personas_path.read_text(encoding="utf-8") if personas_path.exists() else ""
+
+        flat_refs = []
+        lines = []
+        idx = 0
+        for seg in episode.get("segments", []):
+            for turn in seg.get("dialogue", []):
+                idx += 1
+                flat_refs.append(turn)
+                lines.append(f"[{idx:03d}] {turn['speaker']}: {turn['text']}")
+        if not lines:
+            return episode
+
+        prompt = f"""你是台灣財經科技 Podcast 的獨立審稿總編輯與第一位聽眾。請只依下方節目規範逐句檢查腳本，找出真正需要修正的句子並回傳精簡 JSON 陣列（不需改動的句子不要回傳）。
+
+【節目規範】
+{personas_text}
+
+【重點檢查 5 項】
+1. 前後矛盾、重複主題、不自然跳題
+2. 打破第四面牆（唸出節目分段規則或結尾報菜名）
+3. 生硬書面語或中國大陸用語 → 改為道地台灣老友聊天口吻
+4. 違反人設或禁詞（不可寫成夫妻同住、無「哈哈/呵呵」、無單字「對，/對！」開頭、用「越來越」、無台灣國內政治）
+5. TTS 唸稿地雷（超過 90 字的超長句縮短、羅馬數字改阿拉伯數字、易誤讀簡稱）
+
+【逐句腳本】
+{chr(10).join(lines)}
+
+請只輸出純 JSON 陣列，格式如下（最多修正 30 句最關鍵問題，沒問題則回傳 []）：
+[{{"idx": 12, "text": "修正後的完整台詞（保留原講者語氣）"}}]
+"""
+        print(f"[reviewer-api] Running independent Gemini API review pass on {len(flat_refs)} turns...", flush=True)
+        resp = client.models.generate_content(
+            model=SCRIPT_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.2),
+        )
+        raw = (resp.text or "").strip()
+        m = re.search(r"```(?:json)?\s*(\[.*?\])\s*```", raw, re.DOTALL)
+        jstr = m.group(1) if m else raw
+        if not jstr.startswith("["):
+            s, e = jstr.find("["), jstr.rfind("]")
+            if s != -1 and e != -1:
+                jstr = jstr[s : e + 1]
+        patches = json.loads(jstr)
+        applied = 0
+        for item in patches:
+            ti = int(item.get("idx", 0)) - 1
+            new_txt = _sanitize_taiwan_terms(str(item.get("text", "")).strip())
+            if 0 <= ti < len(flat_refs) and 6 <= len(new_txt) <= 110:
+                flat_refs[ti]["text"] = new_txt
+                applied += 1
+        episode["total_chars"] = sum(len(t["text"]) for t in flat_refs)
+        print(f"[reviewer-api] Applied {applied} editorial fixes (total {episode['total_chars']} chars).", flush=True)
+    except Exception as exc:
+        print(f"[reviewer-api] Skipped independent review pass due to error: {exc}", flush=True)
     return episode
 
 
