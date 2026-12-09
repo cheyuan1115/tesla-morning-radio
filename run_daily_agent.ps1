@@ -35,13 +35,35 @@ git pull --ff-only origin main 2>&1 | Out-Null
 $tsStart = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $LogFile -Value "===== [$tsStart] Starting daily agy radio run =====" -Encoding UTF8
 
-$prompt = Get-Content -Path $PromptFile -Raw -Encoding UTF8
+$todayStr = Get-Date -Format "yyyy-MM-dd"
+$todayMp3 = Join-Path $OutputDir "${todayStr}_eric_peggy_final.mp3"
+$dailyPrompt = "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全部步驟，不要跳過任何一步。"
 
-# Run agy non-interactively and capture all output to daily_agent.log
-& $AgyExe --dangerously-skip-permissions --print-timeout 130m --print "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全部步驟，不要跳過任何一步。" 2>&1 | ForEach-Object {
+# Tier 1: Primary agy model (full Spotify + YouTube 24fps NVENC pipeline)
+& $AgyExe --dangerously-skip-permissions --print-timeout 130m --print $dailyPrompt 2>&1 | ForEach-Object {
     Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
 }
 $exitCode = $LASTEXITCODE
+
+# Tier 2: Fallback to alternate agy model pool if Tier 1 failed (e.g. primary quota exhausted)
+if (($exitCode -ne 0) -and -not (Test-Path $todayMp3)) {
+    $tsFb1 = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    Add-Content -Path $LogFile -Value "===== [$tsFb1] Tier 1 failed (exit=$exitCode); retrying with --model gemini-3-flash =====" -Encoding UTF8
+    & $AgyExe --dangerously-skip-permissions --model gemini-3-flash --print-timeout 130m --print $dailyPrompt 2>&1 | ForEach-Object {
+        Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
+    }
+    $exitCode = $LASTEXITCODE
+}
+
+# Tier 3: Ultimate API fallback (bypass agy entirely using GEMINI_API_KEY in .env so Spotify NEVER misses a day)
+if (($exitCode -ne 0) -and -not (Test-Path $todayMp3)) {
+    $tsFb2 = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    Add-Content -Path $LogFile -Value "===== [$tsFb2] Tier 2 failed (exit=$exitCode); falling back to direct Gemini API pipeline =====" -Encoding UTF8
+    & (Join-Path $ProjectDir ".venv\Scripts\python.exe") (Join-Path $ProjectDir "run_win_couple_episode.py") --out $todayMp3 --publish 2>&1 | ForEach-Object {
+        Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
+    }
+    $exitCode = $LASTEXITCODE
+}
 
 $tsEnd = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $LogFile -Value "===== [$tsEnd] Finished daily agy radio run (exit=$exitCode) =====" -Encoding UTF8
