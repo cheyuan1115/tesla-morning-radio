@@ -45,11 +45,21 @@ $dailyPrompt = "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全�
 }
 $exitCode = $LASTEXITCODE
 
-# Tier 2: Fallback to alternate agy model pool if Tier 1 failed (e.g. primary quota exhausted)
+# Tier 2a: Fallback to separate Claude quota pool if Tier 1 failed
 if (($exitCode -ne 0) -and -not (Test-Path $todayMp3)) {
     $tsFb1 = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    Add-Content -Path $LogFile -Value "===== [$tsFb1] Tier 1 failed (exit=$exitCode); retrying with --model gemini-3-flash =====" -Encoding UTF8
-    & $AgyExe --dangerously-skip-permissions --model gemini-3-flash --print-timeout 130m --print $dailyPrompt 2>&1 | ForEach-Object {
+    Add-Content -Path $LogFile -Value "===== [$tsFb1] Tier 1 failed (exit=$exitCode); retrying with --model 'Claude Sonnet 5.5 (Medium)' =====" -Encoding UTF8
+    & $AgyExe --dangerously-skip-permissions --model "Claude Sonnet 5.5 (Medium)" --print-timeout 130m --print $dailyPrompt 2>&1 | ForEach-Object {
+        Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
+    }
+    $exitCode = $LASTEXITCODE
+}
+
+# Tier 2b: Fallback to lightweight Gemini Carbon pool if Tier 2a also failed
+if (($exitCode -ne 0) -and -not (Test-Path $todayMp3)) {
+    $tsFb1b = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    Add-Content -Path $LogFile -Value "===== [$tsFb1b] Tier 2a failed (exit=$exitCode); retrying with --model 'Gemini 4 Carbon (Medium)' =====" -Encoding UTF8
+    & $AgyExe --dangerously-skip-permissions --model "Gemini 4 Carbon (Medium)" --print-timeout 130m --print $dailyPrompt 2>&1 | ForEach-Object {
         Add-Content -Path $LogFile -Value ($_.ToString()) -Encoding UTF8
     }
     $exitCode = $LASTEXITCODE
