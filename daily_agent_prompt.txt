@@ -3,9 +3,10 @@
 1. 讀取 `personas.md`，嚴格遵守裡面的 **3 大段節目藍圖**、Peggy & Eric 老友搭檔人設與所有口語發音鐵則。
 2. 確認今天台灣日期（YYYY-MM-DD）與星期幾。先檢查 `origin/gh-pages` 是否已有今天的 `{YYYY-MM-DD}.mp3`，若已存在則跳過。
 3. 依星期幾抓取素材：
-   - 週一～週五：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`，並**必須**用 `search_web` 查證最新交易日美股三大指數（道瓊、標普 500、那斯達克與費半）確切收盤點數與漲跌幅（不可只寫正常開收盤）。
-   - 週六：用 `news_fetcher.py` 的 `fetch_light()` 抓咖啡與生活奇聞（標題前綴 `【週六輕鬆聊】`）。
-   - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（標題前綴 `【週日輕鬆聊】`）。
+   - 週二～週五：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`，並**必須**用 `search_web` 查證「昨晚」美股四大指數（道瓊、標普 500、那斯達克、費半）確切收盤點數與漲跌幅（若遇美國國定假日休市則明確說明休市並改報前瞻）。
+   - 週一：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`；因美國週末休市無昨晚盤勢，改用 `search_web` 查證**上週五美股收盤回顧與本週重大財經前瞻**（絕不可說「昨晚美股收盤」）。
+   - 週六：用 `news_fetcher.py` 的 `fetch_light()` 抓咖啡與生活奇聞（標題前綴 `【週六輕鬆聊】`，不報美股）。
+   - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（標題前綴 `【週日輕鬆聊】`，不報美股）。
 4. 撰寫 3 大段完整對談腳本（**目標 7,000～7,600 字、硬上限 7,800 字**，確保成品控制在 **25～28 分鐘、嚴格不超過 30 分鐘**），存成 `output/{YYYY-MM-DD}_agent_script.json` 與 `output/{YYYY-MM-DD}_agent_script.md`。
 5. **獨立審稿關卡（必做）**：呼叫一個獨立的審稿 subagent（不帶原始新聞素材，只讀 `personas.md` 與剛產出的腳本 `.md`/`.json`），以「總編輯＋第一位聽眾」視角逐句檢查並回報需要修改的行號與改寫建議，重點抓 5 件事：
    - 重複主題或前後矛盾（例如前面說四則、後面講成三則）
