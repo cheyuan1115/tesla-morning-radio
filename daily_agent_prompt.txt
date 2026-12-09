@@ -3,7 +3,7 @@
 1. 讀取 `personas.md`，嚴格遵守裡面的 **3 大段節目藍圖**、Peggy & Eric 老友搭檔人設與所有口語發音鐵則。
 2. 確認今天台灣日期（YYYY-MM-DD）與星期幾。先檢查 `origin/gh-pages` 是否已有今天的 `{YYYY-MM-DD}.mp3`，若已存在則跳過。
 3. 依星期幾抓取素材：
-   - 週一～週五：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`，必要時用 `search_web` 查證重要美股數字與頭條。
+   - 週一～週五：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`，並**必須**用 `search_web` 查證最新交易日美股三大指數（道瓊、標普 500、那斯達克與費半）確切收盤點數與漲跌幅（不可只寫正常開收盤）。
    - 週六：用 `news_fetcher.py` 的 `fetch_light()` 抓咖啡與生活奇聞（標題前綴 `【週六輕鬆聊】`）。
    - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（標題前綴 `【週日輕鬆聊】`）。
 4. 撰寫 3 大段完整對談腳本（**目標 7,000～7,600 字、硬上限 7,800 字**，確保成品控制在 **25～28 分鐘、嚴格不超過 30 分鐘**），存成 `output/{YYYY-MM-DD}_agent_script.json` 與 `output/{YYYY-MM-DD}_agent_script.md`。
@@ -14,7 +14,7 @@
    - 人設與禁詞（絕不寫成夫妻同住、無 `哈哈/呵呵`、無單字 `對，/對！` 開頭、用 `越來越`、無台灣國內政治）
    - TTS 唸稿地雷（超過 90 字的超長句、易誤讀破音字、羅馬數字改阿拉伯數字）
    主 agent 依審稿意見直接修正 `output/{YYYY-MM-DD}_agent_script.json` 與 `.md` 後才進入合成。
-6. 快速驗證字數達標、0 禁詞、0 超長句後，執行合成與發佈（Mac 跑 `run_local_couple_episode.py`，Windows 4070 跑 `run_win_couple_episode.py`）：
+6. 快速驗證字數達標（7,000～7,800 字）、0 禁詞、0 超長句、**0 連續同講者（含跨段交接須嚴格交替）**後，執行合成與發佈（Mac 跑 `run_local_couple_episode.py`，Windows 4070 跑 `run_win_couple_episode.py`）：
    `--reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
 7. **YouTube 影片產出與公開上傳（早安咖啡聊世界）**：
    - 依剛完成的 `output/{YYYY-MM-DD}_agent_script.json` 撰寫新聞編輯級簡報分鏡檔 `output/{YYYY-MM-DD}_yt_beats.json`（約 50～65 張卡片，覆蓋所有 0-based 對話編號 `t0`～`t1`，格式參考 `yt_video/beats_2026-12-08.json`）。
