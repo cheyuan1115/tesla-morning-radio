@@ -149,7 +149,8 @@ def _generate_batch_sdxl(beats: list, ai_queue: list):
         pipe.scheduler.config, timestep_spacing="trailing"
     )
     pipe.to("cuda")
-    pipe.enable_vae_tiling()
+    if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
+        pipe.vae.enable_tiling()
 
     neg = (
         "text, watermark, logo, signature, blurry, low quality, worst quality, "
