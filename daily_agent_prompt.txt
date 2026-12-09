@@ -6,7 +6,7 @@
    - 週一～週五：執行 `news_fetcher.py` 抓取 `fetch_all_news()` 與 `fetch_us_market_status()`，必要時用 `search_web` 查證重要美股數字與頭條。
    - 週六：用 `news_fetcher.py` 的 `fetch_light()` 抓咖啡與生活奇聞（標題前綴 `【週六輕鬆聊】`）。
    - 週日：用 `dub_pipeline.py` 的 `pick_fresh_episodes(1)` 挑 1 集未播過的 No Stupid Questions，用 `fetch_episode_clean(slug)` 抓乾淨全文並 `mark_used([slug])`（標題前綴 `【週日輕鬆聊】`）。
-4. 撰寫 3 大段完整對談腳本（8,500～9,500 字，約 30 分鐘），存成 `output/{YYYY-MM-DD}_agent_script.json` 與 `output/{YYYY-MM-DD}_agent_script.md`。
+4. 撰寫 3 大段完整對談腳本（**目標 7,000～7,600 字、硬上限 7,800 字**，確保成品控制在 **25～28 分鐘、嚴格不超過 30 分鐘**），存成 `output/{YYYY-MM-DD}_agent_script.json` 與 `output/{YYYY-MM-DD}_agent_script.md`。
 5. **獨立審稿關卡（必做）**：呼叫一個獨立的審稿 subagent（不帶原始新聞素材，只讀 `personas.md` 與剛產出的腳本 `.md`/`.json`），以「總編輯＋第一位聽眾」視角逐句檢查並回報需要修改的行號與改寫建議，重點抓 5 件事：
    - 重複主題或前後矛盾（例如前面說四則、後面講成三則）
    - 打破第四面牆（把節目規則、分段名稱唸進台詞，或結尾報菜名）
