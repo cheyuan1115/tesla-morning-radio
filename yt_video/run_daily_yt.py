@@ -14,6 +14,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 YT_DIR = REPO_DIR / "yt_video"
+if str(YT_DIR) not in sys.path:
+    sys.path.insert(0, str(YT_DIR))
 SRC_DIR = YT_DIR / "src"
 PUB_DIR = YT_DIR / "public"
 OUT_DIR = REPO_DIR / "output"
@@ -210,9 +212,11 @@ def mix_audio_and_build_storyboard(date_str: str, script_path: Path, work_dir: P
         if captions:
             captions[-1]["end"] = round(tm["end"], 2)
 
-    # Load & lint editorial beats
+    # Load & lint editorial beats, then resolve 3-track images (news_ref / ai_gen / library)
     raw_beats = json.loads(beats_path.read_text(encoding="utf-8"))
     lint_beats(raw_beats)
+    from image_resolver import resolve_beat_images
+    raw_beats = resolve_beat_images(date_str, raw_beats)
 
     final_beats = []
     cut_times = []

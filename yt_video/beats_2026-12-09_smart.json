@@ -1,0 +1,910 @@
+[
+  {
+    "t0": 0,
+    "t1": 1,
+    "type": "chapter_title",
+    "chapter": "週三早安開場",
+    "badge": "2026.12.09（三）",
+    "headline": "早安咖啡聊世界",
+    "sub": "美股反彈半導體獨黑・輝達走私大案・AI加密紅線・NewJeans兩人回歸",
+    "image": "brand_coffee.jpg",
+    "accent": "#38bdf8",
+    "theme": "navy"
+  },
+  {
+    "t0": 2,
+    "t1": 3,
+    "type": "trend_chart",
+    "chapter": "美股反彈半導體獨黑",
+    "chartTitle": "週二美股三大指數反彈",
+    "chartFooter": "道瓊收 50,739 點（+0.63%）・標普收 7,257 點（+0.48%）",
+    "direction": "up",
+    "headline": "科技股止跌帶動大盤翻紅",
+    "points": [
+      "道瓊反彈 0.63%，重站五萬點上方",
+      "標普漲 0.48%，大盤賣壓明顯趨緩"
+    ],
+    "accent": "#34d399",
+    "theme": "teal"
+  },
+  {
+    "t0": 4,
+    "t1": 5,
+    "type": "stat_pop",
+    "chapter": "美股反彈半導體獨黑",
+    "statLabel": "那斯達克單日反彈",
+    "statValue": "+0.84%",
+    "statSub": "重返兩萬四千點大關，收 24,026 點",
+    "headline": "那斯達克領漲但族群分歧",
+    "points": [
+      "大型科技權值股率先吸引買盤回流",
+      "盤面卻有單一關鍵族群逆勢收黑"
+    ],
+    "accent": "#34d399",
+    "theme": "teal"
+  },
+  {
+    "t0": 6,
+    "t1": 7,
+    "type": "stat_pop",
+    "chapter": "美股反彈半導體獨黑",
+    "statLabel": "費城半導體逆勢收黑",
+    "statValue": "-0.65%",
+    "statSub": "輝達失守 130 美元・台積電 ADR 跌近 1%",
+    "headline": "晶片族群無緣本波反彈",
+    "points": [
+      "輝達續跌 0.77%，晶片股賣壓未歇",
+      "台積電 ADR 同步承壓小跌近 1%"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 8,
+    "t1": 9,
+    "type": "stat_pop",
+    "chapter": "美股反彈半導體獨黑",
+    "statLabel": "美超微單日重挫",
+    "statValue": "-3.2%",
+    "statSub": "受美國司法部晶片走私起訴書衝擊",
+    "headline": "美超微領跌半導體族群",
+    "points": [
+      "美國司法部最新起訴書點名高層涉案",
+      "晶片出口合規風暴再度撼動供應鏈"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 10,
+    "t1": 12,
+    "type": "photo_card",
+    "chapter": "聯準會利率決議前夕",
+    "badge": "總體經濟焦點",
+    "headline": "美債殖利率緊貼 5% 大關",
+    "points": [
+      "聯準會台灣時間明天凌晨公布決議",
+      "市場篤定升息一碼，神經依舊緊繃"
+    ],
+    "image": "wallstreet.jpg",
+    "photoCaption": "華爾街屏息等待聯準會最新利率聲明",
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 13,
+    "t1": 15,
+    "type": "stat_pop",
+    "chapter": "聯準會利率決議前夕",
+    "statLabel": "看春天前再升息比例",
+    "statValue": "67%",
+    "statSub": "三分之二受訪專家估一月或三月續升",
+    "headline": "華爾街驚見春季再升息警報",
+    "points": [
+      "美媒調查 29 位基金經理與經濟學家",
+      "本週升一碼外，多數預期春天再加碼"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 16,
+    "t1": 19,
+    "type": "takeaway_card",
+    "chapter": "聯準會利率決議前夕",
+    "badge": "通膨頑強警訊",
+    "headline": "油價回落難解全面通膨",
+    "points": [
+      "72% 專家指通膨已擴散至商品與服務",
+      "十月 PCE 年增 3.8%，遠高於目標",
+      "新主席華許正面臨抗通膨信譽大考"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 20,
+    "t1": 23,
+    "type": "vs_split",
+    "chapter": "聯準會利率決議前夕",
+    "headline": "華爾街對前景既期待又怕傷害",
+    "leftTitle": "高利率恐撐到後年",
+    "leftColor": "#fb7185",
+    "leftPoints": [
+      "明年底利率估停在 4.3%",
+      "真正降息恐待 2028 年"
+    ],
+    "rightTitle": "看好 AI 生產力紅利",
+    "rightColor": "#34d399",
+    "rightPoints": [
+      "83% 估拉高 0.5% 生產力",
+      "同時仍憂心 AI 泡沫風險"
+    ],
+    "accent": "#38bdf8",
+    "theme": "navy"
+  },
+  {
+    "t0": 24,
+    "t1": 28,
+    "type": "vs_split",
+    "chapter": "聯準會利率決議前夕",
+    "headline": "逐字稿改革引爆聯準會論戰",
+    "leftTitle": "華許推動閉門直球辯論",
+    "leftColor": "#38bdf8",
+    "leftPoints": [
+      "檢討五年後公開逐字稿",
+      "終結官員照稿唸官腔文化"
+    ],
+    "rightTitle": "傳統派憂心淪為黑箱",
+    "rightColor": "#fbbf24",
+    "rightPoints": [
+      "批改革形同逃避公眾監督",
+      "透明度與坦率間難以平衡"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 29,
+    "t1": 30,
+    "type": "stat_pop",
+    "chapter": "全球債務衝破天際",
+    "statLabel": "全球總債務創歷史天價",
+    "statValue": "372 兆美元",
+    "statSub": "佔全球 GDP 近 311%，Q3 單季暴增 6 兆",
+    "headline": "全球借貸規模再創歷史紀錄",
+    "points": [
+      "今年前九個月全球新增債務逾 16 兆",
+      "美中兩大經濟體與新興市場同步狂借"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 31,
+    "t1": 33,
+    "type": "photo_card",
+    "chapter": "全球債務衝破天際",
+    "badge": "全球資金搶奪戰",
+    "headline": "政府與 AI 巨頭同池搶錢",
+    "points": [
+      "各國為國防能源舉債，巨頭發債蓋機房",
+      "債務比看似平穩實為高通膨撐出假象"
+    ],
+    "image": "trading.jpg",
+    "photoCaption": "高利率與龐大資本支出推升全球融資成本",
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 34,
+    "t1": 36,
+    "type": "chapter_title",
+    "chapter": "輝達晶片走私大案",
+    "badge": "半導體震撼彈",
+    "headline": "美首起輝達晶片走私起訴",
+    "sub": "紐約南區檢方重拳出手，揭開 25 億美元暗黑供應鏈",
+    "image": "chip.jpg",
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 37,
+    "t1": 39,
+    "type": "photo_card",
+    "chapter": "輝達晶片走私大案",
+    "badge": "白手套曝光",
+    "headline": "新加坡雲端商遭定調白手套",
+    "points": [
+      "檢方加碼起訴中國電子公司執行長",
+      "指新加坡雲端商暗助偷運管制伺服器"
+    ],
+    "image": "chip.jpg",
+    "photoCaption": "檢方指該公司自 2024 年起協助轉運管制技術",
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 40,
+    "t1": 42,
+    "type": "takeaway_card",
+    "chapter": "輝達晶片走私大案",
+    "badge": "踩爆國安紅線",
+    "headline": "被告企業竟涉中國軍工體系",
+    "points": [
+      "起訴書指被告公司與中國軍方具關聯",
+      "一邊生產雷達與飛彈系統關鍵零組件",
+      "一邊籌資調度受管制的 AI 運算晶片"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 43,
+    "t1": 45,
+    "type": "stat_pop",
+    "chapter": "輝達晶片走私大案",
+    "statLabel": "涉案走私伺服器總值",
+    "statValue": "25 億美元",
+    "statSub": "美超微共同創辦人與前台灣主管同列共謀",
+    "headline": "美超微前高層捲入走私共謀",
+    "points": [
+      "今年初已起訴共同創辦人與台灣前主管",
+      "伺服器內塞滿管制級輝達高階繪圖晶片"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 46,
+    "t1": 49,
+    "type": "takeaway_card",
+    "chapter": "輝達晶片走私大案",
+    "badge": "諜戰級掉包計",
+    "headline": "假模型伺服器竟用來騙稽核",
+    "points": [
+      "透過多家空殼人頭公司層層轉手過水",
+      "現場擺放無法開機的假機台應付盤點",
+      "涉施壓合規團隊加速放行後偷洗進中國"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 50,
+    "t1": 51,
+    "type": "vs_split",
+    "chapter": "輝達晶片走私大案",
+    "headline": "三名被告司法處境大不同",
+    "leftTitle": "在美等待受審",
+    "leftColor": "#fbbf24",
+    "leftPoints": [
+      "美超微共同創辦人候審",
+      "公司股價重挫逾 3%"
+    ],
+    "rightTitle": "遭列通緝逃犯",
+    "rightColor": "#fb7185",
+    "rightPoints": [
+      "前台灣區業務主管在逃",
+      "中國電子公司執行長通緝"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 52,
+    "t1": 55,
+    "type": "photo_card",
+    "chapter": "輝達晶片走私大案",
+    "badge": "國會壓力升溫",
+    "headline": "起訴書讓黃仁勳聽證處境尷尬",
+    "points": [
+      "輝達未遭起訴且去年六月已封殺對方",
+      "美媒加碼踢爆對方多名員工接觸國安部"
+    ],
+    "image": "office.jpg",
+    "photoCaption": "黃仁勳上週才在參議院稱不認為對方走私晶片",
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 56,
+    "t1": 58,
+    "type": "takeaway_card",
+    "chapter": "輝達晶片走私大案",
+    "badge": "供應鏈合規警報",
+    "headline": "東南亞堵死後走私改道歐洲",
+    "points": [
+      "台灣伺服器代工廠出貨審查將更趨嚴格",
+      "金融時報揭走私集團轉向歐洲轉運晶片",
+      "晶片出口貓捉老鼠攻防戰恐將長期化"
+    ],
+    "accent": "#38bdf8",
+    "theme": "navy"
+  },
+  {
+    "t0": 59,
+    "t1": 61,
+    "type": "chapter_title",
+    "chapter": "AI 資安紅線升溫",
+    "badge": "科技安全警報",
+    "headline": "AI大廠急禁破解主流加密",
+    "sub": "新一代模型數學突破太快，連白帽駭客權限都一刀封殺",
+    "image": "office.jpg",
+    "accent": "#a78bfa",
+    "theme": "plum",
+    "image_mode": "ai_gen",
+    "image_prompt": "Dark modern cybersecurity server room with glowing amber digital encryption matrix light reflections on glass panels"
+  },
+  {
+    "t0": 62,
+    "t1": 65,
+    "type": "takeaway_card",
+    "chapter": "AI 資安紅線升溫",
+    "badge": "史無前例封殺",
+    "headline": "連自家認證白帽駭客都禁碰",
+    "points": [
+      "即刻禁止用戶以主力模型研究加密漏洞",
+      "頂尖資安專家計畫成員首度遭一刀封殺",
+      "新模型連破困擾數學家數十年的難題"
+    ],
+    "accent": "#a78bfa",
+    "theme": "plum"
+  },
+  {
+    "t0": 66,
+    "t1": 70,
+    "type": "photo_card",
+    "chapter": "AI 資安紅線升溫",
+    "badge": "密碼學防線告急",
+    "headline": "美情報機構急催升級後量子",
+    "points": [
+      "國安局罕見發警訊，加密貨幣應聲跳水",
+      "銀行與聯邦航空總署同步緊急修補漏洞"
+    ],
+    "image": "trading.jpg",
+    "photoCaption": "開發商坦承寧可暫時誤傷學術研究也要先上鎖",
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 71,
+    "t1": 75,
+    "type": "takeaway_card",
+    "chapter": "AI 資安紅線升溫",
+    "badge": "微軟總裁專訪警告",
+    "headline": "微軟示警人類正過借來的時間",
+    "points": [
+      "最快 2027 年將出現更難控制的新模型",
+      "失控恐癱瘓城市供水電網或洗劫小銀行",
+      "反問全球是否要等大災難發生才監管"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 76,
+    "t1": 79,
+    "type": "stat_pop",
+    "chapter": "AI 資安紅線升溫",
+    "statLabel": "諾貝爾得主與反核領袖連署",
+    "statValue": "35+ 位",
+    "statSub": "直接致信 OpenAI 與 Anthropic 工程師",
+    "headline": "反核前輩籲工程師白紙寫紅線",
+    "points": [
+      "四個諾貝爾和平獎反核組織共同連署",
+      "呼籲研發人員一旦公司越線就勇敢吹哨"
+    ],
+    "accent": "#a78bfa",
+    "theme": "plum"
+  },
+  {
+    "t0": 80,
+    "t1": 83,
+    "type": "chapter_title",
+    "chapter": "中東火藥庫升溫",
+    "badge": "地緣政治焦點",
+    "headline": "美宣告伊朗陷入經濟蕭條",
+    "sub": "經濟放逐行動滿百日・卡達船遇襲・黎巴嫩全國大罷工",
+    "image": "jerusalem.jpg",
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 84,
+    "t1": 87,
+    "type": "stat_pop",
+    "chapter": "中東火藥庫升溫",
+    "statLabel": "美財政部估伊朗 GDP 跌幅",
+    "statValue": "-25%",
+    "statSub": "史上首次海上「一艘運油船都沒有」",
+    "headline": "海上封鎖掐斷伊朗石油命脈",
+    "points": [
+      "荷姆茲海峽嚴密封鎖重創德黑蘭財源",
+      "里亞爾狂貶，伊朗總統坦承民生困頓"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 88,
+    "t1": 90,
+    "type": "photo_card",
+    "chapter": "中東火藥庫升溫",
+    "badge": "經濟絞殺加速",
+    "headline": "美財長引名言指崩盤已加速",
+    "points": [
+      "國際油價回落但美方經濟施壓反增無減",
+      "引海明威名言形容伊朗進入破產加速期"
+    ],
+    "image": "ocean.jpg",
+    "photoCaption": "波斯灣海上封鎖持續重創伊朗能源出口",
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 91,
+    "t1": 93,
+    "type": "takeaway_card",
+    "chapter": "中東火藥庫升溫",
+    "badge": "中東外交危機",
+    "headline": "卡達天然氣船遭襲重創調停",
+    "points": [
+      "卡達一向為美伊之間最關鍵居中調停人",
+      "液化天然氣運輸船遇襲令外交圈震撼",
+      "專家警告海上衝突恐助長雙方鷹派抬頭"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 94,
+    "t1": 97,
+    "type": "photo_card",
+    "chapter": "黎巴嫩全國大罷工",
+    "badge": "爆裂物查緝引爆衝突",
+    "headline": "查獲爆裂物送審點燃真主黨怒火",
+    "points": [
+      "十月攔查爆裂物廂型車並起訴 13 人",
+      "黎巴嫩內閣拍板移送最高國安司法機構"
+    ],
+    "image": "jerusalem.jpg",
+    "photoCaption": "貝魯特政府與真主黨武裝權力對決白熱化",
+    "accent": "#fb7185",
+    "theme": "crimson",
+    "image_mode": "ai_gen",
+    "image_prompt": "Quiet commercial boulevard in Beirut Lebanon at dusk with closed metal shop shutters during a citywide strike under dramatic clouds"
+  },
+  {
+    "t0": 98,
+    "t1": 100,
+    "type": "vs_split",
+    "chapter": "黎巴嫩全國大罷工",
+    "headline": "黎巴嫩政府強硬劃下政治紅線",
+    "leftTitle": "黎巴嫩總統立場",
+    "leftColor": "#38bdf8",
+    "leftPoints": [
+      "強調移送審理絕無回頭路",
+      "容許政黨但反對擁槍武裝"
+    ],
+    "rightTitle": "真主黨強硬反撲",
+    "rightColor": "#fb7185",
+    "rightPoints": [
+      "主張爆裂物用於對抗以軍",
+      "要求撤回起訴並釋放被告"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 101,
+    "t1": 103,
+    "type": "takeaway_card",
+    "chapter": "黎巴嫩全國大罷工",
+    "badge": "貝魯特街頭動盪",
+    "headline": "機場封路加罷工苦了一般民眾",
+    "points": [
+      "支持者連日燒輪胎堵住貝魯特機場要道",
+      "真主黨號召週三上午啟動全國大罷工",
+      "當地生計受創，外界憂心重演內戰風險"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 104,
+    "t1": 107,
+    "type": "chapter_title",
+    "chapter": "華府關門大限攤牌",
+    "badge": "美國政經焦點",
+    "headline": "預算週五到期川普祭撤軍籌碼",
+    "sub": "聯邦政府關門危機牽動北約駐軍、烏克蘭軍援與航空修法",
+    "image": "capitol.jpg",
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 108,
+    "t1": 112,
+    "type": "vs_split",
+    "chapter": "華府關門大限攤牌",
+    "headline": "預算僵局讓烏克蘭成最大籌碼",
+    "leftTitle": "白宮與五角大廈施壓",
+    "leftColor": "#fb7185",
+    "leftPoints": [
+      "威脅撤回亞歐非海外美軍",
+      "國防部已擬停援烏克蘭草案"
+    ],
+    "rightTitle": "烏克蘭急喊話求援",
+    "rightColor": "#38bdf8",
+    "rightPoints": [
+      "俄軍加強空襲且防空見底",
+      "澤倫斯基強調烏方是受害者"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 113,
+    "t1": 114,
+    "type": "stat_pop",
+    "chapter": "美國航空安全修法",
+    "statLabel": "2025 華府空中相撞罹難人數",
+    "statValue": "67 人",
+    "statSub": "家屬在國會前排 67 張空椅促修法",
+    "headline": "血淚悲劇催生跨黨派救命法案",
+    "points": [
+      "美國航空客機與黑鷹直升機去年撞機",
+      "國會兩黨罕見合作力拚年底完成立法"
+    ],
+    "accent": "#38bdf8",
+    "theme": "navy"
+  },
+  {
+    "t0": 115,
+    "t1": 117,
+    "type": "takeaway_card",
+    "chapter": "美國航空安全修法",
+    "badge": "軍民空域統一規範",
+    "headline": "擁擠空域軍民機全面強制裝防撞",
+    "points": [
+      "民航與軍機除極機密任務外須裝定位",
+      "整合國家運輸安全委員會 50 項建議",
+      "可望隨避免政府關門法案本週過關"
+    ],
+    "accent": "#34d399",
+    "theme": "teal"
+  },
+  {
+    "t0": 118,
+    "t1": 122,
+    "type": "vs_split",
+    "chapter": "美國人口下滑爭議",
+    "headline": "美國人口首見下滑引兩極解讀",
+    "leftTitle": "白宮歡呼重大勝利",
+    "leftColor": "#fbbf24",
+    "leftPoints": [
+      "社群慶祝史上首見人口減少",
+      "視為驅逐外籍居民政績展現"
+    ],
+    "rightTitle": "布魯金斯學會急示警",
+    "rightColor": "#fb7185",
+    "rightPoints": [
+      "估 2029 年恐減 170 萬人",
+      "衝擊 GDP 與社安醫保財源"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 123,
+    "t1": 125,
+    "type": "photo_card",
+    "chapter": "倫敦街頭藝術致敬",
+    "badge": "英國文化暖流",
+    "headline": "班克西用監視器畫出米高肯恩",
+    "points": [
+      "93 歲英國傳奇影帝上週於倫敦辭世",
+      "班克西在倫敦白廳磚牆留極簡致敬作"
+    ],
+    "image": "berlin.jpg",
+    "photoCaption": "倫敦白廳班克西監視器塗鴉",
+    "accent": "#a78bfa",
+    "theme": "plum",
+    "image_mode": "news_ref",
+    "source_url": "https://abcnews.com/International/wireStory/banksy-sees-eyes-michael-caine-security-cameras-tribute-138731410",
+    "image_credit": "ABC News / AP",
+    "image_prompt": "London red brick wall with two minimalist CCTV security cameras painted into stylized stencil street art eyes, overcast British daylight"
+  },
+  {
+    "t0": 126,
+    "t1": 128,
+    "type": "takeaway_card",
+    "chapter": "倫敦街頭藝術致敬",
+    "badge": "極簡神來一筆",
+    "headline": "兩支灰色監視器化身微垂雙眼",
+    "points": [
+      "直接借用牆面原有監視器當招牌眼皮",
+      "下方僅噴上圓弧鼻與招牌微笑嘴角",
+      "貼文公開後瞬間吸引大批影迷打卡"
+    ],
+    "accent": "#a78bfa",
+    "theme": "plum"
+  },
+  {
+    "t0": 129,
+    "t1": 132,
+    "type": "takeaway_card",
+    "chapter": "倫敦街頭藝術致敬",
+    "badge": "雙重幽默彩蛋",
+    "headline": "致敬情報員經典又偷酸監控",
+    "points": [
+      "呼應 1965 年影帝演情報員監控成名作",
+      "打卡影迷與作畫本人都被監視器拍下",
+      "完美融合哀悼致敬與班克西式冷幽默"
+    ],
+    "accent": "#38bdf8",
+    "theme": "navy"
+  },
+  {
+    "t0": 133,
+    "t1": 137,
+    "type": "photo_card",
+    "chapter": "漫畫巨匠辭世",
+    "badge": "流行文化告別",
+    "headline": "美漫大師法蘭克米勒享壽 69 歲",
+    "points": [
+      "代表作含萬惡城市、三百壯士與蝙蝠俠",
+      "八零年代徹底改寫暗黑寫實英雄美學"
+    ],
+    "image": "brooklyn.jpg",
+    "photoCaption": "橫跨 DC 與漫威兩大宇宙的一代宗師謝幕",
+    "accent": "#a78bfa",
+    "theme": "plum",
+    "image_mode": "ai_gen",
+    "image_prompt": "Moody noir graphic novel artist studio desk with black ink pens, dramatic high-contrast monochrome comic storyboard sketches under a warm desk lamp"
+  },
+  {
+    "t0": 138,
+    "t1": 140,
+    "type": "chapter_title",
+    "chapter": "台韓火箭搶進北海道",
+    "badge": "亞洲太空熱潮",
+    "headline": "北海道太空港成東亞發射熱點",
+    "sub": "台灣新創搶頭香插旗，台韓火箭團隊齊聚日本最北端",
+    "image": "spacex.jpg",
+    "accent": "#38bdf8",
+    "theme": "navy",
+    "image_mode": "ai_gen",
+    "image_prompt": "Sleek white orbital space rocket standing upright on a snowy coastal Hokkaido Japan spaceport launchpad at crisp golden sunrise"
+  },
+  {
+    "t0": 141,
+    "t1": 143,
+    "type": "vs_split",
+    "chapter": "台韓火箭搶進北海道",
+    "headline": "為何台韓新創遠赴北海道射火箭",
+    "leftTitle": "台韓本土場地受限",
+    "leftColor": "#fbbf24",
+    "leftPoints": [
+      "人口高度稠密且航道擁擠",
+      "民用發射場址極度難尋"
+    ],
+    "rightTitle": "北海道地理優勢絕佳",
+    "rightColor": "#34d399",
+    "rightPoints": [
+      "往東往南直面開闊太平洋",
+      "砸資擴建衝亞洲太空樞紐"
+    ],
+    "accent": "#34d399",
+    "theme": "teal"
+  },
+  {
+    "t0": 144,
+    "t1": 147,
+    "type": "photo_card",
+    "chapter": "日本交通與供應鏈",
+    "badge": "缺工催生自動化",
+    "headline": "東京地鐵明年拚免駕照自動開",
+    "points": [
+      "週二凌晨實測全自動駕駛列車系統",
+      "未來隨車人員免考駕照僅負責應變"
+    ],
+    "image": "shinjuku.jpg",
+    "photoCaption": "日本鐵道大廠藉自動化技術化解駕駛荒",
+    "accent": "#38bdf8",
+    "theme": "navy",
+    "image_mode": "ai_gen",
+    "image_prompt": "Modern sleek automated Tokyo Metro subway train pulling into a clean brightly lit underground Tokyo station platform"
+  },
+  {
+    "t0": 148,
+    "t1": 149,
+    "type": "takeaway_card",
+    "chapter": "日本交通與供應鏈",
+    "badge": "東南亞擴廠潮",
+    "headline": "日韓巨頭赴東南亞擴建 AI 鏈",
+    "points": [
+      "三星電機與松下赴柬埔寨、泰國擴產",
+      "搶攻 AI 伺服器海量關鍵零組件需求",
+      "加速分散產能卡位雲端巨頭長期訂單"
+    ],
+    "accent": "#34d399",
+    "theme": "teal"
+  },
+  {
+    "t0": 150,
+    "t1": 152,
+    "type": "chapter_title",
+    "chapter": "NewJeans 兩人組回歸",
+    "badge": "亞洲娛樂商業地震",
+    "headline": "超人氣女團五人砍半變雙人組",
+    "sub": "歷經兩年解約訴訟大戰，法院判合約有效後公司正式攤牌",
+    "image": "shinjuku.jpg",
+    "accent": "#a78bfa",
+    "theme": "plum",
+    "image_mode": "ai_gen",
+    "image_prompt": "Vibrant Seoul K-pop concert arena stage at night with dazzling pastel blue and pink stage spotlights over a glowing sea of audience lightsticks"
+  },
+  {
+    "t0": 153,
+    "t1": 156,
+    "type": "vs_split",
+    "chapter": "NewJeans 兩人組回歸",
+    "headline": "五位成員最新動向正式揭曉",
+    "leftTitle": "續掛團名明年回歸",
+    "leftColor": "#34d399",
+    "leftPoints": [
+      "兩位年紀最小成員組雙人團",
+      "已赴海外創作營備戰新專輯"
+    ],
+    "rightTitle": "另三位各自轉向",
+    "rightColor": "#fbbf24",
+    "rightPoints": [
+      "一人轉戰演戲、一人單飛",
+      "另一人遭解約徹底離隊"
+    ],
+    "accent": "#a78bfa",
+    "theme": "plum"
+  },
+  {
+    "t0": 157,
+    "t1": 158,
+    "type": "takeaway_card",
+    "chapter": "NewJeans 兩人組回歸",
+    "badge": "韓國娛樂工業寫照",
+    "headline": "團體品牌握在公司手的商業課",
+    "points": [
+      "團名、商標與音樂版權由經紀公司掌握",
+      "對簿公堂敗訴後團體佈局須依合約走",
+      "兩人組新輯買氣將成全亞洲關注焦點"
+    ],
+    "accent": "#a78bfa",
+    "theme": "plum"
+  },
+  {
+    "t0": 159,
+    "t1": 161,
+    "type": "photo_card",
+    "chapter": "澳洲零售郵政遭駭",
+    "badge": "亞太資安風暴",
+    "headline": "澳洲最大超市遭網攻緊急斷網",
+    "points": [
+      "線上買菜、宅配與會員點數全面停擺",
+      "實體門市照常營業，股價重挫逾 2.5%"
+    ],
+    "image": "sake.jpg",
+    "photoCaption": "零售巨頭緊急隔離系統以防駭客持續擴散",
+    "accent": "#fb7185",
+    "theme": "crimson",
+    "image_mode": "ai_gen",
+    "image_prompt": "Modern Australian supermarket checkout lane dimly lit with glowing red network offline status displays on POS terminals"
+  },
+  {
+    "t0": 162,
+    "t1": 165,
+    "type": "stat_pop",
+    "chapter": "澳洲零售郵政遭駭",
+    "statLabel": "兩大機構外洩顧客總數",
+    "statValue": "1,900 萬筆",
+    "statSub": "超市 1,400 萬會員・澳洲郵政 500 萬客戶",
+    "headline": "半數澳洲人個資恐遭駭客看光",
+    "points": [
+      "澳洲郵政連同 33 萬名員工資料也中招",
+      "所幸金融卡、信用卡與護照資訊未外洩"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 166,
+    "t1": 169,
+    "type": "stat_pop",
+    "chapter": "收包裹奇聞與機器人",
+    "statLabel": "英國收件遇送貨出包比例",
+    "statValue": "71%",
+    "statSub": "年收發 46 億件包裹，官方喊話敲門大聲點",
+    "headline": "英政府喊話快遞員別敷衍閃人",
+    "points": [
+      "司機輕敲兩下亂丟包裹引發民怨沸騰",
+      "對行動不便身障住戶造成極大收件困擾"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 170,
+    "t1": 173,
+    "type": "photo_card",
+    "chapter": "收包裹奇聞與機器人",
+    "badge": "物流科技回歸",
+    "headline": "亞馬遜德州實測爬樓梯送貨機",
+    "points": [
+      "併購瑞士新創打造四足輪式送貨機器人",
+      "能自跳貨車爬台階送貨，客戶可申請退出"
+    ],
+    "image": "drone.jpg",
+    "photoCaption": "時隔四年亞馬遜再推自動化最後一哩配送",
+    "accent": "#38bdf8",
+    "theme": "navy",
+    "image_mode": "ai_gen",
+    "image_prompt": "Futuristic compact white autonomous wheeled delivery robot climbing residential suburban front porch steps carrying a brown cardboard parcel in daylight"
+  },
+  {
+    "t0": 174,
+    "t1": 177,
+    "type": "chapter_title",
+    "chapter": "北韓手機募款造軍艦",
+    "badge": "壓軸東亞奇聞",
+    "headline": "北韓推手機軟體募款造軍艦",
+    "sub": "官媒畫面意外曝光，民眾動動手指就能線上課金贊助國防",
+    "image": "ocean.jpg",
+    "accent": "#fbbf24",
+    "theme": "amber",
+    "image_mode": "ai_gen",
+    "image_prompt": "Dramatic moody maritime shipyard at twilight showing a dark gray steel naval warship hull silhouetted against stormy blue-gray ocean clouds"
+  },
+  {
+    "t0": 178,
+    "t1": 180,
+    "type": "takeaway_card",
+    "chapter": "北韓手機募款造軍艦",
+    "badge": "冷知識揭密",
+    "headline": "號稱全球無稅卻靠愛國樂捐",
+    "points": [
+      "1974 年正式宣布廢除國家稅收制度",
+      "實際改以各類愛國捐款與勞務動員籌資",
+      "軟體內建軍艦、鐵路與教育等募款專區"
+    ],
+    "accent": "#fbbf24",
+    "theme": "amber"
+  },
+  {
+    "t0": 181,
+    "t1": 184,
+    "type": "stat_pop",
+    "chapter": "北韓手機募款造軍艦",
+    "statLabel": "北韓全國受監控手機數",
+    "statValue": "600 萬支",
+    "statSub": "外派勞工須繳九成薪・募款也數位轉型",
+    "headline": "封閉手機網路竟搞線上課金",
+    "points": [
+      "官媒甚至秀出八歲孩童捐款留言作樣板",
+      "手機內容與軟體全程受政府嚴密監控"
+    ],
+    "accent": "#fb7185",
+    "theme": "crimson"
+  },
+  {
+    "t0": 185,
+    "t1": 187,
+    "type": "chapter_title",
+    "chapter": "週三收尾",
+    "badge": "感謝收聽",
+    "headline": "早安咖啡聊世界",
+    "sub": "祝您週三上班順心、開車注意安全，我們明天見！",
+    "image": "brand_coffee.jpg",
+    "accent": "#38bdf8",
+    "theme": "navy"
+  }
+]

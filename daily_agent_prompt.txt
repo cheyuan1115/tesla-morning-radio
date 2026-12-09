@@ -19,6 +19,10 @@
    `--reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
 7. **YouTube 影片產出與公開上傳（早安咖啡聊世界）**：
    - 依剛完成的 `output/{YYYY-MM-DD}_agent_script.json` 撰寫新聞編輯級簡報分鏡檔 `output/{YYYY-MM-DD}_yt_beats.json`（約 50～65 張卡片，覆蓋所有 0-based 對話編號 `t0`～`t1`，格式參考 `yt_video/beats_2026-12-08.json`）。
-   - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話；圖片僅選用 `yt_video/public/` 既有 `.jpg`（開場與收尾用 `brand_coffee.jpg`）。
+   - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話。
+   - **三軌智慧配圖規則**（僅 `chapter_title` 與 `photo_card` 需指定 `image_mode`）：
+     - `image_mode: "news_ref"`（每集限 1～3 張）：**僅限**不看原圖就講不清楚的視覺事件（如塗鴉藝術、新產品外觀、特殊新聞現場），附上原始新聞 `source_url` 與 `image_credit`（如 `"ABC News"`／`"BBC"`），並保留備用 `image` 或 `image_prompt`。
+     - `image_mode: "ai_gen"`（每集 6～8 張）：有畫面感但無須原照的當日重點議題，附上精準英文 `image_prompt`（寫實新聞攝影風格，不要文字或人臉特寫），由 4070 本地自動生成專屬圖。
+     - `image_mode: "library"`：開場與收尾固定用 `brand_coffee.jpg`，一般金融／晶片／地標可直接選用 `yt_video/public/` 既有 `.jpg`。
    - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public` 完成混音、1080p 15fps 渲染並公開上傳至 YouTube。
 8. 輸出簡短摘要（今日標題、字數、審稿修正重點、Spotify 音檔時長與發佈狀態、YouTube 公開連結）。
