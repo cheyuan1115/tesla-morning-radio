@@ -19,10 +19,22 @@
    `--reuse-script output/{YYYY-MM-DD}_agent_script.json --out output/{YYYY-MM-DD}_eric_peggy_final.mp3 --publish`
 7. **YouTube 影片產出與公開上傳（早安咖啡聊世界）**：
    - 依剛完成的 `output/{YYYY-MM-DD}_agent_script.json` 撰寫新聞編輯級簡報分鏡檔 `output/{YYYY-MM-DD}_yt_beats.json`（約 50～65 張卡片，覆蓋所有 0-based 對話編號 `t0`～`t1`，格式參考 `yt_video/beats_2026-12-08.json`）。
+   - **數據一定要上畫面**（2026-12-10 特別報導實測：口說 19 個數據只有 15 個做成卡片，漏掉的正好是主打故事的「暴增 97%、輾壓市場預估的三百三十一億、營收一千一百五十八億」整組，觀眾只聽得到、看不到，畫面因此很空洞）：
+     - 台詞裡每一個**億／兆級金額**與每一個**百分比**，都必須在某張卡片上看得到（`stat_pop`／`bar_chart`／`compare_card`／`trend_chart` 皆可），年份除外。
+     - 同一則新聞的數字要放在同一張卡裡互相對照（例如「實際 1,158 億 vs 預估 331 億」用 `compare_card`，比各自做一張更有力）。
+     - 卡片上寫阿拉伯數字（`1,158 億美元`／`97%`），台詞照舊寫中文數字給 TTS 唸。
+     - `yt_video/run_daily_yt.py` 會在算圖前自動檢查，關鍵數據沒上畫面會直接擋下並列出漏的是哪幾個，補完卡片再重跑即可。
    - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話。
    - **三軌智慧配圖規則**（僅 `chapter_title` 與 `photo_card` 需指定 `image_mode`）：
      - `image_mode: "news_ref"`（每集 2～5 張）：**凡屬「不看真實樣子就講不清楚的具體實體」**——包含藝術品／塗鴉、新硬體／新產品實機（如送貨機器人、新車）、特定人物／演藝團體新聞（如 NewJeans）、或特殊新聞現場——優先使用 `news_ref`，附上原始新聞 `source_url` 與 `image_credit`（如 `"ABC News / AP"`／`"BBC"`），系統會自動壓上來源並保留備用 `image_prompt`。
-     - `image_mode: "ai_gen"`（每集 5～8 張）：**沒有單一實物的抽象／宏觀／數位議題**（如聯準會利率、全球債務、AI 加密資安、網攻、經濟局勢、科技概念），附上精準英文 `image_prompt`（寫實新聞攝影風格，無文字無水印），由 4070 本地 `RealVisXL` 原創生成。
-     - `image_mode: "library"`：開場與收尾固定用 `brand_coffee.jpg`，一般金融／晶片／地標可直接選用 `yt_video/public/` 既有 `.jpg`。
+     - `image_mode: "ai_gen"`（**預設值，每集大多數照片都走這裡**）：只要不是下面 `news_ref` 那種「非看實物不可」的題目，一律用 `ai_gen`，並附上精準英文 `image_prompt`，由 4070 本地 `RealVisXL` 原創生成（1344×768，約 6 秒一張，不必省）。
+       **`image_prompt` 寫法鐵則**（2026-12-10 實測：同一題目、同一 seed，照這樣寫跟寫成空景的差距非常大）：
+       - 以 `Documentary photograph of ...` 開頭，寫**有人正在做某件事的現場**（分析師盯著監控牆、工人掃描包裹、通勤者上車），不要寫空房間、空舞台、空街道。
+       - 寫光線與鏡頭（`available light`／`long lens`／`motion blur`／`shallow depth of field`），不要堆形容詞。
+       - **絕不描述可辨識的真實人物、真實商標、真實藝術作品**（如某團體成員、某執行長、某塗鴉）——那是假造不是示意；這類題目改用 `news_ref`。
+       - 衝突與災難題目只寫場所與氛圍，明確加上 `no people, no flags, no insignia`。
+       - 系統會自動補上攝影風格後綴，`image_prompt` 只要寫畫面內容本身。
+     - `image_mode: "library"`：**只允許開場與收尾的 `brand_coffee.jpg`**，其餘一律不得使用圖庫。
+       （2026-12-09 那集 21 張照片全部走圖庫，結果是清酒照配「澳洲郵政遭駭」、海景配「中東火藥庫」、東京新宿配韓國女團、柏林配倫敦。固定的十幾張圖不可能對上每天的新聞題目，所以這條路已經關掉；程式端也把預設值改成 `ai_gen`，沒標 `image_mode` 的照片卡會直接生成。）
    - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public` 完成混音、1080p 15fps 渲染並公開上傳至 YouTube。
 8. 輸出簡短摘要（今日標題、字數、審稿修正重點、Spotify 音檔時長與發佈狀態、YouTube 公開連結）。
