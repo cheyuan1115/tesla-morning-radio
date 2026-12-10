@@ -208,7 +208,11 @@ def draw_cover_image(canvas, img: skia.Image, x, y, w, h, r, scale=1.0, pan_x=0.
 # only cost the effect, never the content.
 # ---------------------------------------------------------------------------
 _FIG_UNIT = {"億": 1e8, "萬": 1e4, "兆": 1e12}
-_CN_FIG = re.compile(r"(百分之)?([零一二三四五六七八九十百千兩點]{1,12})(億|萬|兆)?")
+# 萬/億/兆 must sit INSIDE the run: with them outside, 一萬四千 matched as 一
+# plus a 萬 multiplier and came out 10,000, so a card reading 14,000 never
+# found its word. Both readings are kept as candidates, because 三百五十四億
+# may be printed as either 354 or 35,400,000,000.
+_CN_FIG = re.compile(r"(百分之)?([零一二三四五六七八九十百千兩萬億兆點]{1,14})")
 _AR_FIG = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(億|萬|兆)?")
 
 
@@ -231,20 +235,29 @@ def _card_figs(txt) -> set:
     return {v for v in out if abs(v) >= 10 or v != int(v)}
 
 
+def _cn_value(raw):
+    try:
+        return _parse_cn_number(raw)
+    except Exception:
+        return None
+
+
 def _spoken_figs(txt) -> set:
     out = set()
     for m in _CN_FIG.finditer(str(txt or "")):
-        raw = m.group(2)
+        raw = m.group(2).strip("點")
         if len(raw) < 2 and not m.group(1):
             continue
-        try:
-            base = _parse_cn_number(raw)
-        except Exception:
-            continue
-        if not base:
-            continue
-        out.add(base)
-        out.add(base * _FIG_UNIT.get(m.group(3) or "", 1))
+        v = _cn_value(raw)
+        if v:
+            out.add(v)
+        if raw[-1:] in _FIG_UNIT:
+            # 一點八九億 cannot be parsed whole (the fraction reader stops at 億),
+            # and 三百五十四億 is often printed without its unit.
+            b = _cn_value(raw[:-1])
+            if b:
+                out.add(b)
+                out.add(b * _FIG_UNIT[raw[-1]])
     return out
 
 
