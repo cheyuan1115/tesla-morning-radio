@@ -215,6 +215,16 @@ def mix_audio_and_build_storyboard(date_str: str, script_path: Path, work_dir: P
     # Load & lint editorial beats, then resolve 3-track images (news_ref / ai_gen / library)
     raw_beats = json.loads(beats_path.read_text(encoding="utf-8"))
     lint_beats(raw_beats)
+    # Numbers the hosts say must also reach the screen. Checked before the
+    # expensive image + render steps so a rebuild of the beats costs nothing.
+    from data_coverage import check as check_data_coverage
+    _ok, _ratio, _major = check_data_coverage(script_data, raw_beats)
+    if not _major:
+        pass
+    else:
+        raise SystemExit(
+            "[data] 關鍵數據沒有做成畫面卡片：" + "、".join(_major) +
+            "\n請在 beats JSON 補上對應的 stat_pop / bar_chart / compare_card，再重跑。")
     from image_resolver import resolve_beat_images
     raw_beats = resolve_beat_images(date_str, raw_beats)
 
