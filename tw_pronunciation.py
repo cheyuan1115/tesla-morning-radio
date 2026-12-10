@@ -32,6 +32,13 @@ TW_PRONUNCIATION_MAP = [
     ("業績", "業機"),        # ㄐㄧ, not jì
     ("成績", "成機"),        # ㄐㄧ, not jì
     ("績效", "機效"),        # ㄐㄧ, not jì
+    # Reported by ear 2026-12-10 in the 日本機場大當機 segment: 當機 came out
+    # ㄉㄤ ㄐㄧ (dāng jī). The crash sense is ㄉㄤˋ ㄐㄧ -- 蕩 (t2s -> 荡, dàng only)
+    # is an unambiguous homophone. 當機立斷 really IS dāng, so it is pinned to
+    # 噹 (t2s -> 当, dāng) on the line above, which also removes the substring
+    # 當機 before the next rule can see it. Order matters: keep them adjacent.
+    ("當機立斷", "噹機立斷"),
+    ("當機", "蕩機"),        # ㄉㄤˋ, not dāng -- 當機, 大當機, 當機了
     ("檔案", "擋案"),        # ㄉㄤˇ, not dàng
     ("檔次", "擋次"),        # ㄉㄤˇ, not dàng
     ("液體", "意體"),        # ㄧˋ, not yè

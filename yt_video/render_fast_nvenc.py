@@ -121,6 +121,14 @@ def draw_rrect(canvas, x, y, w, h, r, fill_color=None, stroke_color=None, stroke
         canvas.drawRRect(rrect, p)
 
 
+sys.path.insert(0, str(REPO_DIR))
+from script_generator import _parse_cn_number  # noqa: E402
+
+P_WHITE = skia.Paint(Color=skia.ColorWHITE, AntiAlias=True)
+P_DARK = skia.Paint(Color=skia.Color(2, 6, 23), AntiAlias=True)
+P_MUTED = skia.Paint(Color=skia.Color(203, 213, 225), AntiAlias=True)
+P_LIGHT = skia.Paint(Color=skia.Color(241, 245, 249), AntiAlias=True)
+
 # Same layout, different name -- the fields already match one for one.
 _TYPE_ALIASES = {
     "stat_card": "stat_pop",       # statLabel / statValue / statSub
@@ -190,6 +198,456 @@ def draw_cover_image(canvas, img: skia.Image, x, y, w, h, r, scale=1.0, pan_x=0.
     canvas.restore()
 
 
+# ---------------------------------------------------------------------------
+# Speech cues. A card used to run every animation off its own entry frame, so
+# all of it was over inside 1.3 s while the median beat is 23 s long -- 94% of
+# a card's screen time was frozen. These helpers find the moment the voice
+# actually reaches a figure or a bullet, so the motion lands on the word.
+# Figures match by value, bullets by shared 2-grams. When a card does not
+# match, every path below falls back to the old fixed timers, so a miss can
+# only cost the effect, never the content.
+# ---------------------------------------------------------------------------
+_FIG_UNIT = {"億": 1e8, "萬": 1e4, "兆": 1e12}
+_CN_FIG = re.compile(r"(百分之)?([零一二三四五六七八九十百千兩點]{1,12})(億|萬|兆)?")
+_AR_FIG = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(億|萬|兆)?")
+
+
+def _bigrams(txt) -> set:
+    t = re.sub(r"[^一-鿿A-Za-z0-9]", "", str(txt or ""))
+    return {t[k:k + 2] for k in range(len(t) - 1)}
+
+
+def _card_figs(txt) -> set:
+    """Figures printed on a card. Small round integers are dropped: a card
+    reading "$1" would otherwise match the first 一 anyone says."""
+    out = set()
+    for m in _AR_FIG.finditer(str(txt or "")):
+        try:
+            v = float(m.group(1).replace(",", ""))
+        except ValueError:
+            continue
+        out.add(v)
+        out.add(v * _FIG_UNIT.get(m.group(2) or "", 1))
+    return {v for v in out if abs(v) >= 10 or v != int(v)}
+
+
+def _spoken_figs(txt) -> set:
+    out = set()
+    for m in _CN_FIG.finditer(str(txt or "")):
+        raw = m.group(2)
+        if len(raw) < 2 and not m.group(1):
+            continue
+        try:
+            base = _parse_cn_number(raw)
+        except Exception:
+            continue
+        if not base:
+            continue
+        out.add(base)
+        out.add(base * _FIG_UNIT.get(m.group(3) or "", 1))
+    return out
+
+
+def _fig_hit(card: set, spoken: set) -> bool:
+    return any(abs(a - b) <= max(0.005 * abs(a), 1e-9) for a in card for b in spoken)
+
+
+def attach_speech_cues(beats: list, captions: list, fps: int) -> None:
+    """Annotate each beat with _stat_lf / _bar_lf / _pt_lf / _act, in frames."""
+    hit = {"stat": 0, "bars": 0, "pts": 0}
+    want = {"stat": 0, "bars": 0, "pts": 0}
+    lead_fig = int(round(fps * 0.30))      # start the roll just before the word
+    lead_pt = int(round(fps * 0.25))
+    for b in beats:
+        rng = [(k, c) for k, c in enumerate(captions)
+               if c["start"] < b["end"] and c["end"] > b["start"]]
+        if not rng:
+            continue
+        b0 = b["start"]
+        spoken = {k: _spoken_figs(c["text"]) for k, c in rng}
+
+        def _when(card_figs, _rng=rng, _spoken=spoken, _b0=b0):
+            if not card_figs:
+                return None
+            for k, c in _rng:
+                if _fig_hit(card_figs, _spoken[k]):
+                    return max(0, int(round((c["start"] - _b0) * fps)) - lead_fig)
+            return None
+
+        if b.get("statValue"):
+            want["stat"] += 1
+            lf = _when(_card_figs(b.get("statValue")))
+            if lf is not None:
+                b["_stat_lf"] = lf
+                hit["stat"] += 1
+
+        bars = (b.get("bars") or [])[:5]
+        if bars:
+            want["bars"] += 1
+            lfs = [_when(_card_figs(x.get("display") or x.get("value"))) for x in bars]
+            # All or nothing: a chart where only some bars wait for the voice
+            # reads as a glitch, not as timing.
+            if all(x is not None for x in lfs):
+                b["_bar_lf"] = lfs
+                hit["bars"] += 1
+
+        pts = b.get("points") or []
+        if pts:
+            want["pts"] += 1
+            pbg = [_bigrams(x) for x in pts]
+            first = [None] * len(pts)
+            act, cur = {}, None
+            for k, c in rng:
+                cbg = _bigrams(c["text"])
+                best, score = None, 1          # 2 shared 2-grams minimum
+                for idx, g in enumerate(pbg):
+                    sc = len(g & cbg)
+                    if sc > score:
+                        best, score = idx, sc
+                if best is not None:
+                    cur = best
+                    if first[best] is None:
+                        first[best] = max(0, int(round((c["start"] - b0) * fps)) - lead_pt)
+                if cur is not None:
+                    act[k] = cur
+            if any(x is not None for x in first):
+                b["_pt_lf"] = first
+                b["_act"] = act
+                hit["pts"] += 1
+    print(f"[cue] 對到語音：大數字 {hit['stat']}/{want['stat']}、"
+          f"長條圖 {hit['bars']}/{want['bars']}、條列 {hit['pts']}/{want['pts']}", flush=True)
+
+
+def _point_start(beat, i, n, beat_dur, fps, frac) -> int:
+    """Never later than the old fixed stagger -- a bad match must not hide text."""
+    timer = int((i * frac / max(1, n)) * beat_dur * fps)
+    cues = beat.get("_pt_lf")
+    if cues and i < len(cues) and cues[i] is not None:
+        return min(timer, cues[i])
+    return timer
+
+
+def _active_point(beat, n, lf, beat_dur, fps, frac, cap_i) -> int:
+    """Exactly one bullet is lit. The old test lit several at once: it asked
+    "is this the last one, or is the next one's timer still in the future",
+    which is true for every bullet early in the card."""
+    act = beat.get("_act")
+    if act:
+        v = act.get(cap_i)
+        if v is not None:
+            return min(v, n - 1)
+    for i in range(n):
+        if lf < int(((i + 1) * frac / max(1, n)) * beat_dur * fps):
+            return i
+    return n - 1
+
+
+def draw_stage(canvas, beat, *, lf, beat_dur, beat_prog, fps, fonts, img_cache,
+               ch_label, cap_i, dx=0.0, sliding=False):
+    """Draw one beat's card. dx slides the whole stage sideways for the
+    hand-off between beats; while it slides the vertical entry offset is
+    suppressed, or the card would arrive diagonally."""
+    accent_hex = beat.get("accent", "#38bdf8")
+    accent = hex_to_color(accent_hex)
+    accent_soft = hex_to_color(accent_hex, 42)
+    p_accent = skia.Paint(Color=accent, AntiAlias=True)
+    p_white, p_dark, p_muted, p_light = P_WHITE, P_DARK, P_MUTED, P_LIGHT
+    pop = ease_out_back(lf / max(1.0, fps * 0.45))
+    slide_y = 0.0 if sliding else (1.0 - ease_out_cubic(lf / max(1.0, fps * 0.45))) * 32.0
+    canvas.save()
+    if dx:
+        canvas.translate(dx, 0)
+    # Main Stage: top=124, left=56, right=1864 (w=1808), bottom=856 (h=732)
+    # The beat builders emit two vocabularies for the same cards. Before this
+    # map, stat_card / compare_card / bullets_card / bar_chart / hero_photo
+    # all fell through to the takeaway branch, which reads only `points`:
+    # on 2026-12-10 that left 10 of 29 cards as a badge and a headline on an
+    # empty frame, and the bar chart's 223/354/387 億 were never drawn at all.
+    btype = _TYPE_ALIASES.get(beat.get("type", "takeaway_card"), beat.get("type", "takeaway_card"))
+    sx, sy, sw, sh = 56, 126, 1808, 722
+    p_accent = skia.Paint(Color=accent, AntiAlias=True)
+
+    if btype == "chapter_title":
+        draw_rrect(canvas, sx, sy, sw, sh, 34, fill_color=skia.Color(15, 23, 42), stroke_color=accent, stroke_w=5)
+        iname = beat.get("image")
+        if iname in img_cache:
+            draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30, scale=1.0 + 0.08 * beat_prog, alpha=124)
+            draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
+                              sx + sw - 4, sy + sh - 4)
+        badge = beat.get("badge") or ch_label
+        bw = fonts[38].measureText(badge) + 64
+        draw_rrect(canvas, W / 2 - bw / 2, sy + 180 + slide_y, bw, 62, 14, fill_color=accent)
+        canvas.drawString(badge, W / 2 - bw / 2 + 32, sy + 224 + slide_y, fonts[38], p_dark)
+        draw_text_wrapped(canvas, beat.get("headline", ""), W / 2, sy + 345 + slide_y, fonts[82], p_white, 1600, 96, 2, align="center")
+        if beat.get("sub"):
+            draw_text_wrapped(canvas, beat["sub"], W / 2, sy + 455 + slide_y, fonts[44], p_muted, 1560, 58, 2, align="center")
+
+    elif btype == "photo_card":
+        lw = 910
+        rx = sx + lw + 36
+        rw = sw - lw - 36
+        draw_rrect(canvas, sx, sy, lw, sh, 30, fill_color=skia.Color(2, 6, 23), stroke_color=accent, stroke_w=5)
+        iname = beat.get("image", "brand_coffee.jpg")
+        if iname in img_cache:
+            draw_cover_image(
+                canvas, img_cache[iname], sx + 4, sy + 4, lw - 8, sh - 82, 26,
+                scale=1.0 + 0.09 * beat_prog, pan_x=-18 + 36 * beat_prog,
+            )
+        if iname in img_cache:
+            draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
+                              sx + lw - 4, sy + sh - 78)
+        draw_rrect(canvas, sx + 4, sy + sh - 78, lw - 8, 74, 0, fill_color=skia.Color(15, 23, 42))
+        canvas.drawString(f"{beat.get('photoCaption') or ch_label}", sx + 26, sy + sh - 28, fonts[36], p_light)
+
+        draw_rrect(canvas, rx, sy + slide_y, rw, sh, 30, fill_color=skia.Color(30, 41, 59), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
+        badge = beat.get("badge", "重點解析")
+        bw = fonts[36].measureText(badge) + 44
+        draw_rrect(canvas, rx + 40, sy + 46 + slide_y, bw, 54, 12, fill_color=accent_soft, stroke_color=accent, stroke_w=2)
+        canvas.drawString(badge, rx + 62, sy + 85 + slide_y, fonts[36], p_accent)
+        next_y = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 40, sy + 174 + slide_y, fonts[56], p_white, rw - 80, 70, 2)
+        pts = beat.get("points", [])
+        py = max(next_y + 26, sy + 280 + slide_y)
+        for i, pt in enumerate(pts):
+            st_f = _point_start(beat, i, len(pts), beat_dur, fps, 0.45)
+            if lf < st_f:
+                continue
+            age = lf - st_f
+            ox = (1.0 - ease_out_cubic(age / max(1.0, fps * 0.35))) * 36.0
+            active = (i == _active_point(beat, len(pts), lf, beat_dur, fps, 0.45, cap_i))
+            box_c = skia.Color(23, 37, 84) if active else skia.Color(15, 23, 42)
+            draw_rrect(canvas, rx + 40 + ox, py, rw - 80, 124, 14, fill_color=box_c)
+            draw_rrect(canvas, rx + 40 + ox, py, 10, 124, 4, fill_color=accent)
+            draw_text_wrapped(canvas, pt, rx + 68 + ox, py + 54, fonts[42], p_light, rw - 128, 52, 2)
+            py += 146
+
+    elif btype == "stat_pop":
+        lw = 810
+        rx = sx + lw + 38
+        rw = sw - lw - 38
+        cy = sy + 40
+        ch_h = sh - 80
+        sc = 0.88 + 0.12 * min(1.05, pop)
+        canvas.save()
+        canvas.translate(sx + lw / 2, cy + ch_h / 2)
+        canvas.scale(sc, sc)
+        canvas.translate(-(sx + lw / 2), -(cy + ch_h / 2))
+        draw_rrect(canvas, sx, cy, lw, ch_h, 34, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=6)
+        canvas.drawString(beat.get("statLabel", "關鍵數字"), sx + 48, cy + 120, fonts[40], p_accent)
+        stat_txt = format_animated_stat(beat.get("statValue", ""), lf - int(beat.get("_stat_lf") or 0), fps)
+        sf = fonts[108] if len(stat_txt) > 6 else fonts[138]
+        canvas.drawString(stat_txt, sx + 48, cy + 290, sf, p_white)
+        draw_text_wrapped(canvas, beat.get("statSub", ""), sx + 48, cy + 390, fonts[42], p_muted, lw - 96, 56, 3)
+        canvas.restore()
+
+        draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 34, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
+        ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 48, cy + 130 + slide_y, fonts[56], p_white, rw - 96, 72, 2)
+        py = max(ny + 42, cy + 260 + slide_y)
+        for pt in beat.get("points", []):
+            canvas.drawString("•", rx + 48, py, fonts[42], p_accent)
+            py = draw_text_wrapped(canvas, pt, rx + 88, py, fonts[42], p_light, rw - 136, 56, 2) + 28
+
+    elif btype == "vs_split":
+        draw_text_wrapped(canvas, beat.get("headline", ""), W / 2, sy + 72, fonts[60], p_white, 1700, 74, 1, align="center")
+        cw = (sw - 40) / 2
+        cy = sy + 124
+        ch_h = sh - 144
+        lc = hex_to_color(beat.get("leftColor", "#38bdf8"))
+        rc = hex_to_color(beat.get("rightColor", "#fb7185"))
+        draw_rrect(canvas, sx, cy + slide_y, cw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=lc, stroke_w=6)
+        canvas.drawString(beat.get("leftTitle", ""), sx + 44, cy + 104 + slide_y, fonts[52], skia.Paint(Color=lc, AntiAlias=True))
+        py = cy + 196 + slide_y
+        for pt in beat.get("leftPoints", []):
+            py = draw_text_wrapped(canvas, f"• {pt}", sx + 44, py, fonts[42], p_light, cw - 88, 56, 2) + 28
+
+        rx = sx + cw + 40
+        draw_rrect(canvas, rx, cy + slide_y * 1.3, cw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=rc, stroke_w=6)
+        canvas.drawString(beat.get("rightTitle", ""), rx + 44, cy + 104 + slide_y * 1.3, fonts[52], skia.Paint(Color=rc, AntiAlias=True))
+        py = cy + 196 + slide_y * 1.3
+        for pt in beat.get("rightPoints", []):
+            py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, cw - 88, 56, 2) + 28
+
+    elif btype == "trend_chart":
+        lw = 940
+        rx = sx + lw + 38
+        rw = sw - lw - 38
+        cy = sy + 40
+        ch_h = sh - 80
+        draw_rrect(canvas, sx, cy, lw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=5)
+        canvas.drawString(beat.get("chartTitle") or beat.get("headline", ""), sx + 44, cy + 84, fonts[44], p_accent)
+        # Animated vector trend polyline
+        pts_up = [(60, 460), (200, 410), (330, 425), (470, 310), (610, 270), (740, 195), (860, 155)]
+        pts_dn = [(60, 165), (200, 200), (330, 185), (470, 295), (610, 275), (740, 405), (860, 465)]
+        pts_line = pts_up if beat.get("direction") == "up" else pts_dn
+        p_grid = skia.Paint(Color=skia.Color(51, 65, 85), StrokeWidth=3)
+        for gy in [180, 315, 450]:
+            canvas.drawLine(sx + 44, cy + gy, sx + lw - 44, cy + gy, p_grid)
+        draw_frac = ease_out_cubic(lf / max(1.0, fps * 1.3))
+        path = skia.Path()
+        path.moveTo(sx + pts_line[0][0], cy + pts_line[0][1])
+        seg_total = len(pts_line) - 1
+        seg_prog = draw_frac * seg_total
+        for i in range(seg_total):
+            if seg_prog >= i + 1:
+                path.lineTo(sx + pts_line[i + 1][0], cy + pts_line[i + 1][1])
+            elif seg_prog > i:
+                f = seg_prog - i
+                nx = pts_line[i][0] + (pts_line[i + 1][0] - pts_line[i][0]) * f
+                ny = pts_line[i][1] + (pts_line[i + 1][1] - pts_line[i][1]) * f
+                path.lineTo(sx + nx, cy + ny)
+                break
+        p_tr = skia.Paint(Color=accent, AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=15, StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join)
+        canvas.drawPath(path, p_tr)
+        if draw_frac > 0.92:
+            canvas.drawCircle(sx + pts_line[-1][0], cy + pts_line[-1][1], 16, skia.Paint(Color=skia.Color(253, 224, 71), AntiAlias=True))
+        canvas.drawString(beat.get("chartFooter", ""), sx + 44, cy + ch_h - 40, fonts[40], p_light)
+
+        draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 32, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
+        ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 44, cy + 130 + slide_y, fonts[54], p_white, rw - 88, 70, 2)
+        py = max(ny + 42, cy + 250 + slide_y)
+        for pt in beat.get("points", []):
+            py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
+
+    elif btype == "bar_chart":
+        lw = 940
+        rx = sx + lw + 38
+        rw = sw - lw - 38
+        cy = sy + 40
+        ch_h = sh - 80
+        draw_rrect(canvas, sx, cy, lw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=5)
+        canvas.drawString(beat.get("chartTitle") or beat.get("headline", ""), sx + 44, cy + 84, fonts[44], p_accent)
+        bars = beat.get("bars", [])[:5]
+        if bars:
+            vals = [abs(float(b.get("value", 0) or 0)) for b in bars]
+            vmax = max(vals + [1.0])
+            track_x, track_w = sx + 300, lw - 360
+            n = len(bars)
+            # Reserve the footer strip, otherwise the last bar sits on top of it
+            slot = (ch_h - 150 - 96) / n
+            bar_h = min(74.0, slot * 0.58)
+            grow = ease_out_cubic(lf / max(1.0, fps * 1.15))
+            bar_lf = beat.get("_bar_lf")
+            if bar_lf is not None and len(bar_lf) < n:
+                bar_lf = None
+            for i, bar in enumerate(bars):
+                by = cy + 150 + slot * i + (slot - bar_h) / 2
+                full_w = track_w * (vals[i] / vmax)
+                # stagger: each bar starts after the one above it
+                if bar_lf is None:
+                    bgrow = ease_out_cubic(max(0.0, min(1.0, grow * n - i)))
+                else:
+                    bgrow = ease_out_cubic((lf - bar_lf[i]) / max(1.0, fps * 0.8))
+                now_w = full_w * bgrow
+                draw_rrect(canvas, track_x, by, track_w, bar_h, bar_h / 2, fill_color=skia.Color(15, 23, 42))
+                if now_w > 3:
+                    draw_rrect(canvas, track_x, by, now_w, bar_h, bar_h / 2,
+                               fill_color=hex_to_color(bar.get("color") or accent_hex))
+                canvas.drawString(str(bar.get("label", "")), sx + 44, by + bar_h * 0.72, fonts[40], p_light)
+                if bgrow > 0.5:
+                    disp = str(bar.get("display") or bar.get("value", ""))
+                    dw = fonts[40].measureText(disp)
+                    # Outside the bar when it fits, otherwise inside in dark
+                    # ink -- white on a light bar end was unreadable.
+                    if track_x + now_w + 18 + dw <= track_x + track_w:
+                        canvas.drawString(disp, track_x + now_w + 18, by + bar_h * 0.72, fonts[40], p_white)
+                    else:
+                        canvas.drawString(disp, track_x + now_w - dw - 20, by + bar_h * 0.72, fonts[40], p_dark)
+        pts_bc = beat.get("points", [])
+        # The footer goes under the bars only when the right panel is busy
+        # with bullets; otherwise it moves right and must not print twice.
+        if pts_bc:
+            canvas.drawString(beat.get("chartFooter", ""), sx + 44, cy + ch_h - 40, fonts[40], p_light)
+
+        draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 32, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
+        # The badge often carries its own figure ("AI 晶片飆升 245%"); without
+        # it that number is spoken but never shown.
+        bc_badge = beat.get("badge")
+        hy = cy + 130 + slide_y
+        if bc_badge:
+            bbw = fonts[36].measureText(bc_badge) + 48
+            draw_rrect(canvas, rx + 44, cy + 56 + slide_y, bbw, 56, 12, fill_color=accent)
+            canvas.drawString(bc_badge, rx + 68, cy + 96 + slide_y, fonts[36], p_dark)
+            hy = cy + 186 + slide_y
+        ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 44, hy, fonts[54], p_white, rw - 88, 70, 2)
+        if pts_bc:
+            py = max(ny + 42, cy + 250 + slide_y)
+            for pt in pts_bc:
+                py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
+        elif beat.get("chartFooter"):
+            # Without bullets the right panel was an empty box; the footer
+            # line reads better here than squeezed under the bars.
+            draw_text_wrapped(canvas, beat["chartFooter"], rx + 44, max(ny + 90, cy + 300 + slide_y),
+                              fonts[44], p_light, rw - 88, 60, 4)
+
+    elif btype == "hero_photo":
+        draw_rrect(canvas, sx, sy, sw, sh, 34, fill_color=skia.Color(2, 6, 23), stroke_color=accent, stroke_w=5)
+        iname = beat.get("image")
+        if iname in img_cache:
+            draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30,
+                             scale=1.0 + 0.07 * beat_prog, pan_x=-14 + 28 * beat_prog)
+            draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"), sx + sw - 4, sy + sh - 214)
+        # Scrim, so the headline stays legible over a bright photo
+        draw_rrect(canvas, sx + 4, sy + sh - 212, sw - 8, 208, 0,
+                   fill_color=skia.ColorSetARGB(216, 2, 6, 23))
+        badge = beat.get("badge") or ch_label
+        bw = fonts[36].measureText(badge) + 48
+        draw_rrect(canvas, sx + 48, sy + sh - 190 + slide_y, bw, 56, 12, fill_color=accent)
+        canvas.drawString(badge, sx + 72, sy + sh - 150 + slide_y, fonts[36], p_dark)
+        if beat.get("caption"):
+            canvas.drawString(str(beat["caption"])[:44], sx + 48 + bw + 26, sy + sh - 150 + slide_y, fonts[36], p_light)
+        draw_text_wrapped(canvas, beat.get("headline", ""), sx + 48, sy + sh - 78 + slide_y,
+                          fonts[56], p_white, sw - 140, 66, 1)
+
+    else:  # takeaway_card
+        tx, tw = sx + 54, sw - 108
+        draw_rrect(canvas, tx, sy + 20 + slide_y, tw, sh - 40, 36, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=6)
+        badge = beat.get("badge") or ch_label
+        bw = fonts[36].measureText(badge) + 48
+        draw_rrect(canvas, tx + 52, sy + 64 + slide_y, bw, 56, 12, fill_color=accent)
+        canvas.drawString(badge, tx + 76, sy + 104 + slide_y, fonts[36], p_dark)
+        canvas.drawString(beat.get("headline", ""), tx + 52 + bw + 24, sy + 108 + slide_y, fonts[56], p_white)
+
+        # The photo belongs here. Before this, takeaway_card drew no image at
+        # all: on 2026-12-10 that was 14 of 29 cards, and 19 of the 26
+        # generated photos never reached the screen. The empty half of the
+        # card was what looked hollow -- a background animation was papering
+        # over a hole the photo should fill.
+        iname = beat.get("image")
+        if iname in img_cache:
+            ph_w, ph_pad = 700, 36
+            ph_x = tx + tw - ph_pad - ph_w
+            ph_y = sy + 168 + slide_y
+            ph_h = (sh - 40) - 148 - ph_pad
+            draw_cover_image(canvas, img_cache[iname], ph_x, ph_y, ph_w, ph_h, 20,
+                             scale=1.0 + 0.06 * beat_prog, pan_x=-10 + 20 * beat_prog)
+            draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
+                              ph_x + ph_w, ph_y + ph_h)
+            col_w = ph_x - (tx + 52) - 40
+        else:
+            col_w = tw - 104
+
+        pts = beat.get("points", [])
+        py = sy + 168 + slide_y
+        for i, pt in enumerate(pts):
+            st_f = _point_start(beat, i, len(pts), beat_dur, fps, 0.5)
+            if lf < st_f:
+                continue
+            age = lf - st_f
+            ox = (1.0 - ease_out_cubic(age / max(1.0, fps * 0.35))) * 36.0
+            active = (i == _active_point(beat, len(pts), lf, beat_dur, fps, 0.5, cap_i))
+            box_c = skia.Color(23, 37, 84) if active else skia.Color(15, 23, 42)
+            draw_rrect(canvas, tx + 52 + ox, py, col_w, 134, 16, fill_color=box_c)
+            draw_rrect(canvas, tx + 52 + ox, py, 10, 134, 4, fill_color=accent)
+            # Centre the text in the fixed 134 px box. With the narrower
+            # column more bullets wrap to two lines, and a fixed baseline
+            # pushed the second line onto the box's bottom edge.
+            n_lines = len(wrap_lines(pt, fonts[44], col_w - 56, 2))
+            base_y = py + (134 - (n_lines - 1) * 56) / 2 + 9
+            draw_text_wrapped(canvas, pt, tx + 86 + ox, base_y, fonts[44], p_light, col_w - 56, 56, 2)
+            py += 156
+    canvas.restore()
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--storyboard", default=str(SRC_DIR / "storyboard_v3.json"))
@@ -199,6 +657,8 @@ def main():
     parser.add_argument("--description-file", default="")
     parser.add_argument("--thumbnail", default="")
     parser.add_argument("--privacy", default="public")
+    parser.add_argument("--max-sec", type=float, default=0.0,
+                        help="Render only the first N seconds (preview builds).")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -208,6 +668,9 @@ def main():
     total_dur = float(sb["durationSec"])
     fps = args.fps
     total_frames = int(math.ceil(total_dur * fps))
+    if args.max_sec > 0:
+        total_dur = min(total_dur, args.max_sec)
+        total_frames = int(math.ceil(total_dur * fps))
     brand = sb.get("brandName", "早安咖啡聊世界")
     date_label = sb.get("dateLabel", "")
     audio_path = PUB_DIR / sb["audioFile"]
@@ -248,14 +711,13 @@ def main():
     # amber, the #020617 background rendered brown, the red ON AIR badge blue.
     # It looked like a deliberate palette, so nobody caught it. If you change
     # the surface or the pix_fmt, re-check a known pixel (see tools below).
+    attach_speech_cues(beats, captions, fps)
+
     surface = skia.Surface(skia.ImageInfo.Make(
         W, H, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType))
     canvas = surface.getCanvas()
 
-    p_white = skia.Paint(Color=skia.ColorWHITE, AntiAlias=True)
-    p_dark = skia.Paint(Color=skia.Color(2, 6, 23), AntiAlias=True)
-    p_muted = skia.Paint(Color=skia.Color(203, 213, 225), AntiAlias=True)
-    p_light = skia.Paint(Color=skia.Color(241, 245, 249), AntiAlias=True)
+    p_white, p_dark, p_muted, p_light = P_WHITE, P_DARK, P_MUTED, P_LIGHT
 
     b_idx = 0
     c_idx = 0
@@ -275,12 +737,10 @@ def main():
         lf = max(0, int(round((now - beat["start"]) * fps)))
         beat_dur = max(1.0, beat["end"] - beat["start"])
         beat_prog = min(1.0, max(0.0, (now - beat["start"]) / beat_dur))
-        pop = ease_out_back(lf / max(1.0, fps * 0.45))
-        slide_y = (1.0 - ease_out_cubic(lf / max(1.0, fps * 0.45))) * 32.0
 
         accent_hex = beat.get("accent", "#38bdf8")
         accent = hex_to_color(accent_hex)
-        accent_soft = hex_to_color(accent_hex, 42)
+        p_accent = skia.Paint(Color=accent, AntiAlias=True)
         bg_rgb = BG_THEMES.get(beat.get("theme", "slate"), (15, 23, 42))
 
         canvas.clear(rgb_color(bg_rgb))
@@ -304,287 +764,26 @@ def main():
         draw_rrect(canvas, W - 52 - ch_w, 26, ch_w, 56, 28, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=3)
         canvas.drawString(ch_label, W - 52 - ch_w + 27, 65, fonts[34], p_light)
 
-        # Main Stage: top=124, left=56, right=1864 (w=1808), bottom=856 (h=732)
-        # The beat builders emit two vocabularies for the same cards. Before this
-        # map, stat_card / compare_card / bullets_card / bar_chart / hero_photo
-        # all fell through to the takeaway branch, which reads only `points`:
-        # on 2026-12-10 that left 10 of 29 cards as a badge and a headline on an
-        # empty frame, and the bar chart's 223/354/387 億 were never drawn at all.
-        btype = _TYPE_ALIASES.get(beat.get("type", "takeaway_card"), beat.get("type", "takeaway_card"))
-        sx, sy, sw, sh = 56, 126, 1808, 722
-        p_accent = skia.Paint(Color=accent, AntiAlias=True)
-
-        if btype == "chapter_title":
-            draw_rrect(canvas, sx, sy, sw, sh, 34, fill_color=skia.Color(15, 23, 42), stroke_color=accent, stroke_w=5)
-            iname = beat.get("image")
-            if iname in img_cache:
-                draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30, scale=1.0 + 0.08 * beat_prog, alpha=124)
-                draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
-                                  sx + sw - 4, sy + sh - 4)
-            badge = beat.get("badge") or ch_label
-            bw = fonts[38].measureText(badge) + 64
-            draw_rrect(canvas, W / 2 - bw / 2, sy + 180 + slide_y, bw, 62, 14, fill_color=accent)
-            canvas.drawString(badge, W / 2 - bw / 2 + 32, sy + 224 + slide_y, fonts[38], p_dark)
-            draw_text_wrapped(canvas, beat.get("headline", ""), W / 2, sy + 345 + slide_y, fonts[82], p_white, 1600, 96, 2, align="center")
-            if beat.get("sub"):
-                draw_text_wrapped(canvas, beat["sub"], W / 2, sy + 455 + slide_y, fonts[44], p_muted, 1560, 58, 2, align="center")
-
-        elif btype == "photo_card":
-            lw = 910
-            rx = sx + lw + 36
-            rw = sw - lw - 36
-            draw_rrect(canvas, sx, sy, lw, sh, 30, fill_color=skia.Color(2, 6, 23), stroke_color=accent, stroke_w=5)
-            iname = beat.get("image", "brand_coffee.jpg")
-            if iname in img_cache:
-                draw_cover_image(
-                    canvas, img_cache[iname], sx + 4, sy + 4, lw - 8, sh - 82, 26,
-                    scale=1.0 + 0.09 * beat_prog, pan_x=-18 + 36 * beat_prog,
-                )
-            if iname in img_cache:
-                draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
-                                  sx + lw - 4, sy + sh - 78)
-            draw_rrect(canvas, sx + 4, sy + sh - 78, lw - 8, 74, 0, fill_color=skia.Color(15, 23, 42))
-            canvas.drawString(f"{beat.get('photoCaption') or ch_label}", sx + 26, sy + sh - 28, fonts[36], p_light)
-
-            draw_rrect(canvas, rx, sy + slide_y, rw, sh, 30, fill_color=skia.Color(30, 41, 59), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
-            badge = beat.get("badge", "重點解析")
-            bw = fonts[36].measureText(badge) + 44
-            draw_rrect(canvas, rx + 40, sy + 46 + slide_y, bw, 54, 12, fill_color=accent_soft, stroke_color=accent, stroke_w=2)
-            canvas.drawString(badge, rx + 62, sy + 85 + slide_y, fonts[36], p_accent)
-            next_y = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 40, sy + 174 + slide_y, fonts[56], p_white, rw - 80, 70, 2)
-            pts = beat.get("points", [])
-            py = max(next_y + 26, sy + 280 + slide_y)
-            for i, pt in enumerate(pts):
-                st_f = int((i * 0.45 / max(1, len(pts))) * beat_dur * fps)
-                if lf < st_f:
-                    continue
-                age = lf - st_f
-                ox = (1.0 - ease_out_cubic(age / max(1.0, fps * 0.35))) * 36.0
-                active = (i == len(pts) - 1) or (lf < int(((i + 1) * 0.45 / max(1, len(pts))) * beat_dur * fps))
-                box_c = skia.Color(23, 37, 84) if active else skia.Color(15, 23, 42)
-                draw_rrect(canvas, rx + 40 + ox, py, rw - 80, 124, 14, fill_color=box_c)
-                draw_rrect(canvas, rx + 40 + ox, py, 10, 124, 4, fill_color=accent)
-                draw_text_wrapped(canvas, pt, rx + 68 + ox, py + 54, fonts[42], p_light, rw - 128, 52, 2)
-                py += 146
-
-        elif btype == "stat_pop":
-            lw = 810
-            rx = sx + lw + 38
-            rw = sw - lw - 38
-            cy = sy + 40
-            ch_h = sh - 80
-            sc = 0.88 + 0.12 * min(1.05, pop)
+        # Main Stage, with a sideways hand-off between beats. 0.34 s of double
+        # drawing on 25 cuts is ~1.5% of the frames; it is what makes a new card
+        # read as a new card instead of a text swap.
+        st_args = dict(fps=fps, fonts=fonts, img_cache=img_cache, cap_i=c_idx)
+        trans_f = int(round(fps * 0.34))
+        if b_idx > 0 and lf < trans_f:
+            k = ease_out_cubic(lf / trans_f)
+            prev = beats[b_idx - 1]
             canvas.save()
-            canvas.translate(sx + lw / 2, cy + ch_h / 2)
-            canvas.scale(sc, sc)
-            canvas.translate(-(sx + lw / 2), -(cy + ch_h / 2))
-            draw_rrect(canvas, sx, cy, lw, ch_h, 34, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=6)
-            canvas.drawString(beat.get("statLabel", "關鍵數字"), sx + 48, cy + 120, fonts[40], p_accent)
-            stat_txt = format_animated_stat(beat.get("statValue", ""), lf, fps)
-            sf = fonts[108] if len(stat_txt) > 6 else fonts[138]
-            canvas.drawString(stat_txt, sx + 48, cy + 290, sf, p_white)
-            draw_text_wrapped(canvas, beat.get("statSub", ""), sx + 48, cy + 390, fonts[42], p_muted, lw - 96, 56, 3)
+            canvas.clipRect(skia.Rect.MakeLTRB(0, 112, W, 866))
+            draw_stage(canvas, prev, lf=int(round((beat["start"] - prev["start"]) * fps)),
+                       beat_dur=max(1.0, prev["end"] - prev["start"]), beat_prog=1.0,
+                       ch_label=prev.get("chapter", ch_label),
+                       dx=-k * (W + 80), sliding=True, **st_args)
+            draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                       ch_label=ch_label, dx=(1.0 - k) * (W + 80), sliding=True, **st_args)
             canvas.restore()
-
-            draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 34, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
-            ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 48, cy + 130 + slide_y, fonts[56], p_white, rw - 96, 72, 2)
-            py = max(ny + 42, cy + 260 + slide_y)
-            for pt in beat.get("points", []):
-                canvas.drawString("•", rx + 48, py, fonts[42], p_accent)
-                py = draw_text_wrapped(canvas, pt, rx + 88, py, fonts[42], p_light, rw - 136, 56, 2) + 28
-
-        elif btype == "vs_split":
-            draw_text_wrapped(canvas, beat.get("headline", ""), W / 2, sy + 72, fonts[60], p_white, 1700, 74, 1, align="center")
-            cw = (sw - 40) / 2
-            cy = sy + 124
-            ch_h = sh - 144
-            lc = hex_to_color(beat.get("leftColor", "#38bdf8"))
-            rc = hex_to_color(beat.get("rightColor", "#fb7185"))
-            draw_rrect(canvas, sx, cy + slide_y, cw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=lc, stroke_w=6)
-            canvas.drawString(beat.get("leftTitle", ""), sx + 44, cy + 104 + slide_y, fonts[52], skia.Paint(Color=lc, AntiAlias=True))
-            py = cy + 196 + slide_y
-            for pt in beat.get("leftPoints", []):
-                py = draw_text_wrapped(canvas, f"• {pt}", sx + 44, py, fonts[42], p_light, cw - 88, 56, 2) + 28
-
-            rx = sx + cw + 40
-            draw_rrect(canvas, rx, cy + slide_y * 1.3, cw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=rc, stroke_w=6)
-            canvas.drawString(beat.get("rightTitle", ""), rx + 44, cy + 104 + slide_y * 1.3, fonts[52], skia.Paint(Color=rc, AntiAlias=True))
-            py = cy + 196 + slide_y * 1.3
-            for pt in beat.get("rightPoints", []):
-                py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, cw - 88, 56, 2) + 28
-
-        elif btype == "trend_chart":
-            lw = 940
-            rx = sx + lw + 38
-            rw = sw - lw - 38
-            cy = sy + 40
-            ch_h = sh - 80
-            draw_rrect(canvas, sx, cy, lw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=5)
-            canvas.drawString(beat.get("chartTitle") or beat.get("headline", ""), sx + 44, cy + 84, fonts[44], p_accent)
-            # Animated vector trend polyline
-            pts_up = [(60, 460), (200, 410), (330, 425), (470, 310), (610, 270), (740, 195), (860, 155)]
-            pts_dn = [(60, 165), (200, 200), (330, 185), (470, 295), (610, 275), (740, 405), (860, 465)]
-            pts_line = pts_up if beat.get("direction") == "up" else pts_dn
-            p_grid = skia.Paint(Color=skia.Color(51, 65, 85), StrokeWidth=3)
-            for gy in [180, 315, 450]:
-                canvas.drawLine(sx + 44, cy + gy, sx + lw - 44, cy + gy, p_grid)
-            draw_frac = ease_out_cubic(lf / max(1.0, fps * 1.3))
-            path = skia.Path()
-            path.moveTo(sx + pts_line[0][0], cy + pts_line[0][1])
-            seg_total = len(pts_line) - 1
-            seg_prog = draw_frac * seg_total
-            for i in range(seg_total):
-                if seg_prog >= i + 1:
-                    path.lineTo(sx + pts_line[i + 1][0], cy + pts_line[i + 1][1])
-                elif seg_prog > i:
-                    f = seg_prog - i
-                    nx = pts_line[i][0] + (pts_line[i + 1][0] - pts_line[i][0]) * f
-                    ny = pts_line[i][1] + (pts_line[i + 1][1] - pts_line[i][1]) * f
-                    path.lineTo(sx + nx, cy + ny)
-                    break
-            p_tr = skia.Paint(Color=accent, AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=15, StrokeCap=skia.Paint.kRound_Cap, StrokeJoin=skia.Paint.kRound_Join)
-            canvas.drawPath(path, p_tr)
-            if draw_frac > 0.92:
-                canvas.drawCircle(sx + pts_line[-1][0], cy + pts_line[-1][1], 16, skia.Paint(Color=skia.Color(253, 224, 71), AntiAlias=True))
-            canvas.drawString(beat.get("chartFooter", ""), sx + 44, cy + ch_h - 40, fonts[40], p_light)
-
-            draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 32, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
-            ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 44, cy + 130 + slide_y, fonts[54], p_white, rw - 88, 70, 2)
-            py = max(ny + 42, cy + 250 + slide_y)
-            for pt in beat.get("points", []):
-                py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
-
-        elif btype == "bar_chart":
-            lw = 940
-            rx = sx + lw + 38
-            rw = sw - lw - 38
-            cy = sy + 40
-            ch_h = sh - 80
-            draw_rrect(canvas, sx, cy, lw, ch_h, 32, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=5)
-            canvas.drawString(beat.get("chartTitle") or beat.get("headline", ""), sx + 44, cy + 84, fonts[44], p_accent)
-            bars = beat.get("bars", [])[:5]
-            if bars:
-                vals = [abs(float(b.get("value", 0) or 0)) for b in bars]
-                vmax = max(vals + [1.0])
-                track_x, track_w = sx + 300, lw - 360
-                n = len(bars)
-                # Reserve the footer strip, otherwise the last bar sits on top of it
-                slot = (ch_h - 150 - 96) / n
-                bar_h = min(74.0, slot * 0.58)
-                grow = ease_out_cubic(lf / max(1.0, fps * 1.15))
-                for i, bar in enumerate(bars):
-                    by = cy + 150 + slot * i + (slot - bar_h) / 2
-                    full_w = track_w * (vals[i] / vmax)
-                    # stagger: each bar starts after the one above it
-                    bgrow = ease_out_cubic(max(0.0, min(1.0, grow * n - i)))
-                    now_w = full_w * bgrow
-                    draw_rrect(canvas, track_x, by, track_w, bar_h, bar_h / 2, fill_color=skia.Color(15, 23, 42))
-                    if now_w > 3:
-                        draw_rrect(canvas, track_x, by, now_w, bar_h, bar_h / 2,
-                                   fill_color=hex_to_color(bar.get("color") or accent_hex))
-                    canvas.drawString(str(bar.get("label", "")), sx + 44, by + bar_h * 0.72, fonts[40], p_light)
-                    if bgrow > 0.5:
-                        disp = str(bar.get("display") or bar.get("value", ""))
-                        dw = fonts[40].measureText(disp)
-                        # Outside the bar when it fits, otherwise inside in dark
-                        # ink -- white on a light bar end was unreadable.
-                        if track_x + now_w + 18 + dw <= track_x + track_w:
-                            canvas.drawString(disp, track_x + now_w + 18, by + bar_h * 0.72, fonts[40], p_white)
-                        else:
-                            canvas.drawString(disp, track_x + now_w - dw - 20, by + bar_h * 0.72, fonts[40], p_dark)
-            pts_bc = beat.get("points", [])
-            # The footer goes under the bars only when the right panel is busy
-            # with bullets; otherwise it moves right and must not print twice.
-            if pts_bc:
-                canvas.drawString(beat.get("chartFooter", ""), sx + 44, cy + ch_h - 40, fonts[40], p_light)
-
-            draw_rrect(canvas, rx, cy + slide_y, rw, ch_h, 32, fill_color=skia.Color(15, 23, 42), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
-            # The badge often carries its own figure ("AI 晶片飆升 245%"); without
-            # it that number is spoken but never shown.
-            bc_badge = beat.get("badge")
-            hy = cy + 130 + slide_y
-            if bc_badge:
-                bbw = fonts[36].measureText(bc_badge) + 48
-                draw_rrect(canvas, rx + 44, cy + 56 + slide_y, bbw, 56, 12, fill_color=accent)
-                canvas.drawString(bc_badge, rx + 68, cy + 96 + slide_y, fonts[36], p_dark)
-                hy = cy + 186 + slide_y
-            ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 44, hy, fonts[54], p_white, rw - 88, 70, 2)
-            if pts_bc:
-                py = max(ny + 42, cy + 250 + slide_y)
-                for pt in pts_bc:
-                    py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
-            elif beat.get("chartFooter"):
-                # Without bullets the right panel was an empty box; the footer
-                # line reads better here than squeezed under the bars.
-                draw_text_wrapped(canvas, beat["chartFooter"], rx + 44, max(ny + 90, cy + 300 + slide_y),
-                                  fonts[44], p_light, rw - 88, 60, 4)
-
-        elif btype == "hero_photo":
-            draw_rrect(canvas, sx, sy, sw, sh, 34, fill_color=skia.Color(2, 6, 23), stroke_color=accent, stroke_w=5)
-            iname = beat.get("image")
-            if iname in img_cache:
-                draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30,
-                                 scale=1.0 + 0.07 * beat_prog, pan_x=-14 + 28 * beat_prog)
-                draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"), sx + sw - 4, sy + sh - 214)
-            # Scrim, so the headline stays legible over a bright photo
-            draw_rrect(canvas, sx + 4, sy + sh - 212, sw - 8, 208, 0,
-                       fill_color=skia.ColorSetARGB(216, 2, 6, 23))
-            badge = beat.get("badge") or ch_label
-            bw = fonts[36].measureText(badge) + 48
-            draw_rrect(canvas, sx + 48, sy + sh - 190 + slide_y, bw, 56, 12, fill_color=accent)
-            canvas.drawString(badge, sx + 72, sy + sh - 150 + slide_y, fonts[36], p_dark)
-            if beat.get("caption"):
-                canvas.drawString(str(beat["caption"])[:44], sx + 48 + bw + 26, sy + sh - 150 + slide_y, fonts[36], p_light)
-            draw_text_wrapped(canvas, beat.get("headline", ""), sx + 48, sy + sh - 78 + slide_y,
-                              fonts[56], p_white, sw - 140, 66, 1)
-
-        else:  # takeaway_card
-            tx, tw = sx + 54, sw - 108
-            draw_rrect(canvas, tx, sy + 20 + slide_y, tw, sh - 40, 36, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=6)
-            badge = beat.get("badge") or ch_label
-            bw = fonts[36].measureText(badge) + 48
-            draw_rrect(canvas, tx + 52, sy + 64 + slide_y, bw, 56, 12, fill_color=accent)
-            canvas.drawString(badge, tx + 76, sy + 104 + slide_y, fonts[36], p_dark)
-            canvas.drawString(beat.get("headline", ""), tx + 52 + bw + 24, sy + 108 + slide_y, fonts[56], p_white)
-
-            # The photo belongs here. Before this, takeaway_card drew no image at
-            # all: on 2026-12-10 that was 14 of 29 cards, and 19 of the 26
-            # generated photos never reached the screen. The empty half of the
-            # card was what looked hollow -- a background animation was papering
-            # over a hole the photo should fill.
-            iname = beat.get("image")
-            if iname in img_cache:
-                ph_w, ph_pad = 700, 36
-                ph_x = tx + tw - ph_pad - ph_w
-                ph_y = sy + 168 + slide_y
-                ph_h = (sh - 40) - 148 - ph_pad
-                draw_cover_image(canvas, img_cache[iname], ph_x, ph_y, ph_w, ph_h, 20,
-                                 scale=1.0 + 0.06 * beat_prog, pan_x=-10 + 20 * beat_prog)
-                draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
-                                  ph_x + ph_w, ph_y + ph_h)
-                col_w = ph_x - (tx + 52) - 40
-            else:
-                col_w = tw - 104
-
-            pts = beat.get("points", [])
-            py = sy + 168 + slide_y
-            for i, pt in enumerate(pts):
-                st_f = int((i * 0.5 / max(1, len(pts))) * beat_dur * fps)
-                if lf < st_f:
-                    continue
-                age = lf - st_f
-                ox = (1.0 - ease_out_cubic(age / max(1.0, fps * 0.35))) * 36.0
-                active = (i == len(pts) - 1) or (lf < int(((i + 1) * 0.5 / max(1, len(pts))) * beat_dur * fps))
-                box_c = skia.Color(23, 37, 84) if active else skia.Color(15, 23, 42)
-                draw_rrect(canvas, tx + 52 + ox, py, col_w, 134, 16, fill_color=box_c)
-                draw_rrect(canvas, tx + 52 + ox, py, 10, 134, 4, fill_color=accent)
-                # Centre the text in the fixed 134 px box. With the narrower
-                # column more bullets wrap to two lines, and a fixed baseline
-                # pushed the second line onto the box's bottom edge.
-                n_lines = len(wrap_lines(pt, fonts[44], col_w - 56, 2))
-                base_y = py + (134 - (n_lines - 1) * 56) / 2 + 9
-                draw_text_wrapped(canvas, pt, tx + 86 + ox, base_y, fonts[44], p_light, col_w - 56, 56, 2)
-                py += 156
+        else:
+            draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                       ch_label=ch_label, dx=0.0, sliding=False, **st_args)
 
         # Extra-large Mobile-First Subtitle Bar + Living Audio Equalizer
         sp_color = skia.Color(244, 114, 182) if cap["speaker"] == "Peggy" else skia.Color(56, 189, 248)
