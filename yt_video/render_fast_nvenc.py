@@ -121,114 +121,6 @@ def draw_rrect(canvas, x, y, w, h, r, fill_color=None, stroke_color=None, stroke
         canvas.drawRRect(rrect, p)
 
 
-# Background motion tied to what the card is about. Vector-drawn each frame, so
-# it costs no GPU time beyond the draw calls and is identical on every run --
-# unlike a generated b-roll clip, it cannot surprise us on air. Kept at low
-# alpha: it is wallpaper behind the card, not a thing to read.
-# The motif is painted ON TOP of the finished card, clipped to the stage and
-# kept very faint. Translucent card fills were tried first and looked right, but
-# blending fourteen large rounded rects every frame cut the render from 22.6 to
-# 9.0 fps -- a 25-minute episode would have gone from 31 to 67 minutes. Blending
-# only the motif's own strokes costs almost nothing.
-MOTIF_ALPHA = 30
-
-_MOTIFS = [
-    ("market", ("股", "盤", "財報", "聯準會", "利率", "債", "通膨", "匯", "投資", "營收", "市值")),
-    ("chip", ("晶片", "半導體", "晶圓", "製程", "封裝", "記憶體", "代工")),
-    ("cyber", ("資安", "駭", "網攻", "詐騙", "外洩", "加密", "勒索", "個資")),
-    ("space", ("太空", "火箭", "衛星", "發射", "航太")),
-    ("logistics", ("物流", "零售", "電商", "宅配", "郵政", "供應鏈", "出貨", "倉")),
-    ("globe", ("國際", "歐", "美", "中東", "亞", "邊境", "關稅", "外交", "戰", "選舉")),
-]
-
-
-def pick_motif(beat) -> str:
-    hay = " ".join(str(beat.get(k) or "") for k in ("chapter", "badge", "headline", "sub"))
-    best, best_hits = "", 0
-    for name, words in _MOTIFS:
-        hits = sum(1 for w in words if w in hay)
-        if hits > best_hits:
-            best, best_hits = name, hits
-    return best
-
-
-def draw_topic_motif(canvas, motif, now, accent_hex, w, h):
-    if not motif:
-        return
-    c = hex_to_color(accent_hex, MOTIF_ALPHA)
-    p = skia.Paint(Color=c, AntiAlias=True)
-    p_s = skia.Paint(Color=c, AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=4)
-
-    if motif == "market":
-        # Candles drifting left, heights from a slow wave so it never repeats
-        # visibly inside one beat.
-        step = 96
-        off = (now * 26) % step
-        for i in range(w // step + 2):
-            x = w - i * step + off
-            k = i * 0.7 + now * 0.35
-            hgt = 70 + math.sin(k) * 46 + math.cos(k * 1.7) * 22
-            cy = h * 0.62 + math.sin(k * 0.5) * 60
-            canvas.drawLine(x, cy - hgt * 0.8, x, cy + hgt * 0.8, p_s)
-            canvas.drawRRect(skia.RRect.MakeRectXY(
-                skia.Rect.MakeXYWH(x - 15, cy - hgt / 2, 30, hgt), 6, 6), p)
-
-    elif motif == "chip":
-        # Circuit traces with a pulse running along each one.
-        for row in range(5):
-            y = 180 + row * 180
-            canvas.drawLine(0, y, w, y, p_s)
-            canvas.drawLine(360 + row * 240, y, 360 + row * 240, y + 180, p_s)
-            px = (now * 230 + row * 420) % (w + 300) - 150
-            canvas.drawCircle(px, y, 11, skia.Paint(Color=hex_to_color(accent_hex, MOTIF_ALPHA * 3), AntiAlias=True))
-
-    elif motif == "cyber":
-        p_dot = skia.Paint(Color=hex_to_color(accent_hex, max(12, MOTIF_ALPHA - 8)), AntiAlias=True)
-        for gx in range(0, w, 72):
-            for gy in range(120, h, 72):
-                canvas.drawCircle(gx, gy, 3, p_dot)
-        sy_ = (now * 190) % (h + 240) - 120
-        canvas.drawRect(skia.Rect.MakeXYWH(0, sy_, w, 5),
-                        skia.Paint(Color=hex_to_color(accent_hex, MOTIF_ALPHA * 2), AntiAlias=True))
-
-    elif motif == "space":
-        for i in range(70):
-            sx_ = (i * 137.5 + now * (14 + i % 5 * 9)) % w
-            sy_ = (i * 211.3) % h
-            canvas.drawCircle(sx_, sy_, 1.6 + (i % 3), p)
-        path = skia.Path()
-        path.moveTo(-60, h * 0.9)
-        path.quadTo(w * 0.5, h * 0.1, w + 60, h * 0.55)
-        canvas.drawPath(path, p_s)
-
-    elif motif == "logistics":
-        step = 150
-        off = (now * 95) % step
-        for i in range(w // step + 2):
-            x = i * step - off
-            path = skia.Path()
-            path.moveTo(x, h * 0.34)
-            path.lineTo(x + 46, h * 0.47)
-            path.lineTo(x, h * 0.60)
-            canvas.drawPath(path, p_s)
-
-    elif motif == "globe":
-        cx, cy = w * 0.80, h * 0.52
-        r = 300
-        canvas.drawCircle(cx, cy, r, p_s)
-        for i in range(5):
-            rr = r * (0.26 + i * 0.185)
-            canvas.drawOval(skia.Rect.MakeLTRB(cx - rr, cy - r, cx + rr, cy + r), p_s)
-        for i in range(4):
-            yy = cy - r * 0.68 + i * r * 0.45
-            half = math.sqrt(max(0.0, r * r - (yy - cy) ** 2))
-            canvas.drawLine(cx - half, yy, cx + half, yy, p_s)
-        pulse = (now * 0.6) % 1.0
-        canvas.drawCircle(cx, cy, r * pulse,
-                          skia.Paint(Color=hex_to_color(accent_hex, int(MOTIF_ALPHA * 1.6 * (1 - pulse))),
-                                     AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=3))
-
-
 # Same layout, different name -- the fields already match one for one.
 _TYPE_ALIASES = {
     "stat_card": "stat_pop",       # statLabel / statValue / statSub
@@ -418,7 +310,7 @@ def main():
             draw_rrect(canvas, sx, sy, sw, sh, 34, fill_color=skia.Color(15, 23, 42), stroke_color=accent, stroke_w=5)
             iname = beat.get("image")
             if iname in img_cache:
-                draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30, scale=1.0 + 0.08 * beat_prog, alpha=86)
+                draw_cover_image(canvas, img_cache[iname], sx + 4, sy + 4, sw - 8, sh - 8, 30, scale=1.0 + 0.08 * beat_prog, alpha=124)
                 draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
                                   sx + sw - 4, sy + sh - 4)
             badge = beat.get("badge") or ch_label
@@ -647,6 +539,25 @@ def main():
             canvas.drawString(badge, tx + 76, sy + 104 + slide_y, fonts[36], p_dark)
             canvas.drawString(beat.get("headline", ""), tx + 52 + bw + 24, sy + 108 + slide_y, fonts[56], p_white)
 
+            # The photo belongs here. Before this, takeaway_card drew no image at
+            # all: on 2026-12-10 that was 14 of 29 cards, and 19 of the 26
+            # generated photos never reached the screen. The empty half of the
+            # card was what looked hollow -- a background animation was papering
+            # over a hole the photo should fill.
+            iname = beat.get("image")
+            if iname in img_cache:
+                ph_w, ph_pad = 700, 36
+                ph_x = tx + tw - ph_pad - ph_w
+                ph_y = sy + 168 + slide_y
+                ph_h = (sh - 40) - 148 - ph_pad
+                draw_cover_image(canvas, img_cache[iname], ph_x, ph_y, ph_w, ph_h, 20,
+                                 scale=1.0 + 0.06 * beat_prog, pan_x=-10 + 20 * beat_prog)
+                draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
+                                  ph_x + ph_w, ph_y + ph_h)
+                col_w = ph_x - (tx + 52) - 40
+            else:
+                col_w = tw - 104
+
             pts = beat.get("points", [])
             py = sy + 168 + slide_y
             for i, pt in enumerate(pts):
@@ -657,18 +568,15 @@ def main():
                 ox = (1.0 - ease_out_cubic(age / max(1.0, fps * 0.35))) * 36.0
                 active = (i == len(pts) - 1) or (lf < int(((i + 1) * 0.5 / max(1, len(pts))) * beat_dur * fps))
                 box_c = skia.Color(23, 37, 84) if active else skia.Color(15, 23, 42)
-                draw_rrect(canvas, tx + 52 + ox, py, tw - 104, 134, 16, fill_color=box_c)
+                draw_rrect(canvas, tx + 52 + ox, py, col_w, 134, 16, fill_color=box_c)
                 draw_rrect(canvas, tx + 52 + ox, py, 10, 134, 4, fill_color=accent)
-                draw_text_wrapped(canvas, pt, tx + 86 + ox, py + 76, fonts[44], p_light, tw - 160, 56, 2)
+                # Centre the text in the fixed 134 px box. With the narrower
+                # column more bullets wrap to two lines, and a fixed baseline
+                # pushed the second line onto the box's bottom edge.
+                n_lines = len(wrap_lines(pt, fonts[44], col_w - 56, 2))
+                base_y = py + (134 - (n_lines - 1) * 56) / 2 + 9
+                draw_text_wrapped(canvas, pt, tx + 86 + ox, base_y, fonts[44], p_light, col_w - 56, 56, 2)
                 py += 156
-
-        # Topic motion, painted over the finished card and clipped to the stage
-        # so it never bleeds into the HUD or the subtitle bar.
-        canvas.save()
-        canvas.clipRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(sx, sy, sw, sh), 34, 34),
-                         doAntiAlias=True)
-        draw_topic_motif(canvas, pick_motif(beat), now, accent_hex, W, H)
-        canvas.restore()
 
         # Extra-large Mobile-First Subtitle Bar + Living Audio Equalizer
         sp_color = skia.Color(244, 114, 182) if cap["speaker"] == "Peggy" else skia.Color(56, 189, 248)

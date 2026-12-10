@@ -185,6 +185,14 @@ def _prune_old_daily_dirs(keep_days: int = 3):
             shutil.rmtree(d, ignore_errors=True)
 
 
+# Layouts whose renderer actually paints the beat's photo. The data layouts are
+# left out on purpose: their chart or big number IS the visual, and a photo has
+# nowhere to go in them. On 2026-12-10 the resolver generated 26 images while
+# the renderer showed 7 -- 8 of the wasted ones were data cards.
+_PHOTO_LAYOUTS = {"chapter_title", "photo_card", "hero_photo",
+                  "takeaway_card", "bullets_card"}
+
+
 def resolve_beat_images(date_str: str, beats: list) -> list:
     """Resolve 3-track images for all beats:
     - image_mode == 'news_ref': fetch og:image from source_url, stamp photoCaption with source credit.
@@ -197,6 +205,7 @@ def resolve_beat_images(date_str: str, beats: list) -> list:
     daily_dir.mkdir(parents=True, exist_ok=True)
 
     ai_queue = []  # list of (beat_idx, prompt, out_path, rel_path)
+    skipped = []   # (beat_idx, type) -- data layouts that never show a photo
 
     audit = []
 
@@ -206,6 +215,12 @@ def resolve_beat_images(date_str: str, beats: list) -> list:
         # hero_photo vs bullets_card), so keying on them would either skip real
         # photo beats or sweep 35 text-only cards into the GPU queue.
         if not (b.get("image") or b.get("image_mode") or b.get("image_prompt")):
+            continue
+        # Don't burn 5 s of GPU on a photo no layout will ever draw.
+        btype = (b.get("type") or "takeaway_card").strip()
+        if btype not in _PHOTO_LAYOUTS:
+            b.pop("image", None)
+            skipped.append((idx, btype))
             continue
         # Default is generate, not library: an unlabelled beat used to fall back
         # to a fixed stock photo chosen by vibe, which is how the wrong city got
@@ -259,6 +274,9 @@ def resolve_beat_images(date_str: str, beats: list) -> list:
             audit.append({"beat": idx, "mode": src, "prompt": prompt,
                           "caption": _beat_label(b)})
 
+    if skipped:
+        print(f"[img-res] Skipped {len(skipped)} data cards that draw no photo: "
+              + ", ".join(f"#{i} {t}" for i, t in skipped), flush=True)
     if ai_queue:
         _generate_batch_sdxl(beats, ai_queue)
 
