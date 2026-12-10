@@ -284,7 +284,7 @@ export const EpisodeVideoV3 = () => {
                   color: '#e2e8f0',
                 }}
               >
-                📍 {beat.photoCaption || beat.chapter}
+                {beat.photoCaption || beat.chapter}
               </div>
             </div>
 
@@ -422,7 +422,7 @@ export const EpisodeVideoV3 = () => {
                     gap: 14,
                   }}
                 >
-                  <span style={{ color: accent, fontWeight: 900 }}>▸</span>
+                  <span style={{ color: accent, fontWeight: 900 }}>•</span>
                   <span>{pt}</span>
                 </div>
               ))}
@@ -624,7 +624,7 @@ export const EpisodeVideoV3 = () => {
               </div>
               {(beat.points || []).map((pt, i) => (
                 <div key={i} style={{ fontSize: 42, fontWeight: 700, color: '#e2e8f0', lineHeight: 1.4 }}>
-                  ▸ {pt}
+                  • {pt}
                 </div>
               ))}
             </div>

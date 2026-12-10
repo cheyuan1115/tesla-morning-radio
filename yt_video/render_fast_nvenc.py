@@ -42,6 +42,9 @@ def rgb_color(rgb, alpha: int = 255) -> int:
     return skia.Color(rgb[0], rgb[1], rgb[2], alpha)
 
 
+# msjhbd.ttc has no glyph for 📍 (U+1F4CD) or ▸ (U+25B8): both rendered as tofu
+# boxes on air. Checked 2026-12-10 with Font.unicharToGlyph -- • (U+2022),
+# › (U+203A) and ● (U+25CF) are present. Verify any new symbol the same way.
 def load_typeface():
     candidates = [
         r"C:\Windows\Fonts\msjhbd.ttc",
@@ -441,7 +444,7 @@ def main():
                 draw_photo_credit(canvas, fonts[28], beat.get("image_credit_text"),
                                   sx + lw - 4, sy + sh - 78)
             draw_rrect(canvas, sx + 4, sy + sh - 78, lw - 8, 74, 0, fill_color=skia.Color(15, 23, 42))
-            canvas.drawString(f"📍 {beat.get('photoCaption') or ch_label}", sx + 26, sy + sh - 28, fonts[36], p_light)
+            canvas.drawString(f"{beat.get('photoCaption') or ch_label}", sx + 26, sy + sh - 28, fonts[36], p_light)
 
             draw_rrect(canvas, rx, sy + slide_y, rw, sh, 30, fill_color=skia.Color(30, 41, 59), stroke_color=skia.Color(51, 65, 85), stroke_w=4)
             badge = beat.get("badge", "重點解析")
@@ -487,7 +490,7 @@ def main():
             ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 48, cy + 130 + slide_y, fonts[56], p_white, rw - 96, 72, 2)
             py = max(ny + 42, cy + 260 + slide_y)
             for pt in beat.get("points", []):
-                canvas.drawString("▸", rx + 48, py, fonts[42], p_accent)
+                canvas.drawString("•", rx + 48, py, fonts[42], p_accent)
                 py = draw_text_wrapped(canvas, pt, rx + 88, py, fonts[42], p_light, rw - 136, 56, 2) + 28
 
         elif btype == "vs_split":
@@ -549,7 +552,7 @@ def main():
             ny = draw_text_wrapped(canvas, beat.get("headline", ""), rx + 44, cy + 130 + slide_y, fonts[54], p_white, rw - 88, 70, 2)
             py = max(ny + 42, cy + 250 + slide_y)
             for pt in beat.get("points", []):
-                py = draw_text_wrapped(canvas, f"▸ {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
+                py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
 
         elif btype == "bar_chart":
             lw = 940
@@ -609,7 +612,7 @@ def main():
             if pts_bc:
                 py = max(ny + 42, cy + 250 + slide_y)
                 for pt in pts_bc:
-                    py = draw_text_wrapped(canvas, f"▸ {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
+                    py = draw_text_wrapped(canvas, f"• {pt}", rx + 44, py, fonts[42], p_light, rw - 88, 56, 2) + 28
             elif beat.get("chartFooter"):
                 # Without bullets the right panel was an empty box; the footer
                 # line reads better here than squeezed under the bars.
