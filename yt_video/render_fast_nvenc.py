@@ -355,19 +355,32 @@ def _active_point(beat, n, lf, beat_dur, fps, frac, cap_i) -> int:
     return n - 1
 
 
+STAGE_CLIP = skia.Rect.MakeLTRB(0, 112, W, 866)
+# Hand-off styles and how long each one runs. Measured on the 2026-12-10
+# preview: a full-screen-width push over 0.34 s was the first thing tried and
+# it was far too loud for a card that changes every 23 seconds.
+TRANS_SEC = {"none": 0.0, "fade": 0.30, "wipe": 0.42, "slide": 0.30}
+
+
 def draw_stage(canvas, beat, *, lf, beat_dur, beat_prog, fps, fonts, img_cache,
-               ch_label, cap_i, dx=0.0, sliding=False):
-    """Draw one beat's card. dx slides the whole stage sideways for the
-    hand-off between beats; while it slides the vertical entry offset is
-    suppressed, or the card would arrive diagonally."""
+               ch_label, cap_i, alpha=1.0, dx=0.0, flat=False):
+    """Draw one beat's card.
+
+    alpha fades the whole card as one layer, dx shifts it sideways, and flat
+    suppresses the 32 px vertical entry rise -- a card that rises AND travels
+    arrives diagonally, which reads as a wobble.
+    """
     accent_hex = beat.get("accent", "#38bdf8")
     accent = hex_to_color(accent_hex)
     accent_soft = hex_to_color(accent_hex, 42)
     p_accent = skia.Paint(Color=accent, AntiAlias=True)
     p_white, p_dark, p_muted, p_light = P_WHITE, P_DARK, P_MUTED, P_LIGHT
     pop = ease_out_back(lf / max(1.0, fps * 0.45))
-    slide_y = 0.0 if sliding else (1.0 - ease_out_cubic(lf / max(1.0, fps * 0.45))) * 32.0
+    slide_y = 0.0 if flat else (1.0 - ease_out_cubic(lf / max(1.0, fps * 0.45))) * 32.0
+    base = canvas.getSaveCount()
     canvas.save()
+    if alpha < 0.999:
+        canvas.saveLayerAlpha(STAGE_CLIP, int(round(255 * max(0.0, alpha))))
     if dx:
         canvas.translate(dx, 0)
     # Main Stage: top=124, left=56, right=1864 (w=1808), bottom=856 (h=732)
@@ -657,7 +670,7 @@ def draw_stage(canvas, beat, *, lf, beat_dur, beat_prog, fps, fonts, img_cache,
             base_y = py + (134 - (n_lines - 1) * 56) / 2 + 9
             draw_text_wrapped(canvas, pt, tx + 86 + ox, base_y, fonts[44], p_light, col_w - 56, 56, 2)
             py += 156
-    canvas.restore()
+    canvas.restoreToCount(base)
 
 
 
@@ -670,6 +683,10 @@ def main():
     parser.add_argument("--description-file", default="")
     parser.add_argument("--thumbnail", default="")
     parser.add_argument("--privacy", default="public")
+    parser.add_argument("--start-sec", type=float, default=0.0,
+                        help="Skip the first N seconds (preview builds).")
+    parser.add_argument("--transition", default="fade", choices=sorted(TRANS_SEC),
+                        help="How one card hands over to the next.")
     parser.add_argument("--max-sec", type=float, default=0.0,
                         help="Render only the first N seconds (preview builds).")
     args = parser.parse_args()
@@ -680,6 +697,17 @@ def main():
     captions = sb["captions"]
     total_dur = float(sb["durationSec"])
     fps = args.fps
+    # Preview window. Shifting the whole timeline is simpler than teaching the
+    # frame loop an offset, and it keeps the speech cues on the same clock.
+    if args.start_sec > 0:
+        off = args.start_sec
+        for _b in beats:
+            _b["start"] -= off
+            _b["end"] -= off
+        for _c in captions:
+            _c["start"] -= off
+            _c["end"] -= off
+        total_dur = max(1.0, total_dur - off)
     total_frames = int(math.ceil(total_dur * fps))
     if args.max_sec > 0:
         total_dur = min(total_dur, args.max_sec)
@@ -708,6 +736,7 @@ def main():
         "ffmpeg", "-y", "-loglevel", "error",
         "-f", "rawvideo", "-vcodec", "rawvideo", "-pix_fmt", "rgba",
         "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
+        *(["-ss", str(args.start_sec)] if args.start_sec > 0 else []),
         "-i", str(audio_path),
         "-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "20", "-b:v", "0",
         "-pix_fmt", "yuv420p",
@@ -724,6 +753,7 @@ def main():
     # amber, the #020617 background rendered brown, the red ON AIR badge blue.
     # It looked like a deliberate palette, so nobody caught it. If you change
     # the surface or the pix_fmt, re-check a known pixel (see tools below).
+    trans = args.transition
     attach_speech_cues(beats, captions, fps)
 
     surface = skia.Surface(skia.ImageInfo.Make(
@@ -777,26 +807,49 @@ def main():
         draw_rrect(canvas, W - 52 - ch_w, 26, ch_w, 56, 28, fill_color=skia.Color(30, 41, 59), stroke_color=accent, stroke_w=3)
         canvas.drawString(ch_label, W - 52 - ch_w + 27, 65, fonts[34], p_light)
 
-        # Main Stage, with a sideways hand-off between beats. 0.34 s of double
-        # drawing on 25 cuts is ~1.5% of the frames; it is what makes a new card
-        # read as a new card instead of a text swap.
+        # Main Stage. The hand-off between beats is deliberately small: a card
+        # changes every 23 s on average, so anything with real travel in it
+        # becomes the thing you watch instead of the content.
         st_args = dict(fps=fps, fonts=fonts, img_cache=img_cache, cap_i=c_idx)
-        trans_f = int(round(fps * 0.34))
-        if b_idx > 0 and lf < trans_f:
+        trans_f = max(1, int(round(fps * TRANS_SEC[trans])))
+        if trans == "none" or b_idx == 0 or lf >= trans_f:
+            draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                       ch_label=ch_label, **st_args)
+        else:
             k = ease_out_cubic(lf / trans_f)
             prev = beats[b_idx - 1]
+            prev_args = dict(lf=int(round((beat["start"] - prev["start"]) * fps)),
+                             beat_dur=max(1.0, prev["end"] - prev["start"]), beat_prog=1.0,
+                             ch_label=prev.get("chapter", ch_label))
             canvas.save()
-            canvas.clipRect(skia.Rect.MakeLTRB(0, 112, W, 866))
-            draw_stage(canvas, prev, lf=int(round((beat["start"] - prev["start"]) * fps)),
-                       beat_dur=max(1.0, prev["end"] - prev["start"]), beat_prog=1.0,
-                       ch_label=prev.get("chapter", ch_label),
-                       dx=-k * (W + 80), sliding=True, **st_args)
-            draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
-                       ch_label=ch_label, dx=(1.0 - k) * (W + 80), sliding=True, **st_args)
+            canvas.clipRect(STAGE_CLIP)
+            if trans == "fade":
+                # Nothing travels; the new card still rises 32 px on its own
+                # clock, which is where what little motion there is comes from.
+                draw_stage(canvas, prev, alpha=1.0 - k, flat=True, **prev_args, **st_args)
+                draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                           ch_label=ch_label, alpha=k, **st_args)
+            elif trans == "wipe":
+                # The old card is uncovered rather than pushed: an accent edge
+                # sweeps across and the new card is already behind it.
+                draw_stage(canvas, prev, alpha=1.0, flat=True, **prev_args, **st_args)
+                edge = STAGE_CLIP.left() + k * STAGE_CLIP.width()
+                canvas.save()
+                canvas.clipRect(skia.Rect.MakeLTRB(STAGE_CLIP.left(), STAGE_CLIP.top(),
+                                                   edge, STAGE_CLIP.bottom()))
+                draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                           ch_label=ch_label, flat=True, **st_args)
+                canvas.restore()
+                if 0.02 < k < 0.98:
+                    canvas.drawRect(skia.Rect.MakeXYWH(edge - 3, STAGE_CLIP.top(), 6,
+                                                       STAGE_CLIP.height()), p_accent)
+            else:  # "slide": the same hand-off, but 160 px instead of a screen width
+                draw_stage(canvas, prev, alpha=1.0 - k, dx=-k * 160.0, flat=True,
+                           **prev_args, **st_args)
+                draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
+                           ch_label=ch_label, alpha=k, dx=(1.0 - k) * 160.0, flat=True,
+                           **st_args)
             canvas.restore()
-        else:
-            draw_stage(canvas, beat, lf=lf, beat_dur=beat_dur, beat_prog=beat_prog,
-                       ch_label=ch_label, dx=0.0, sliding=False, **st_args)
 
         # Extra-large Mobile-First Subtitle Bar + Living Audio Equalizer
         sp_color = skia.Color(244, 114, 182) if cap["speaker"] == "Peggy" else skia.Color(56, 189, 248)
