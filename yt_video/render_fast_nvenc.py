@@ -241,7 +241,15 @@ def main():
     print(f"[skia-nvenc] Rendering {total_frames} frames ({total_dur/60:.2f} min @ {fps}fps) with RTX 4070 h264_nvenc...", flush=True)
     proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE)
 
-    surface = skia.Surface(W, H)
+    # MUST be explicit RGBA. skia.Surface(W, H) uses Skia's native N32 layout,
+    # which is BGRA on Windows, while FFmpeg above is told -pix_fmt rgba. From
+    # 2026-12-08 (the renderer's first commit) to 2026-12-10 every frame went
+    # out with R and B swapped: skin turned blue, the #38bdf8 accent rendered
+    # amber, the #020617 background rendered brown, the red ON AIR badge blue.
+    # It looked like a deliberate palette, so nobody caught it. If you change
+    # the surface or the pix_fmt, re-check a known pixel (see tools below).
+    surface = skia.Surface(skia.ImageInfo.Make(
+        W, H, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType))
     canvas = surface.getCanvas()
 
     p_white = skia.Paint(Color=skia.ColorWHITE, AntiAlias=True)
