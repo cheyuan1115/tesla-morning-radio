@@ -267,8 +267,9 @@ def main() -> None:
     weekdays = ["星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"]
     date_label = f"{today}（{weekdays[dt_obj.weekday()]}）"
 
-    script_json_path = OUTPUT_DIR / f"{today}_eric_peggy_script.json"
-    script_md_path = OUTPUT_DIR / f"{today}_eric_peggy_script.md"
+    run_id = args.publish_id or today
+    script_json_path = OUTPUT_DIR / f"{run_id}_eric_peggy_script.json"
+    script_md_path = OUTPUT_DIR / f"{run_id}_eric_peggy_script.md"
 
     if args.reuse_script:
         script_data = json.loads(Path(args.reuse_script).read_text(encoding="utf-8"))
@@ -345,7 +346,7 @@ def main() -> None:
         return
 
     out_mp3 = Path(args.out) if args.out else (
-        OUTPUT_DIR / f"{today}_eric_peggy_preview.mp3" if args.preview_turns else OUTPUT_DIR / f"{today}_eric_peggy_final.mp3"
+        OUTPUT_DIR / f"{run_id}_eric_peggy_preview.mp3" if args.preview_turns else OUTPUT_DIR / f"{run_id}_eric_peggy_final.mp3"
     )
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
 
@@ -360,7 +361,7 @@ def main() -> None:
 
     active_model_id = args.model or MODEL_ID
     work_suffix = "preview" if args.preview_turns else "eric_peggy_bf16"
-    work_dir = OUTPUT_DIR / f"_work_{today}_{work_suffix}"
+    work_dir = OUTPUT_DIR / f"_work_{run_id}_{work_suffix}"
     work_dir.mkdir(parents=True, exist_ok=True)
 
     if not torch.cuda.is_available():

@@ -302,8 +302,10 @@ def mix_audio_and_build_storyboard(date_str: str, script_path: Path, work_dir: P
     )
     mix_wav.unlink(missing_ok=True)
 
-    dt = datetime.date.fromisoformat(date_str)
-    date_label = f"{date_str.replace('-', '.')} ({WEEKDAYS_ZH[dt.weekday()]})"
+    date_base = date_str[:10]
+    is_special = len(date_str) > 10
+    dt = datetime.date.fromisoformat(date_base)
+    date_label = f"{date_base.replace('-', '.')} ({WEEKDAYS_ZH[dt.weekday()]})" + (" 特別報導" if is_special else "")
     total_frames = int(math.ceil(total_dur * FPS))
 
     sb_v3 = {
@@ -348,8 +350,9 @@ export const RemotionRoot = () => {{
             chapters.append(f"{ts_str} {ch}")
 
     desc_path = OUT_DIR / f"{date_str}_youtube_desc.txt"
+    header_tag = "特別報導｜Peggy & Eric 國際財經科技快報" if is_special else "Peggy & Eric 國際財經科技早報"
     desc_text = (
-        f"☕ {BRAND_NAME}｜{date_str}（星期{WEEKDAYS_ZH[dt.weekday()]}）Peggy & Eric 國際財經科技早報\n\n"
+        f"☕ {BRAND_NAME}｜{date_base}（星期{WEEKDAYS_ZH[dt.weekday()]}）{header_tag}\n\n"
         f"{script_data.get('episode_summary', '')}\n\n"
         "📌 本集章節時間軸：\n"
         + "\n".join(chapters)
@@ -419,7 +422,8 @@ def main():
     subprocess.run(render_cmd, cwd=str(REPO_DIR), check=True)
 
     if not args.skip_upload:
-        yt_title = f"{ep_title}｜{date_str.replace('-', '.')} {BRAND_NAME}"
+        date_base = date_str[:10]
+        yt_title = f"{ep_title}｜{date_base.replace('-', '.')} {BRAND_NAME}"
         if len(yt_title) > 98:
             yt_title = yt_title[:98]
         up_cmd = [
