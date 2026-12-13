@@ -161,8 +161,13 @@ def _download_clean_news_image(page_url: str, out_path: Path) -> bool:
         if not img_url:
             return False
         low = img_url.lower()
-        if any(bad in low for bad in ["gettyimages", "watermark", "logo", "default_og", "placeholder"]):
-            print(f"[img-res] Skipping watermarked/logo image: {img_url[:80]}", flush=True)
+        blocked_domains = [
+            "gettyimages", "shutterstock", "alamy", "istockphoto",
+            "reuters", "apnews", "apimg", "afp", "bloomberg",
+            "watermark", "logo", "default_og", "placeholder",
+        ]
+        if any(bad in low for bad in blocked_domains):
+            print(f"[img-res] Skipping high-risk wire/stock/logo image: {img_url[:80]}", flush=True)
             return False
         req = urllib.request.Request(img_url, headers={"User-Agent": USER_AGENT, "Referer": page_url})
         raw = urllib.request.urlopen(req, timeout=15).read()
@@ -261,11 +266,21 @@ def resolve_beat_images(date_str: str, beats: list) -> list:
             # Both 'ai_gen' and 'library' land here. A library file is kept only
             # when it is the brand card; every topical beat is generated from its
             # own words, so a stock photo can no longer stand in for the story.
+            # 'custom' is the one exception to that rule: a file commissioned
+            # for this exact beat (2026-12-12: Gemini illustrations drawn from
+            # this episode's own script, including portraits restyled from a
+            # licensed photo). That is the opposite of a stock photo standing
+            # in for a story, so the guard above does not apply -- but the file
+            # must really be there, or we generate rather than show nothing.
             img = (b.get("image") or "").strip()
-            if img == BRAND_IMAGE and (PUB_DIR / img).exists():
-                audit.append({"beat": idx, "mode": "brand", "prompt": "",
-                              "caption": _beat_label(b)})
+            if img and (PUB_DIR / img).exists() and (img == BRAND_IMAGE or mode == "custom"):
+                audit.append({"beat": idx,
+                              "mode": "brand" if img == BRAND_IMAGE else "custom",
+                              "prompt": "", "caption": _beat_label(b)})
                 continue
+            if mode == "custom":
+                print(f"[img-res] WARNING: beat #{idx} 指定的 custom 圖 {img!r} "
+                      f"不在 {PUB_DIR}，改用 SDXL 生成", flush=True)
             prompt = (b.get("image_prompt") or "").strip()
             src = "ai_gen" if prompt else "ai_gen(prompt 由 beat 文字推出)"
             if not prompt:
