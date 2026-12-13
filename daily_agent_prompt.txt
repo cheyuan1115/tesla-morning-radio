@@ -25,10 +25,10 @@
      - 同一則新聞的數字要放在同一張卡裡互相對照（例如「實際 1,158 億 vs 預估 331 億」用 `compare_card`，比各自做一張更有力）。
      - 卡片上寫阿拉伯數字（`1,158 億美元`／`97%`），台詞照舊寫中文數字給 TTS 唸。
      - `yt_video/run_daily_yt.py` 會在算圖前自動檢查，關鍵數據沒上畫面會直接擋下並列出漏的是哪幾個，補完卡片再重跑即可。
-   - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話。
-   - **三軌智慧配圖規則**（僅 `chapter_title` 與 `photo_card` 需指定 `image_mode`）：
-     - `image_mode: "news_ref"`（每集 2～5 張）：**凡屬「不看真實樣子就講不清楚的具體實體」**——包含藝術品／塗鴉、新硬體／新產品實機（如送貨機器人、新車）、特定人物／演藝團體新聞（如 NewJeans）、或特殊新聞現場——優先使用 `news_ref`，附上原始新聞 `source_url` 與 `image_credit`（如 `"ABC News / AP"`／`"BBC"`），系統會自動壓上來源並保留備用 `image_prompt`。
-     - `image_mode: "ai_gen"`（**預設值，每集大多數照片都走這裡**）：只要不是下面 `news_ref` 那種「非看實物不可」的題目，一律用 `ai_gen`，並附上精準英文 `image_prompt`，由 4070 本地 `RealVisXL` 原創生成（1344×768，約 6 秒一張，不必省）。
+   - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；每集**至少安排 18～25 張會顯示照片的版型**（特別是全版 `photo_card`，避免純數據卡佔比過高導致缺少新聞畫面）；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話。
+   - **三軌智慧配圖規則**（僅 `chapter_title`、`photo_card`、`bullets_card`、`takeaway_card` 需指定 `image_mode`）：
+     - `image_mode: "news_ref"`（**首選，每集目標 10～16 張**）：**凡是原始新聞素材附有真實 `source_url` 的具體事件、人物、領袖峰會、企業現場、新硬體／產品實機、藝術品或突發新聞現場，一律優先使用 `news_ref`**，附上真實新聞 `source_url` 與 `image_credit`（如 `"Reuters"`／`"AP"`／`"BBC"`／`"CNBC"`），系統會自動抓取高解析新聞主圖並在右下角壓上 `來源：{image_credit}`；同時務必附上備用 `image_prompt`，萬一網站防盜鏈或解析度不足，系統會無縫退回 `ai_gen`。
+     - `image_mode: "ai_gen"`（沒有乾淨新聞圖或抽象總經／趨勢題目時使用）：附上精準英文 `image_prompt`，由 4070 本地 `RealVisXL` 原創生成（1344×768，約 6 秒一張，不必省）。
        **`image_prompt` 寫法鐵則**（2026-12-10 實測：同一題目、同一 seed，照這樣寫跟寫成空景的差距非常大）：
        - 以 `Documentary photograph of ...` 開頭，寫**有人正在做某件事的現場**（分析師盯著監控牆、工人掃描包裹、通勤者上車），不要寫空房間、空舞台、空街道。
        - 寫光線與鏡頭（`available light`／`long lens`／`motion blur`／`shallow depth of field`），不要堆形容詞。
