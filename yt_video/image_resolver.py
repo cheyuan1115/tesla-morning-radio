@@ -36,6 +36,12 @@ GEN_SUFFIX = (
     "documentary photojournalism, available light, 35mm reportage, candid unposed moment, "
     "natural colour, fine film grain, sharp focus, no text, no logos, no watermark"
 )
+WATERCOLOR_SUFFIX = (
+    "editorial pen-and-ink and watercolor illustration on warm cream textured cotton paper, "
+    "fine delicate black ink outlines, muted slate-navy teal and warm ochre watercolor washes, "
+    "New Yorker and Economist magazine editorial art style, understated poetic composition, "
+    "no text, no shop signs, no billboards, no letters, no logos, no watermark, not a photograph"
+)
 # Only this one library file may still be used as-is: it is the locally
 # generated brand card for the open/close. Every other photo beat is generated
 # from its own text, because a fixed pool of 14 library photos cannot match an
@@ -369,14 +375,21 @@ def _generate_batch_sdxl(beats: list, ai_queue: list):
     if hasattr(pipe, "vae") and hasattr(pipe.vae, "enable_tiling"):
         pipe.vae.enable_tiling()
 
-    neg = (
+    neg_photo = (
         "text, watermark, logo, signature, blurry, low quality, worst quality, "
         "distorted faces, extra fingers, cartoon, anime, CGI, plastic, ugly"
+    )
+    neg_watercolor = (
+        "photorealistic, photograph, 3d render, cgi, glossy, plastic, text, letters, "
+        "shop signs, billboards, watermark, logo, signature, blurry, low quality, worst quality, distorted faces"
     )
 
     for q_i, (b_idx, prompt, out_path, rel_path) in enumerate(ai_queue, 1):
         ts = time.time()
-        full_prompt = f"{prompt}, {GEN_SUFFIX}"
+        style = (beats[b_idx].get("image_style") or "photo").strip().lower()
+        is_wc = style in ("watercolor", "ink", "editorial_ink", "illustration")
+        full_prompt = f"{prompt}, {WATERCOLOR_SUFFIX if is_wc else GEN_SUFFIX}"
+        neg = neg_watercolor if is_wc else neg_photo
         gen = torch.Generator(device="cuda").manual_seed(202600 + b_idx)
         img = pipe(
             prompt=full_prompt,
@@ -384,12 +397,13 @@ def _generate_batch_sdxl(beats: list, ai_queue: list):
             width=GEN_WIDTH,
             height=GEN_HEIGHT,
             num_inference_steps=GEN_STEPS,
-            guidance_scale=GEN_GUIDANCE,
+            guidance_scale=2.2 if is_wc else GEN_GUIDANCE,
             generator=gen,
         ).images[0]
         img.save(out_path, format="JPEG", quality=92)
         beats[b_idx]["image"] = rel_path
-        print(f"[img-res] ({q_i}/{len(ai_queue)}) Generated ai_gen -> {out_path.name} in {time.time() - ts:.1f}s", flush=True)
+        tag = "watercolor" if is_wc else "photo"
+        print(f"[img-res] ({q_i}/{len(ai_queue)}) Generated ai_gen[{tag}] -> {out_path.name} in {time.time() - ts:.1f}s", flush=True)
 
     del pipe
     gc.collect()

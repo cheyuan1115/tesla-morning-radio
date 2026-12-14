@@ -29,13 +29,10 @@
    - **簡報卡片鐵則**：只能使用 `chapter_title`、`photo_card`、`stat_pop`、`vs_split`、`takeaway_card`、`trend_chart` 六種版型；每集**至少安排 18～25 張會顯示照片的版型**（特別是全版 `photo_card`，避免純數據卡佔比過高導致畫面空洞）；**嚴禁 `quote_card` 與「本段金句」**；**嚴禁任何 `…` 或 `...` 截斷字**；每張大標 ≤ 16 字、每條重點 ≤ 20 字且為完整獨立句、絕不與大標重複、絕不照抄「我懂了／意思就是」等口語廢話。
    - **三軌智慧配圖規則**（僅 `chapter_title`、`photo_card`、`bullets_card`、`takeaway_card` 需指定 `image_mode`）：
      - `image_mode: "news_ref"`（**黃金平衡・每集精選 4～6 張**）：僅用於「不看實物就講不清楚」的具體題目——包含新硬體／新產品實機、官方新聞稿／政府公開活動、藝術品或特定新聞主角——附上真實新聞 `source_url` 與 `image_credit`，程式會自動避開 Getty／Reuters／AP／AFP／Bloomberg 等高風險商業通訊社圖庫並於右下角壓上 `來源：{image_credit}`；務必同時附上備用 `image_prompt`，被擋或失敗時無縫退回 `ai_gen`。
-     - `image_mode: "ai_gen"`（**主力・每集 14～20 張原創畫面**）：其餘新聞畫面一律走 `ai_gen`（零版權風險），附上精準英文 `image_prompt`，由 4070 本地 `RealVisXL` 原創生成（1344×768，約 6 秒一張，不必省）。
-       **`image_prompt` 寫法鐵則**（2026-12-10 實測：同一題目、同一 seed，照這樣寫跟寫成空景的差距非常大）：
-       - 以 `Documentary photograph of ...` 開頭，寫**有人正在做某件事的現場**（分析師盯著監控牆、工人掃描包裹、通勤者上車），不要寫空房間、空舞台、空街道。
-       - 寫光線與鏡頭（`available light`／`long lens`／`motion blur`／`shallow depth of field`），不要堆形容詞。
-       - **絕不描述可辨識的真實人物、真實商標、真實藝術作品**（如某團體成員、某執行長、某塗鴉）——那是假造不是示意；這類題目改用 `news_ref`。
-       - 衝突與災難題目只寫場所與氛圍，明確加上 `no people, no flags, no insignia`。
-       - 系統會自動補上攝影風格後綴，`image_prompt` 只要寫畫面內容本身。
+     - `image_mode: "ai_gen"`（**主力・每集 14～20 張原創畫面，採「寫實＋水彩墨線」雙畫風混搭**）：由 4070 本地 `RealVisXL` 免費原創生成（1344×768，約 5 秒一張，零版權風險），每張請加上 `"image_style"` 欄位自由搭配：
+       - **`"image_style": "photo"`（寫實紀實攝影風，約 50～60%）**：適合具體新聞現場、交易室、半導體廠、港口、機場、外交場合；`image_prompt` 以 `Documentary photograph of ...` 開頭，寫有人正在做某件事的現場與自然光線鏡頭。
+       - **`"image_style": "watercolor"`（水彩墨線社論插畫風，約 40～50%）**：適合抽象趨勢、政策攻防、AI 安全／未來議題、金融風險、氣候、生活文化與電影娛樂；`image_prompt` 以 `Editorial ink and watercolor illustration of ...` 開頭，寫單純有詩意的視覺意象（避開商店招牌與文字）。
+       - **共同鐵則**：**絕不描述可辨識的真實人物、真實商標、真實藝術作品**（這類題目改用 `news_ref`）；衝突與災難題目只寫場所與氛圍，明確加上 `no people, no flags, no insignia`；系統會自動補上對應畫風後綴。
      - `image_mode: "library"`：**只允許開場與收尾的 `brand_coffee.jpg`**，其餘一律不得使用圖庫。
        （2026-12-09 那集 21 張照片全部走圖庫，結果是清酒照配「澳洲郵政遭駭」、海景配「中東火藥庫」、東京新宿配韓國女團、柏林配倫敦。固定的十幾張圖不可能對上每天的新聞題目，所以這條路已經關掉；程式端也把預設值改成 `ai_gen`，沒標 `image_mode` 的照片卡會直接生成。）
    - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public` 完成混音、1080p 15fps 渲染並公開上傳至 YouTube。
