@@ -10,9 +10,11 @@ import wave
 from pathlib import Path
 
 import numpy as np
+from dotenv import load_dotenv
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 REPO_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(REPO_DIR / ".env", override=False)
 YT_DIR = REPO_DIR / "yt_video"
 if str(YT_DIR) not in sys.path:
     sys.path.insert(0, str(YT_DIR))
@@ -368,6 +370,9 @@ export const RemotionRoot = () => {{
     desc_path = OUT_DIR / f"{date_str}_youtube_desc.txt"
     desc_path.write_text(seo["description"], encoding="utf-8")
 
+    comment_path = OUT_DIR / f"{date_str}_youtube_comment.txt"
+    comment_path.write_text(seo["pinned_comment"], encoding="utf-8")
+
     seo_path = OUT_DIR / f"{date_str}_youtube_seo.json"
     seo_path.write_text(
         json.dumps({"hero": {k: v for k, v in hero.items() if k != "all_ranked"}, "seo": seo}, ensure_ascii=False, indent=2),
@@ -382,7 +387,7 @@ export const RemotionRoot = () => {{
         f"{total_frames}f @ {FPS}fps | hero={hero['chapter']} | tags={len(seo['tags'])}",
         flush=True,
     )
-    return seo["title"], desc_path, thumb_path, seo["tags"]
+    return seo["title"], desc_path, thumb_path, seo["tags"], comment_path
 
 
 def main():
@@ -418,7 +423,7 @@ def main():
         else:
             raise FileNotFoundError(f"Missing editorial beats JSON: {beats_path}")
 
-    yt_title, desc_path, thumb_path, yt_tags = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
+    yt_title, desc_path, thumb_path, yt_tags, comment_path = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
 
     out_mp4 = Path(args.out_mp4).resolve() if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_nvenc_24fps.mp4").resolve()
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -439,6 +444,7 @@ def main():
             "--description-file", str(desc_path),
             "--thumbnail", str(thumb_path),
             "--tags", ",".join(yt_tags),
+            "--comment-file", str(comment_path),
             "--privacy", args.privacy,
         ]
         print(f"[daily-yt] Uploading to YouTube as {args.privacy}...", flush=True)
