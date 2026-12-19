@@ -609,16 +609,16 @@ def build_seo_metadata(
     date_base = date_str[:10]
     is_special = len(date_str) > 10
     dt = datetime.date.fromisoformat(date_base)
-    short_date = f"{dt.month:02d}/{dt.day:02d}"
+    full_date_dot = f"{dt.year}.{dt.month:02d}.{dt.day:02d}"
     wd = WEEKDAYS_ZH[dt.weekday()]
 
     ep_title = _normalize_display_numbers(script_data.get("episode_title", ""))
-    suffix = f"｜{short_date} {BRAND_NAME}"
-    # Keep YouTube title crisp (<= 66 chars ideal so mobile never cuts off awkwardly)
+    suffix = f"｜{full_date_dot} {BRAND_NAME}"
+    # Keep YouTube title crisp (<= 78 chars ideal so mobile/desktop never cut off awkwardly)
     if is_special:
-        yt_title = f"{ep_title[:58]}｜{short_date} {BRAND_NAME} 特別報導"
+        yt_title = f"{ep_title[:56]}｜{full_date_dot} {BRAND_NAME} 特別報導"
     else:
-        if ep_title and len(ep_title) + len(suffix) <= 72:
+        if ep_title and len(ep_title) + len(suffix) <= 78:
             yt_title = f"{ep_title}{suffix}"
         else:
             # Synthesize a crisp, punchy, never-truncated title from top ranked stories
@@ -630,7 +630,7 @@ def build_seo_metadata(
                 cand = _normalize_display_numbers(sg["chapter"])
                 if not cand or any(cand[:4] in p for p in parts):
                     continue
-                if sum(len(p) for p in parts) + len(cand) + len(suffix) + 6 > 72:
+                if sum(len(p) for p in parts) + len(cand) + len(suffix) + 6 > 78:
                     break
                 parts.append(cand)
                 if len(parts) >= 4:

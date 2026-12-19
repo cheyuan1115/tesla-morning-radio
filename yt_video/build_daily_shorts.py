@@ -790,14 +790,15 @@ def build_shorts_metadata_and_threads(
     """Generate Shorts title/description/tags + a ready-to-paste Threads/FB morning digest."""
     date_base = date_str[:10]
     dt = datetime.date.fromisoformat(date_base)
-    short_date = f"{dt.month:02d}/{dt.day:02d}"
+    full_date_dot = f"{dt.year}.{dt.month:02d}.{dt.day:02d}"
+    full_date_slash = f"{dt.year}/{dt.month:02d}/{dt.day:02d}"
     wd = WEEKDAYS_ZH[dt.weekday()]
 
     tags = extract_dynamic_tags(script_data, beats, max_tags=14)
     top_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:3])
 
     hook = (clip["line1"] + clip["line2"]).strip() or clip["headline"]
-    short_title = f"{hook}！{short_date} 1分鐘看懂關鍵重點 #Shorts"
+    short_title = f"{hook}！{full_date_dot} 1分鐘看懂關鍵重點 #Shorts"
     if len(short_title) > 95:
         short_title = short_title[:86] + " #Shorts"
 
@@ -830,7 +831,7 @@ def build_shorts_metadata_and_threads(
         bullet_lines = [all_ch_items[int(round(i * step))] for i in range(6)]
 
     threads_post = (
-        f"☕ {short_date}（週{wd}）30 秒看完昨夜美股與全球 6 件大事（無政治口水）\n\n"
+        f"☕ {full_date_slash}（週{wd}）30 秒看完昨夜美股與全球 6 件大事（無政治口水）\n\n"
         + "\n".join(bullet_lines)
         + "\n\n"
         f"🎧 完整 25 分鐘雙人輕鬆對談版已上線（開車／搭捷運剛剛好聽完）👇\n"
