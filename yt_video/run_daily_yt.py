@@ -359,31 +359,30 @@ export const RemotionRoot = () => {{
             ts_str = "00:00" if not chapters else fmt_ts(b["start"])
             chapters.append(f"{ts_str} {ch}")
 
+    # Build high-CTR v4 Thumbnail + dynamic SEO title / description / tags
+    from seo_and_thumb import select_hero_story, build_thumbnail_v4, build_seo_metadata
+
+    hero = select_hero_story(final_beats, script_data, PUB_DIR)
+    seo = build_seo_metadata(date_str, script_data, final_beats, chapters, hero)
+
     desc_path = OUT_DIR / f"{date_str}_youtube_desc.txt"
-    header_tag = "特別報導｜Peggy & Eric 國際財經科技快報" if is_special else "Peggy & Eric 國際財經科技早報"
-    desc_text = (
-        f"☕ {BRAND_NAME}｜{date_base}（星期{WEEKDAYS_ZH[dt.weekday()]}）{header_tag}\n\n"
-        f"{script_data.get('episode_summary', '')}\n\n"
-        "📌 本集章節時間軸：\n"
-        + "\n".join(chapters)
-        + "\n\n🎧 訂閱 Podcast（Spotify / Apple Podcasts）：\n"
-        "https://cheyuan1115.github.io/tesla-morning-radio/feed.xml\n\n"
-        f"#{BRAND_NAME} #國際新聞 #美股 #財經 #AI #科技新聞 #Podcast #台灣"
+    desc_path.write_text(seo["description"], encoding="utf-8")
+
+    seo_path = OUT_DIR / f"{date_str}_youtube_seo.json"
+    seo_path.write_text(
+        json.dumps({"hero": {k: v for k, v in hero.items() if k != "all_ranked"}, "seo": seo}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
-    desc_path.write_text(desc_text, encoding="utf-8")
 
-    # Build Thumbnail
-    thumb_path = OUT_DIR / f"{date_str}_youtube_thumb_v3.png"
-    ep_title = script_data.get("episode_title", f"{date_str} 國際財經科技早報")
-    topic_chapters = [c for c in seen_ch if "開場" not in c and "收尾" not in c]
-    main_hl = topic_chapters[1] if len(topic_chapters) > 1 else (topic_chapters[0] if topic_chapters else BRAND_NAME)
-    top_hl = topic_chapters[0] if topic_chapters else ep_title[:18]
-    pills = topic_chapters[2:5] if len(topic_chapters) >= 5 else topic_chapters[:3]
-    hero_img = next((b.get("image") for b in final_beats[1:] if b.get("image")), "brand_coffee.jpg")
-    build_thumbnail(date_label, top_hl, main_hl, pills, hero_img, thumb_path)
+    thumb_path = OUT_DIR / f"{date_str}_youtube_thumb_v4.png"
+    build_thumbnail_v4(date_label, hero, PUB_DIR, thumb_path)
 
-    print(f"[daily-yt] Storyboard ready: {len(final_beats)} beats, {len(captions)} captions, {total_frames}f @ {FPS}fps", flush=True)
-    return ep_title, desc_path, thumb_path
+    print(
+        f"[daily-yt] Storyboard ready: {len(final_beats)} beats, {len(captions)} captions, "
+        f"{total_frames}f @ {FPS}fps | hero={hero['chapter']} | tags={len(seo['tags'])}",
+        flush=True,
+    )
+    return seo["title"], desc_path, thumb_path, seo["tags"]
 
 
 def main():
@@ -394,6 +393,7 @@ def main():
     parser.add_argument("--out-mp4", default="")
     parser.add_argument("--privacy", default="public")
     parser.add_argument("--skip-upload", action="store_true")
+    parser.add_argument("--with-shorts", action="store_true", help="Also generate (and upload if not --skip-upload) daily 9:16 YouTube Shorts")
     parser.add_argument("--concurrency", type=int, default=8)
     args = parser.parse_args()
 
@@ -418,7 +418,7 @@ def main():
         else:
             raise FileNotFoundError(f"Missing editorial beats JSON: {beats_path}")
 
-    ep_title, desc_path, thumb_path = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
+    yt_title, desc_path, thumb_path, yt_tags = mix_audio_and_build_storyboard(date_str, script_path, work_dir, beats_path)
 
     out_mp4 = Path(args.out_mp4).resolve() if args.out_mp4 else (OUT_DIR / f"{date_str}_youtube_nvenc_24fps.mp4").resolve()
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
@@ -432,20 +432,31 @@ def main():
     subprocess.run(render_cmd, cwd=str(REPO_DIR), check=True)
 
     if not args.skip_upload:
-        date_base = date_str[:10]
-        yt_title = f"{ep_title}｜{date_base.replace('-', '.')} {BRAND_NAME}"
-        if len(yt_title) > 98:
-            yt_title = yt_title[:98]
         up_cmd = [
             sys.executable, str(REPO_DIR / "youtube_uploader.py"),
             "--video", str(out_mp4),
             "--title", yt_title,
             "--description-file", str(desc_path),
             "--thumbnail", str(thumb_path),
+            "--tags", ",".join(yt_tags),
             "--privacy", args.privacy,
         ]
         print(f"[daily-yt] Uploading to YouTube as {args.privacy}...", flush=True)
         subprocess.run(up_cmd, cwd=str(REPO_DIR), check=True)
+
+    if args.with_shorts:
+        shorts_cmd = [
+            sys.executable, str(YT_DIR / "build_daily_shorts.py"),
+            "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
+            "--script", str(script_path),
+            "--public-dir", str(PUB_DIR),
+            "--date", date_str,
+            "--out-dir", str(OUT_DIR),
+        ]
+        if not args.skip_upload:
+            shorts_cmd.extend(["--upload", "--privacy", args.privacy])
+        print("[daily-yt] Generating daily 9:16 YouTube Shorts...", flush=True)
+        subprocess.run(shorts_cmd, cwd=str(REPO_DIR), check=True)
 
 
 if __name__ == "__main__":

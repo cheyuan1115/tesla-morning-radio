@@ -49,6 +49,7 @@ def upload_video(
     tags: list[str],
     privacy: str = "unlisted",
     thumbnail_path: Path | None = None,
+    playlist_id: str = "",
 ) -> str:
     youtube = get_youtube_service()
 
@@ -91,6 +92,21 @@ def upload_video(
         except Exception as e:
             print(f"[youtube] Thumbnail upload skipped (channel may need phone verification): {e}", flush=True)
 
+    if playlist_id:
+        try:
+            youtube.playlistItems().insert(
+                part="snippet",
+                body={
+                    "snippet": {
+                        "playlistId": playlist_id,
+                        "resourceId": {"kind": "youtube#video", "videoId": video_id},
+                    }
+                },
+            ).execute()
+            print(f"[youtube] Added to playlist: {playlist_id}", flush=True)
+        except Exception as e:
+            print(f"[youtube] Playlist insert skipped (re-auth with youtube scope if needed): {e}", flush=True)
+
     return url
 
 
@@ -101,8 +117,9 @@ def main():
     parser.add_argument("--title", default="", help="Video title")
     parser.add_argument("--description-file", default="", help="Path to UTF-8 text description file")
     parser.add_argument("--thumbnail", default="", help="Optional path to 16:9 PNG/JPG thumbnail")
-    parser.add_argument("--tags", default="國際新聞,美股,財經,AI,科技新聞,Podcast,台灣", help="Comma-separated tags")
+    parser.add_argument("--tags", default="早安咖啡聊世界,國際新聞,美股,財經早報,AI,科技新聞,通勤Podcast,台灣", help="Comma-separated tags")
     parser.add_argument("--privacy", default="unlisted", choices=["private", "unlisted", "public"])
+    parser.add_argument("--playlist-id", default="", help="Optional YouTube Playlist / Podcast ID to add video into")
     args = parser.parse_args()
 
     if args.auth_only:
@@ -122,7 +139,8 @@ def main():
     desc = Path(args.description_file).read_text(encoding="utf-8") if args.description_file else ""
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
     thumb = Path(args.thumbnail) if args.thumbnail else None
-    upload_video(Path(args.video), args.title, desc, tags, privacy=args.privacy, thumbnail_path=thumb)
+    playlist_id = (args.playlist_id or os.getenv("YOUTUBE_PODCAST_PLAYLIST_ID", "")).strip()
+    upload_video(Path(args.video), args.title, desc, tags, privacy=args.privacy, thumbnail_path=thumb, playlist_id=playlist_id)
 
 
 if __name__ == "__main__":
