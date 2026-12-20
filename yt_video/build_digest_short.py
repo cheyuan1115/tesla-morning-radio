@@ -206,7 +206,7 @@ def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
     return {
         "date": date_str[:10],
         "top_line1": f"{dt.month}/{dt.day} 全球3大焦點",
-        "top_line2": "50秒聽懂國際大事",
+        "top_line2": "1分鐘看懂新聞標題重點",
         "stories": stories,
         "turns": turns,
     }
@@ -776,7 +776,7 @@ def main():
     tags = extract_dynamic_tags(script_data, sb["beats"], max_tags=14)
     top_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:3])
     s_names = "、".join(st["chapter"] for st in plan["stories"][:2])
-    title = f"{s_names}！{full_date_dot} 50秒看懂今日3大國際新聞 #Shorts"
+    title = f"{s_names}！{full_date_dot} 1分鐘看懂新聞標題重點 #Shorts"
     if len(title) > 95:
         title = title[:86] + " #Shorts"
     spotify_url = os.getenv("SPOTIFY_SHOW_URL", "https://open.spotify.com/show/4bNAwvmj5kiXmhtFTJ7jWq")
