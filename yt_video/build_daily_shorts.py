@@ -859,6 +859,8 @@ def main():
     parser.add_argument("--date", required=True, help="YYYY-MM-DD")
     parser.add_argument("--out-dir", required=True, help="Output directory")
     parser.add_argument("--chapter", default="", help="Optional substring to force a specific chapter")
+    parser.add_argument("--out-name", default="", help="Optional custom output MP4 filename")
+    parser.add_argument("--fps", type=int, default=15, help="Output FPS (default 15)")
     parser.add_argument("--upload", action="store_true", help="Upload Shorts to YouTube")
     parser.add_argument("--privacy", default="public", choices=["private", "unlisted", "public"])
     args = parser.parse_args()
@@ -881,7 +883,9 @@ def main():
         flush=True,
     )
 
-    out_mp4 = out_dir / f"{args.date}_youtube_short.mp4"
+    global FPS
+    FPS = args.fps
+    out_mp4 = out_dir / (args.out_name or f"{args.date}_youtube_short.mp4")
     render_shorts_video(clip, sb.get("dateLabel", args.date), audio_src, pub_dir, out_mp4)
 
     meta, threads_post = build_shorts_metadata_and_threads(args.date, clip, script_data, sb["beats"])
@@ -904,6 +908,7 @@ def main():
             "--title", meta["title"],
             "--description-file", str(desc_path),
             "--tags", ",".join(meta["tags"]),
+            "--no-playlist",
             "--privacy", args.privacy,
         ]
         print(f"[shorts] Uploading Shorts to YouTube as {args.privacy}...", flush=True)

@@ -451,17 +451,21 @@ def main():
         subprocess.run(up_cmd, cwd=str(REPO_DIR), check=True)
 
     if args.with_shorts:
+        digest_json_path = OUT_DIR / f"{date_str}_digest_plan.json"
         shorts_cmd = [
-            sys.executable, str(YT_DIR / "build_daily_shorts.py"),
+            sys.executable, str(YT_DIR / "build_digest_short.py"),
             "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
             "--script", str(script_path),
             "--public-dir", str(PUB_DIR),
             "--date", date_str,
             "--out-dir", str(OUT_DIR),
+            "--fps", "15",
         ]
+        if digest_json_path.exists():
+            shorts_cmd.extend(["--digest-json", str(digest_json_path)])
         if not args.skip_upload:
             shorts_cmd.extend(["--upload", "--privacy", args.privacy])
-        print("[daily-yt] Generating daily 9:16 YouTube Shorts...", flush=True)
+        print("[daily-yt] Generating daily 50s Top-3 News Digest + Spoken CTA 9:16 YouTube Shorts...", flush=True)
         subprocess.run(shorts_cmd, cwd=str(REPO_DIR), check=True)
 
 

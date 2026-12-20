@@ -221,6 +221,7 @@ def main():
     parser.add_argument("--tags", default="早安咖啡聊世界,國際新聞,美股,財經早報,AI,科技新聞,通勤Podcast,台灣", help="Comma-separated tags")
     parser.add_argument("--privacy", default="unlisted", choices=["private", "unlisted", "public"])
     parser.add_argument("--playlist-id", default="", help="Optional YouTube Playlist / Podcast ID to add video into")
+    parser.add_argument("--no-playlist", action="store_true", help="Do not add video to default YOUTUBE_PODCAST_PLAYLIST_ID (use for Shorts)")
     parser.add_argument("--comment-file", default="", help="Optional UTF-8 text file to post as a top-level engagement comment")
     args = parser.parse_args()
 
@@ -239,7 +240,7 @@ def main():
     tags = [t.strip() for t in args.tags.split(",") if t.strip()]
     thumb = Path(args.thumbnail) if args.thumbnail else None
     comment_text = Path(args.comment_file).read_text(encoding="utf-8") if args.comment_file else ""
-    playlist_id = (args.playlist_id or os.getenv("YOUTUBE_PODCAST_PLAYLIST_ID", "")).strip()
+    playlist_id = "" if args.no_playlist else (args.playlist_id or os.getenv("YOUTUBE_PODCAST_PLAYLIST_ID", "")).strip()
 
     if args.update_video_id:
         update_existing_video(
