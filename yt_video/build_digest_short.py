@@ -39,9 +39,9 @@ for p in (str(REPO_DIR), str(YT_DIR)):
 
 from seo_and_thumb import (  # noqa: E402
     BRAND_NAME,
+    HOT_ENTITY_KEYWORDS,
     YT_CHANNEL_URL,
     WEEKDAYS_ZH,
-    extract_dynamic_tags,
     load_cjk_typeface,
     select_hero_story,
     _normalize_display_numbers,
@@ -60,8 +60,8 @@ from build_daily_shorts import (  # noqa: E402
 )
 
 
-def split_caption_chunks(text: str, max_chars: int = 16) -> List[str]:
-    """Split spoken text into snappy 9:16 mobile subtitle phrases."""
+def split_caption_chunks(text: str, max_chars: int = 24) -> List[str]:
+    """Split spoken text into balanced 1.5-2 line mobile subtitle phrases."""
     raw = [p.strip() for p in re.split(r"(?<=[。！？；，、])", text) if p.strip()]
     chunks: List[str] = []
     buf = ""
@@ -79,7 +79,93 @@ def split_caption_chunks(text: str, max_chars: int = 16) -> List[str]:
                 buf = ""
     if buf.strip():
         chunks.append(buf.strip().rstrip("，、；"))
-    return [c for c in chunks if c] or [text]
+    chunks = [c for c in chunks if c] or [text]
+    # Merge awkward tiny stubs (<= 6 chars): leading stub merges forward, trailing stub merges backward
+    if len(chunks) >= 2 and len(chunks[0]) <= 6 and len(chunks[0]) + len(chunks[1]) <= max_chars + 6:
+        chunks = [f"{chunks[0]}，{chunks[1]}"] + chunks[2:]
+    merged: List[str] = []
+    for c in chunks:
+        if merged and len(c) <= 6 and len(merged[-1]) + len(c) <= max_chars + 4:
+            merged[-1] = f"{merged[-1]}，{c}"
+        else:
+            merged.append(c)
+    return merged
+
+
+def extract_digest_tags(plan: Dict, max_tags: int = 12) -> List[str]:
+    """Extract tags & hashtags STRICTLY from the Short's own 3 stories & turns (never off-topic long-form stories)."""
+    corpus_parts = [
+        plan.get("youtube_title", ""),
+        plan.get("top_line1", ""),
+    ]
+    for st in plan.get("stories") or []:
+        corpus_parts.append(st.get("chapter", ""))
+        corpus_parts.append(st.get("headline", ""))
+        corpus_parts.append(st.get("stat_value", ""))
+        corpus_parts.extend(st.get("points") or [])
+    for t in plan.get("turns") or []:
+        if t.get("act") != "cta":
+            corpus_parts.append(t.get("caption_text", ""))
+            corpus_parts.append(t.get("tts_text", ""))
+    corpus = " ".join(corpus_parts)
+
+    tags: List[str] = []
+    seen_lower = set()
+
+    def _add(tag: str) -> None:
+        t = (tag or "").strip().lstrip("#").replace(",", "")
+        if not t or t.lower() in seen_lower or len(tags) >= max_tags:
+            return
+        seen_lower.add(t.lower())
+        tags.append(t)
+
+    # 1. Honor explicit Short-specific hashtags/tags from digest_plan.json first
+    for custom in (plan.get("hashtags") or []) + (plan.get("tags") or []):
+        _add(custom)
+
+    # 2. Match high-search entities strictly present in THIS Short's corpus
+    scored: List[Tuple[int, str]] = []
+    for canonical, patterns, weight in HOT_ENTITY_KEYWORDS:
+        hits = sum(corpus.count(pat) for pat in patterns)
+        if hits > 0:
+            scored.append((weight + min(hits, 4) * 3, canonical))
+            for pat in patterns:
+                if pat != canonical and pat in corpus and len(pat) >= 2:
+                    if pat in ("NVIDIA", "TSMC", "TikTok", "OpenAI", "Anthropic", "DeepSeek", "GTA 6", "四巫日", "道瓊", "費半", "那斯達克", "日圓", "日本升息", "黃仁勳"):
+                        scored.append((weight + 2, pat))
+    scored.sort(key=lambda x: -x[0])
+    for _, t in scored:
+        _add(t)
+
+    # 3. Pad with clean evergreen channel/category tags only after Short-matched entities
+    for fallback in ("國際新聞", "財經早報", "美股", "科技新聞", "AI人工智慧", BRAND_NAME):
+        _add(fallback)
+
+    return tags
+
+
+def build_digest_title(plan: Dict, full_date_dot: str) -> str:
+    """Build a concrete, entity-rich YouTube Shorts title while keeping the brand suffix."""
+    suffix = f"｜{full_date_dot} 1分鐘看懂新聞標題重點 #Shorts"
+    custom = (plan.get("youtube_title") or "").strip()
+    if custom:
+        if "#Shorts" in custom:
+            return custom[:95]
+        max_base = max(12, 95 - len(suffix))
+        base = custom[:max_base].rstrip("，、｜| ")
+        return f"{base}{suffix}"
+
+    # Smart fallback: prefer concrete headline (often has company + number) over abstract chapter name
+    parts = []
+    for st in (plan.get("stories") or [])[:2]:
+        hl = (st.get("headline") or "").strip()
+        ch = (st.get("chapter") or "").strip()
+        pick = hl if (hl and len(hl) <= 18) else ch
+        if pick:
+            parts.append(pick)
+    base = "、".join(parts) or BRAND_NAME
+    max_base = max(12, 95 - len(suffix))
+    return f"{base[:max_base].rstrip('，、 ')}{suffix}"
 
 
 def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Path) -> List[Dict]:
@@ -96,6 +182,19 @@ def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Pat
             continue
         if not sg.get("image") or sg["image"] == "brand_coffee.jpg":
             continue
+        # Prefer clean watermark-free ai_gen image within the same chapter when available
+        story_img = sg["image"]
+        for _, b in sg["beats"]:
+            cand = b.get("image") or ""
+            if (
+                cand
+                and cand != "brand_coffee.jpg"
+                and not b.get("image_credit")
+                and b.get("image_mode") != "news_ref"
+                and (pub_dir / cand).exists()
+            ):
+                story_img = cand
+                break
         # Gather concise bullet summary from beats in this chapter
         pts = []
         for _, b in sg["beats"]:
@@ -112,7 +211,7 @@ def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Pat
             "headline": _normalize_display_numbers(sg["headline"]),
             "stat_value": sg.get("stat_value", ""),
             "stat_label": sg.get("stat_label", ""),
-            "image": sg["image"],
+            "image": story_img,
             "accent": sg.get("accent") or "#38bdf8",
             "points": pts[:3],
         })
@@ -162,8 +261,8 @@ def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
         {
             "act": "hook",
             "speaker": "HostA",
-            "tts_text": f"早安！{zh_month}月{zh_day}號全球三大新聞，五十秒帶你看懂！",
-            "caption_text": f"早安！{zh_month}/{zh_day} 全球 3 大新聞，50 秒帶你看懂！",
+            "tts_text": f"{zh_month}月{zh_day}號全球三大焦點，四十秒帶你看懂！",
+            "caption_text": f"{zh_month}/{zh_day} 全球 3 大焦點，40 秒帶你看懂！",
             "story_idx": 0,
         },
         {
@@ -191,15 +290,8 @@ def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
             "act": "cta",
             "story_idx": -1,
             "speaker": "HostA",
-            "tts_text": "想在通勤時聽完整二十五分鐘、零政治口水的國際財經新聞，直接點左下角頭像進首頁，第一支就是今天完整版！",
-            "caption_text": "點左下角頻道頭像進首頁，第一支就是今天 25 分鐘完整版！",
-        },
-        {
-            "act": "cta",
-            "story_idx": -1,
-            "speaker": "HostB",
-            "tts_text": "記得按讚訂閱早安咖啡聊世界，每天早上七點前準時更新，Spotify也同步收聽喔！",
-            "caption_text": "按讚訂閱《早安咖啡聊世界》，每天 07:00 前更新，Spotify 同步收聽！",
+            "tts_text": "點左下角頭像進首頁看今天二十五分鐘完整版，記得訂閱早安咖啡聊世界，Spotify也同步更新！",
+            "caption_text": "點左下角頭像看今日 25 分鐘完整版！訂閱《早安咖啡聊世界》，Spotify 同步更新！",
         },
     ]
 
@@ -255,7 +347,7 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
         attn_implementation="sdpa",
     )
 
-    pause_sec = 0.22
+    pause_sec = 0.14
     pause_wav = work_dir / "_pause.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", str(pause_sec), "-c:a", "pcm_s16le", str(pause_wav)],
@@ -562,7 +654,7 @@ def render_digest_short_video(
     date_label: str,
     pub_dir: Path,
     out_mp4: Path,
-    fps: int = 15,
+    fps: int = 24,
 ) -> Path:
     """Render 1080x1920 vertical digest Short via Skia + RTX 4070 h264_nvenc."""
     total_frames = max(1, int(math.ceil(total_dur * fps)))
@@ -570,7 +662,7 @@ def render_digest_short_video(
     # Build mobile-friendly captions timed cleanly to each synthesized turn
     captions: List[Dict] = []
     for tt in timed_turns:
-        chunks = split_caption_chunks(tt.get("caption_text") or tt["tts_text"], max_chars=15)
+        chunks = split_caption_chunks(tt.get("caption_text") or tt["tts_text"], max_chars=24)
         tot_c = sum(max(1, len(c)) for c in chunks)
         t_cur = float(tt["start"])
         for c in chunks:
@@ -745,7 +837,7 @@ def main():
     parser.add_argument("--out-dir", required=True, help="Output directory")
     parser.add_argument("--digest-json", default="", help="Optional custom digest plan JSON")
     parser.add_argument("--ref-repo-dir", default="", help="Optional repo dir containing assets/refs")
-    parser.add_argument("--fps", type=int, default=15, help="Output FPS (default 15 for fast daily render)")
+    parser.add_argument("--fps", type=int, default=24, help="Output FPS (default 24 for smooth mobile playback)")
     parser.add_argument("--upload", action="store_true", help="Upload to YouTube")
     parser.add_argument("--privacy", default="public", choices=["private", "unlisted", "public"])
     args = parser.parse_args()
@@ -772,16 +864,24 @@ def main():
     out_mp4 = out_dir / f"{args.date}_youtube_short.mp4"
     render_digest_short_video(plan, timed_turns, total_dur, audio_m4a, date_label, pub_dir, out_mp4, fps=args.fps)
 
-    # Save metadata + daily Threads quick-brief post
-    tags = extract_dynamic_tags(script_data, sb["beats"], max_tags=14)
+    # Save metadata + daily Threads quick-brief post (tags & hashtags strictly aligned to THIS Short's 3 stories)
+    tags = extract_digest_tags(plan, max_tags=12)
     top_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:3])
+    title = build_digest_title(plan, full_date_dot)
     s_names = "、".join(st["chapter"] for st in plan["stories"][:2])
-    title = f"{s_names}！{full_date_dot} 1分鐘看懂新聞標題重點 #Shorts"
-    if len(title) > 95:
-        title = title[:86] + " #Shorts"
+    story_bullets = []
+    num_emojis = ["1️⃣", "2️⃣", "3️⃣"]
+    for i, st in enumerate(plan["stories"][:3]):
+        hl = (st.get("headline") or st.get("chapter") or "").strip()
+        pts = st.get("points") or []
+        detail = pts[0] if pts else hl
+        line = f"{num_emojis[i]} {st['chapter']}：{detail}" if detail and detail != st["chapter"] else f"{num_emojis[i]} {hl}"
+        story_bullets.append(line)
+    bullets_block = "\n".join(story_bullets)
     spotify_url = os.getenv("SPOTIFY_SHOW_URL", "https://open.spotify.com/show/4bNAwvmj5kiXmhtFTJ7jWq")
     desc = (
         f"☕ {BRAND_NAME}｜{args.date[:10]}（週{WEEKDAYS_ZH[dt.weekday()]}）今日 3 大國際新聞大綱\n"
+        f"{bullets_block}\n\n"
         "👉 想看今天完整 25 分鐘早報？點左下角頻道頭像進首頁，第一支就是今日完整版！\n"
         "每天早上 07:00 前準時更新・零政治口水，開車／搭車剛剛好聽完。\n\n"
         f"🔔 訂閱 YouTube：{YT_CHANNEL_URL}?sub_confirmation=1\n"
@@ -791,7 +891,7 @@ def main():
     meta = {
         "title": title,
         "description": desc,
-        "tags": ["Shorts", "YouTubeShorts", "國際新聞大綱"] + tags[:11],
+        "tags": ["Shorts", "YouTubeShorts", "國際新聞大綱"] + [t for t in tags if t not in ("Shorts", "YouTubeShorts", "國際新聞大綱")][:11],
         "duration": round(total_dur, 2),
         "stories": [st["chapter"] for st in plan["stories"]],
     }

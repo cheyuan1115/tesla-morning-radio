@@ -459,7 +459,7 @@ def main():
             "--public-dir", str(PUB_DIR),
             "--date", date_str,
             "--out-dir", str(OUT_DIR),
-            "--fps", "15",
+            "--fps", "24",
         ]
         if digest_json_path.exists():
             shorts_cmd.extend(["--digest-json", str(digest_json_path)])
