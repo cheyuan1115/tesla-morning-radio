@@ -361,28 +361,61 @@ def select_hero_story(beats: List[Dict], script_data: Dict, pub_dir: Path) -> Di
     }
 
 
+_PROTECTED_TERMS = (
+    "台積電", "輝達", "美光", "特斯拉", "馬斯克", "黃仁勳", "聯準會", "日本央行", "證交會",
+    "申報", "延後", "季報", "財報", "半導體", "記憶體", "無人車",
+    "那斯達克", "標普500", "費城半導體", "道瓊", "台股", "美股", "日圓", "晶片",
+    "OpenAI", "Anthropic", "SpaceX", "Cybercab", "NVIDIA", "TSMC", "TikTok", "DeepSeek", "ADR", "GTA 6",
+)
+
+
 def _split_two_punchy_lines(chapter: str, headline: str) -> Tuple[str, str]:
-    """Split a Chinese headline into two visually balanced high-impact lines."""
-    src = headline if (6 <= len(headline) <= 15) else chapter
+    """Split a Chinese headline into two visually balanced high-impact lines without breaking proper nouns."""
+    src = headline if (6 <= len(headline) <= 18) else chapter
     src = re.sub(r"[，。、；：！？]$", "", src.strip())
 
-    # If natural punctuation separator exists
-    for sep in ("！", "？", "：", "，", "、", "｜"):
+    # 1. Prefer natural punctuation separators (including middle dot ・ / ·)
+    for sep in ("・", "·", "！", "？", "：", "，", "、", "｜", "／", " "):
         if sep in src:
             a, b = src.split(sep, 1)
-            if 3 <= len(a) <= 9 and 3 <= len(b) <= 9:
-                return a.strip(), b.strip()
-
-    # Smart semantic split points for Chinese news headlines
-    split_triggers = ("創", "逼", "重挫", "暴跌", "大漲", "飆", "遭", "引爆", "重罰", "封殺", "致函", "聯手", "擬改", "守住", "衝上", "狂賣")
-    for trig in split_triggers:
-        pos = src.find(trig)
-        if 3 <= pos <= 8 and 3 <= len(src) - pos <= 9:
-            return src[:pos], src[pos:]
+            a, b = a.strip(), b.strip()
+            if 2 <= len(a) <= 11 and 2 <= len(b) <= 11:
+                return a, b
 
     if len(src) <= 8:
         return src, ""
+
+    # 2. Smart semantic split points for Chinese news headlines
+    split_triggers = (
+        "為何", "竟然", "居然", "突然", "強制", "正式", "首度", "緊急", "豪捐", "砍價",
+        "創", "逼", "重挫", "暴跌", "大漲", "逆紅", "收黑", "飆", "遭", "引爆", "重罰",
+        "封殺", "致函", "聯手", "擬改", "守住", "衝上", "狂賣", "升息", "降息",
+    )
+    for trig in split_triggers:
+        pos = src.find(trig)
+        if 3 <= pos <= 10 and 2 <= len(src) - pos <= 10:
+            return src[:pos], src[pos:]
+
+    # 3. Balanced fallback that never splits ASCII tokens or protected proper nouns
+    forbidden = set()
+    for m in re.finditer(r"[A-Za-z0-9.+%\-]+", src):
+        for k in range(m.start() + 1, m.end()):
+            forbidden.add(k)
+    for term in _PROTECTED_TERMS:
+        start = 0
+        while True:
+            idx = src.find(term, start)
+            if idx == -1:
+                break
+            for k in range(idx + 1, idx + len(term)):
+                forbidden.add(k)
+            start = idx + 1
+
     mid = (len(src) + 1) // 2
+    candidates = [i for i in range(2, len(src) - 1) if i not in forbidden]
+    if candidates:
+        best = min(candidates, key=lambda i: abs(i - mid))
+        return src[:best], src[best:]
     return src[:mid], src[mid:]
 
 

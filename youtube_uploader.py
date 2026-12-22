@@ -159,8 +159,16 @@ def upload_video(
     thumbnail_path: Path | None = None,
     playlist_id: str = "",
     comment_text: str = "",
+    publish_at: str = "",
 ) -> str:
     youtube = get_youtube_service()
+
+    status_body = {
+        "privacyStatus": "private" if publish_at else privacy,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at:
+        status_body["publishAt"] = publish_at
 
     body = {
         "snippet": {
@@ -171,16 +179,14 @@ def upload_video(
             "defaultLanguage": "zh-Hant",
             "defaultAudioLanguage": "zh-Hant",
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_body,
     }
 
     media = MediaFileUpload(str(video_path), chunksize=8 * 1024 * 1024, resumable=True, mimetype="video/mp4")
     request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
 
-    print(f"[youtube] Uploading {video_path.name} ({video_path.stat().st_size / 1024 / 1024:.1f} MB) as {privacy}...", flush=True)
+    mode_desc = f"scheduled ({publish_at})" if publish_at else privacy
+    print(f"[youtube] Uploading {video_path.name} ({video_path.stat().st_size / 1024 / 1024:.1f} MB) as {mode_desc}...", flush=True)
     response = None
     while response is None:
         status, response = request.next_chunk()
@@ -220,6 +226,7 @@ def main():
     parser.add_argument("--thumbnail", default="", help="Optional path to 16:9 PNG/JPG thumbnail")
     parser.add_argument("--tags", default="早安咖啡聊世界,國際新聞,美股,財經早報,AI,科技新聞,通勤Podcast,台灣", help="Comma-separated tags")
     parser.add_argument("--privacy", default="unlisted", choices=["private", "unlisted", "public"])
+    parser.add_argument("--publish-at", default="", help="Optional ISO-8601 scheduled publish timestamp (e.g. 2026-12-23T12:00:00+08:00)")
     parser.add_argument("--playlist-id", default="", help="Optional YouTube Playlist / Podcast ID to add video into")
     parser.add_argument("--no-playlist", action="store_true", help="Do not add video to default YOUTUBE_PODCAST_PLAYLIST_ID (use for Shorts)")
     parser.add_argument("--comment-file", default="", help="Optional UTF-8 text file to post as a top-level engagement comment")
@@ -266,6 +273,7 @@ def main():
         thumbnail_path=thumb,
         playlist_id=playlist_id,
         comment_text=comment_text,
+        publish_at=args.publish_at.strip(),
     )
 
 

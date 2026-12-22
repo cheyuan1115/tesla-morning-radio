@@ -33,9 +33,10 @@ if str(YT_DIR) not in sys.path:
 
 from seo_and_thumb import (  # noqa: E402
     BRAND_NAME,
+    HOT_ENTITY_KEYWORDS,
+    NUMBER_RE,
     YT_CHANNEL_URL,
     WEEKDAYS_ZH,
-    extract_dynamic_tags,
     load_cjk_typeface,
     select_hero_story,
     _split_two_punchy_lines,
@@ -82,10 +83,35 @@ def ease_out_back(t: float) -> float:
 
 
 def wrap_lines(text: str, font: skia.Font, max_w: float, max_lines: int = 3) -> List[str]:
-    text = (text or "").strip().rstrip("，、；")
+    text = (text or "").strip().rstrip("，、；,;")
     if not text:
         return []
+    if font.measureText(text) <= max_w:
+        return [text]
+
     no_start = set("，。！？；、：）」】》!?.,;:")
+    if max_lines == 2:
+        # Balanced 2-line split so line 2 never ends up with a tiny orphan fragment or lone punctuation
+        best_split = None
+        best_diff = 1e9
+        for i in range(2, len(text) - 1):
+            if text[i] in no_start:
+                continue
+            l1 = text[:i].rstrip("，、；,;")
+            l2 = text[i:].lstrip("，、；,;").rstrip("，、；,;")
+            if not l1 or not l2:
+                continue
+            w1, w2 = font.measureText(l1), font.measureText(l2)
+            if w1 <= max_w and w2 <= max_w:
+                diff = abs(w1 - w2)
+                if text[i - 1] in "，。！？；、：!?":
+                    diff -= 45.0
+                if diff < best_diff:
+                    best_diff = diff
+                    best_split = [l1, l2]
+        if best_split:
+            return best_split
+
     lines: List[str] = []
     cur = ""
     for ch in text:
@@ -94,15 +120,15 @@ def wrap_lines(text: str, font: skia.Font, max_w: float, max_lines: int = 3) -> 
             cur = cand
         else:
             if cur:
-                lines.append(cur)
+                lines.append(cur.rstrip("，、；,;"))
             cur = ch
             if len(lines) >= max_lines - 1:
                 break
     consumed = sum(len(l) for l in lines)
-    rem = text[consumed:]
+    rem = text[consumed:].lstrip("，、；,;").rstrip("，、；,;")
     if rem and len(lines) < max_lines:
         lines.append(rem)
-    return lines[:max_lines]
+    return [l for l in lines[:max_lines] if l]
 
 
 def draw_rrect(canvas, x, y, w, h, r, fill=None, stroke=None, stroke_w=0.0):
@@ -172,88 +198,154 @@ def draw_cover_image_in_rrect(
     canvas.restore()
 
 
-def pick_short_clip(
+_SENSITIVE_WAR_TERMS = (
+    "轟炸", "斷橋", "死傷", "爆炸", "襲擊", "戰死", "屠殺", "無人機襲",
+    "空襲", "飛彈", "彈藥廠", "誤擊", "炸藥", "傷亡", "遇襲", "砲擊",
+)
+
+_WEAK_OPENING_PREFIXES = (
+    "快報", "好，", "好！", "那我們", "那接", "不過", "說到", "這週", "其實",
+    "對啊", "對呀", "剛剛", "最後", "接著", "再來", "順帶", "嗨，", "嗨！",
+    "早安", "沒錯", "確實", "沒問題", "那先", "先講", "聽起來",
+)
+
+_HOOK_CONFLICT_WORDS = (
+    "反跌", "逆勢", "逆紅", "唯一", "暴跌", "重挫", "飆漲", "竟然", "居然",
+    "失控", "砍價", "創紀錄", "破海嘯", "驚爆", "急轉彎", "封殺", "重罰",
+    "破兩兆", "破2兆", "豪捐", "逼近", "崩跌", "緊急", "拔插頭", "強制",
+    "狂瀉", "慘跌", "狂飆", "史上最大", "首度", "全面", "為何", "為什麼",
+)
+
+
+def _is_sensitive_text(text: str) -> bool:
+    t = text or ""
+    return any(k in t for k in _SENSITIVE_WAR_TERMS)
+
+
+def _is_clean_image_beat(beat: Dict, pub_dir: Path) -> bool:
+    img = beat.get("image") or ""
+    if not img or img == "brand_coffee.jpg":
+        return False
+    if beat.get("image_mode") == "news_ref":
+        return False
+    return (pub_dir / img).exists()
+
+
+def _extract_turns_from_storyboard(sb: Dict) -> List[Dict]:
+    """Return speaker-aligned turns from storyboard_v3.json (or synthesize from captions if legacy)."""
+    turns = sb.get("turns")
+    if turns and isinstance(turns, list):
+        return turns
+
+    # Legacy fallback: merge consecutive captions of the same speaker into turn spans
+    caps = sb.get("captions") or []
+    merged: List[Dict] = []
+    for c in caps:
+        spk = c.get("speaker", "Peggy")
+        txt = (c.get("text") or "").strip()
+        cs, ce = float(c["start"]), float(c["end"])
+        if merged and merged[-1]["speaker"] == spk and cs - merged[-1]["end"] <= 0.65:
+            merged[-1]["text"] += txt
+            merged[-1]["end"] = ce
+            merged[-1]["dur"] = round(ce - merged[-1]["start"], 3)
+        else:
+            merged.append({
+                "idx": len(merged),
+                "speaker": spk,
+                "text": txt,
+                "start": cs,
+                "end": ce,
+                "dur": round(ce - cs, 3),
+            })
+    return merged
+
+
+def _score_hook_window(
+    window_turns: List[Dict],
+    window_beats: List[Dict],
+    pub_dir: Path,
+    chapter_score: int,
+    target_sec: float,
+) -> float:
+    """Score a candidate Short clip window for 0-3s scroll-stopping hook & clean payoff."""
+    if not window_turns:
+        return -999.0
+
+    dur = float(window_turns[-1]["end"]) - float(window_turns[0]["start"])
+    first_txt = (window_turns[0].get("text") or "").strip()
+    open_txt = " ".join((t.get("text") or "").strip() for t in window_turns[:2])
+    full_txt = " ".join((t.get("text") or "").strip() for t in window_turns)
+    last_txt = (window_turns[-1].get("text") or "").strip()
+
+    # Hard reject sensitive war/casualty content anywhere in the window
+    beat_txt = " ".join(
+        f"{b.get('chapter', '')} {b.get('headline', '')} {' '.join(b.get('points') or [])}"
+        for b in window_beats
+    )
+    if _is_sensitive_text(full_txt + " " + beat_txt):
+        return -999.0
+
+    score = chapter_score * 0.25
+
+    # 1. Opening 2-4s verbal hook quality
+    if any(first_txt.startswith(p) for p in _WEAK_OPENING_PREFIXES):
+        score -= 48.0
+    if len(first_txt) < 10:
+        score -= 15.0
+
+    entity_hits = 0
+    for canonical, patterns, weight in HOT_ENTITY_KEYWORDS:
+        if any(p in open_txt for p in patterns):
+            entity_hits += 1
+            score += min(14.0, float(weight))
+            if entity_hits >= 2:
+                break
+
+    if NUMBER_RE.search(_normalize_display_numbers(open_txt)) or re.search(
+        r"(?:百分之|億|兆|萬點|漲|跌|新高|新低|兩倍|十倍|破萬)", open_txt
+    ):
+        score += 26.0
+
+    if any(w in open_txt for w in _HOOK_CONFLICT_WORDS):
+        score += 24.0
+
+    # 2. Fast two-host banter in first 12 seconds boosts retention
+    if len(window_turns) >= 2 and window_turns[1]["speaker"] != window_turns[0]["speaker"]:
+        if float(window_turns[1]["start"]) - float(window_turns[0]["start"]) <= 12.0:
+            score += 12.0
+
+    # 3. Clean visual anchor (prefer non-news_ref original image or stat_pop card)
+    if any(_is_clean_image_beat(b, pub_dir) for b in window_beats):
+        score += 18.0
+    if any(_TYPE_ALIASES.get(b.get("type", ""), b.get("type", "")) == "stat_pop" for b in window_beats):
+        score += 14.0
+    if any(b.get("image_mode") == "news_ref" for b in window_beats):
+        score -= 18.0
+
+    # 4. Clean statement ending (never leave hanging question)
+    if re.search(r"[？?]$", last_txt):
+        score -= 40.0
+    elif re.search(r"[。！!]$", last_txt):
+        score += 16.0
+
+    # 5. Sweet-spot duration bonus (~38s)
+    score -= abs(dur - target_sec) * 0.9
+    return score
+
+
+def _build_clip_payload(
+    clip_start: float,
+    clip_end: float,
     beats: List[Dict],
     captions: List[Dict],
-    script_data: Dict,
     pub_dir: Path,
-    chapter_query: str = "",
-    min_sec: float = 36.0,
-    target_sec: float = 52.0,
-    max_sec: float = 58.5,
+    chapter: str,
+    headline: str,
+    line1: str,
+    line2: str,
+    stat_value: str,
+    custom_title: str = "",
 ) -> Dict:
-    """Select the highest-impact chapter and snap clip start/end to clean sentence boundaries."""
-    hero = select_hero_story(beats, script_data, pub_dir)
-    ranked = hero.get("all_ranked", [])
-    if not ranked:
-        raise ValueError("No eligible topic chapters found in storyboard")
-
-    chosen = None
-    if chapter_query:
-        for sg in ranked:
-            if chapter_query in sg["chapter"] or chapter_query in sg["headline"]:
-                chosen = sg
-                break
-    if chosen is None:
-        # Prefer a high-scoring chapter that has both an image and enough duration (>= 34s)
-        for sg in ranked:
-            b_list = [b for _, b in sg["beats"]]
-            dur = float(b_list[-1]["end"]) - float(b_list[0]["start"])
-            if dur >= 32.0 and sg.get("image"):
-                chosen = sg
-                break
-        if chosen is None:
-            chosen = ranked[0]
-
-    ch_beats = [b for _, b in chosen["beats"]]
-    raw_start = float(ch_beats[0]["start"])
-    ch_end = float(ch_beats[-1]["end"])
-
-    # If the chapter is long, see if starting from the strongest beat inside it (e.g. a dramatic stat+photo pair) is better
-    clip_start = raw_start
-    if ch_end - raw_start > max_sec + 15.0:
-        # Look for a high-drama stat_pop or photo_card pair inside this chapter if chapter is a big multi-topic market recap
-        best_sub_idx = 0
-        for idx, b in enumerate(ch_beats):
-            hl = b.get("headline", "")
-            sv = b.get("statValue", "")
-            if (sv.startswith("-") or any(k in hl for k in ("重挫", "暴跌", "升息", "重罰", "新高", "狂賣"))) and idx < len(ch_beats) - 1:
-                rem_dur = ch_end - float(b["start"])
-                if rem_dur >= min_sec:
-                    best_sub_idx = idx
-                    break
-        clip_start = float(ch_beats[best_sub_idx]["start"])
-
-    # Snap clip_start to the exact start of the first caption at or after clip_start - 0.35s
-    in_caps = [c for c in captions if float(c["start"]) >= clip_start - 0.35 and float(c["start"]) < ch_end]
-    if in_caps:
-        clip_start = float(in_caps[0]["start"])
-
-    # Snap clip_end to a clean sentence ending (。！？) between min_sec and max_sec
-    ideal_end = clip_start + target_sec
-    hard_end = min(ch_end, clip_start + max_sec)
-    min_end = clip_start + min_sec
-
-    candidates_end = [
-        c for c in captions
-        if float(c["end"]) > clip_start + 15.0 and float(c["end"]) <= hard_end
-    ]
-    sentence_ends = [
-        c for c in candidates_end
-        if float(c["end"]) >= min_end and re.search(r"[。！？!?]$", (c.get("text") or "").strip())
-    ]
-
-    if sentence_ends:
-        # Pick the sentence ending closest to target_sec (prefer slightly under max_sec for completeness)
-        best_cap = min(sentence_ends, key=lambda c: abs(float(c["end"]) - ideal_end))
-        clip_end = float(best_cap["end"])
-    elif candidates_end:
-        # Fallback to last full caption before hard_end
-        clip_end = float(candidates_end[-1]["end"])
-    else:
-        clip_end = min(ch_end, clip_start + target_sec)
-
-    # Gather overlapping beats & captions rebased to t=0
     clip_beats = []
     for b in beats:
         bs, be = float(b["start"]), float(b["end"])
@@ -274,31 +366,33 @@ def pick_short_clip(
         nc["end"] = min(clip_end - clip_start, ce - clip_start)
         clip_captions.append(nc)
 
-    # Pick a crisp ambient hero photo for the vertical background
-    bg_image = chosen.get("image")
+    # Prefer clean original image (never news_ref with external news logo) for background & hook card
+    bg_image = ""
+    hook_image = ""
     for b in clip_beats:
-        if b.get("image") and b["image"] != "brand_coffee.jpg" and (pub_dir / b["image"]).exists():
+        if _is_clean_image_beat(b, pub_dir):
             bg_image = b["image"]
+            hook_image = b["image"]
             break
-    if not bg_image or not (pub_dir / bg_image).exists():
+    if not bg_image:
         bg_image = "brand_coffee.jpg"
 
-    # Headline for top banner
-    primary_hl = _normalize_display_numbers(chosen["headline"])
-    for b in clip_beats:
-        hl = _normalize_display_numbers(b.get("headline") or "")
-        if hl and any(k in hl for k in ("重挫", "暴跌", "升息", "重罰", "新高", "狂賣", "封殺")):
-            primary_hl = hl
-            break
-    line1, line2 = _split_two_punchy_lines(_normalize_display_numbers(chosen["chapter"]), primary_hl)
+    if not stat_value:
+        for b in clip_beats:
+            sv = (b.get("statValue") or "").strip()
+            if sv and len(sv) <= 12:
+                stat_value = sv
+                break
 
     return {
-        "chapter": chosen["chapter"],
-        "headline": primary_hl,
+        "chapter": chapter,
+        "headline": headline,
         "line1": line1,
         "line2": line2,
-        "stat_value": chosen.get("stat_value", ""),
+        "stat_value": stat_value,
+        "custom_title": custom_title.strip(),
         "bg_image": bg_image,
+        "hook_image": hook_image,
         "clip_start": round(clip_start, 3),
         "clip_end": round(clip_end, 3),
         "duration": round(clip_end - clip_start, 3),
@@ -307,12 +401,303 @@ def pick_short_clip(
     }
 
 
+def pick_short_clip(
+    beats: List[Dict],
+    captions: List[Dict],
+    script_data: Dict,
+    pub_dir: Path,
+    turns: Optional[List[Dict]] = None,
+    short_plan: Optional[Dict] = None,
+    chapter_query: str = "",
+    min_sec: float = 28.0,
+    target_sec: float = 38.0,
+    max_sec: float = 45.0,
+) -> Dict:
+    """Select the highest-retention single-topic Short clip (28-45s) aligned to speaker turns."""
+    # Tier 1: Agent-authored short_plan.json (explicit start_turn/end_turn + punchy title/lines)
+    if short_plan and turns:
+        try:
+            st_i = int(short_plan["start_turn"])
+            en_i = int(short_plan["end_turn"])
+            if 0 <= st_i < en_i < len(turns):
+                clip_start = float(turns[st_i]["start"])
+                clip_end = float(turns[en_i]["end"])
+                dur = clip_end - clip_start
+                last_txt = (turns[en_i].get("text") or "").strip()
+                if 22.0 <= dur <= 48.5 and not re.search(r"[？?]$", last_txt):
+                    ov_beats = [b for b in beats if float(b["end"]) > clip_start + 0.1 and float(b["start"]) < clip_end - 0.1]
+                    ch = (short_plan.get("chapter") or (ov_beats[0].get("chapter") if ov_beats else "") or BRAND_NAME).strip()
+                    l1 = (short_plan.get("line1") or "").strip()
+                    l2 = (short_plan.get("line2") or "").strip()
+                    title = (short_plan.get("title") or "").strip()
+                    if not l1:
+                        l1, l2 = _split_two_punchy_lines(ch, title or ch)
+                    stat_val = (short_plan.get("hook_stat") or short_plan.get("stat_value") or "").strip()
+                    print(f"[shorts] Using agent short_plan.json (turns {st_i}..{en_i}, dur={dur:.1f}s)", flush=True)
+                    return _build_clip_payload(
+                        clip_start, clip_end, beats, captions, pub_dir,
+                        chapter=ch,
+                        headline=(l1 + l2) or title or ch,
+                        line1=l1,
+                        line2=l2,
+                        stat_value=stat_val,
+                        custom_title=title,
+                    )
+                else:
+                    print(f"[shorts] short_plan.json rejected (dur={dur:.1f}s, end='{last_txt[-6:]}'); falling back to Hook engine", flush=True)
+        except Exception as e:
+            print(f"[shorts] short_plan.json invalid ({e}); falling back to Hook engine", flush=True)
+
+    # Tier 2: Full-episode Hook window scorer across all safe chapters
+    hero = select_hero_story(beats, script_data, pub_dir)
+    ranked = hero.get("all_ranked", [])
+    if not ranked:
+        raise ValueError("No eligible topic chapters found in storyboard")
+
+    candidate_chapters = ranked
+    if chapter_query:
+        matched = [sg for sg in ranked if chapter_query in sg["chapter"] or chapter_query in sg["headline"]]
+        if matched:
+            candidate_chapters = matched
+
+    best_window = None
+    best_score = -1e9
+
+    if turns:
+        for sg in candidate_chapters:
+            ch_beats = [b for _, b in sg["beats"]]
+            ch_start = float(ch_beats[0]["start"])
+            ch_end = float(ch_beats[-1]["end"])
+            ch_blob = sg.get("chapter", "") + " " + sg.get("headline", "") + " " + " ".join(b.get("headline", "") for b in ch_beats)
+            if not chapter_query and _is_sensitive_text(ch_blob):
+                continue
+
+            ch_turns = [t for t in turns if float(t["start"]) >= ch_start - 0.5 and float(t["end"]) <= ch_end + 0.8]
+            if len(ch_turns) < 2:
+                continue
+
+            for i in range(len(ch_turns)):
+                t0 = float(ch_turns[i]["start"])
+                for j in range(i + 1, len(ch_turns)):
+                    t1 = float(ch_turns[j]["end"])
+                    dur = t1 - t0
+                    if dur < min_sec:
+                        continue
+                    if dur > max_sec:
+                        break
+                    win_turns = ch_turns[i : j + 1]
+                    win_beats = [b for b in beats if float(b["end"]) > t0 + 0.1 and float(b["start"]) < t1 - 0.1]
+                    sc = _score_hook_window(win_turns, win_beats, pub_dir, sg.get("score", 50), target_sec)
+                    if sc > best_score:
+                        best_score = sc
+                        best_window = (sg, t0, t1, win_beats)
+
+    if best_window is not None and best_score > -500.0:
+        sg, clip_start, clip_end, win_beats = best_window
+        primary_hl = _normalize_display_numbers(sg["headline"])
+        for b in win_beats:
+            hl = _normalize_display_numbers(b.get("headline") or "")
+            if hl and any(k in hl for k in _HOOK_CONFLICT_WORDS):
+                primary_hl = hl
+                break
+        line1, line2 = _split_two_punchy_lines(_normalize_display_numbers(sg["chapter"]), primary_hl)
+        win_stat = ""
+        for b in win_beats:
+            sv = (b.get("statValue") or "").strip()
+            if sv and len(sv) <= 12:
+                win_stat = sv
+                break
+        if not win_stat:
+            for b in win_beats:
+                cand_fields = [
+                    b.get("headline", ""),
+                    b.get("statSub", ""),
+                    b.get("chartFooter", ""),
+                    *(b.get("leftPoints") or []),
+                    *(b.get("rightPoints") or []),
+                    *(b.get("points") or []),
+                ]
+                for fld in cand_fields:
+                    txt_f = _normalize_display_numbers(fld or "")
+                    # Prefer percentage or large dollar amounts over plain index points
+                    m = re.search(r"([+\-−]?\d[\d,]*(?:\.\d+)?\s*(?:%|％|兆美元|億美元|萬美元|億歐元|億日圓|億元|兆元|萬元))", txt_f)
+                    if not m:
+                        m = NUMBER_RE.search(txt_f)
+                    if m:
+                        val = m.group(1).strip()
+                        if val[0] not in "+-−" and ("%" in val or "％" in val):
+                            prefix = txt_f[: m.start()]
+                            if any(w in prefix for w in ("跌", "降", "挫", "減", "收黑", "砍價")):
+                                val = "-" + val
+                            elif any(w in prefix for w in ("漲", "升", "增", "飆", "收紅")):
+                                val = "+" + val
+                        win_stat = val
+                        break
+                if win_stat:
+                    break
+        print(f"[shorts] Hook engine picked '{sg['chapter']}' (score={best_score:.1f}, {clip_start:.1f}s->{clip_end:.1f}s, stat='{win_stat}')", flush=True)
+        return _build_clip_payload(
+            clip_start, clip_end, beats, captions, pub_dir,
+            chapter=sg["chapter"],
+            headline=primary_hl,
+            line1=line1,
+            line2=line2,
+            stat_value=win_stat,
+        )
+
+    # Safe fallback (still strictly filters sensitive war chapters)
+    safe_ranked = [
+        sg for sg in candidate_chapters
+        if not _is_sensitive_text(sg.get("chapter", "") + " " + sg.get("headline", ""))
+    ] or candidate_chapters
+    chosen = safe_ranked[0]
+    ch_beats = [b for _, b in chosen["beats"]]
+    clip_start = float(ch_beats[0]["start"])
+    ch_end = float(ch_beats[-1]["end"])
+    in_caps = [c for c in captions if float(c["start"]) >= clip_start - 0.35 and float(c["start"]) < ch_end]
+    if in_caps:
+        clip_start = float(in_caps[0]["start"])
+    hard_end = min(ch_end, clip_start + max_sec)
+    stmt_ends = [
+        c for c in captions
+        if clip_start + min_sec <= float(c["end"]) <= hard_end
+        and re.search(r"[。！!]$", (c.get("text") or "").strip())
+    ]
+    clip_end = float(min(stmt_ends, key=lambda c: abs(float(c["end"]) - (clip_start + target_sec)))["end"]) if stmt_ends else min(ch_end, clip_start + target_sec)
+    primary_hl = _normalize_display_numbers(chosen["headline"])
+    line1, line2 = _split_two_punchy_lines(_normalize_display_numbers(chosen["chapter"]), primary_hl)
+    return _build_clip_payload(
+        clip_start, clip_end, beats, captions, pub_dir,
+        chapter=chosen["chapter"],
+        headline=primary_hl,
+        line1=line1,
+        line2=line2,
+        stat_value=chosen.get("stat_value", ""),
+    )
+
+
+def _draw_fitted_title(
+    canvas: skia.Canvas,
+    text: str,
+    x: float,
+    y: float,
+    max_w: float,
+    tf: skia.Typeface,
+    start_size: int = 46,
+    min_size: int = 30,
+    color: int = skia.Color(255, 255, 255),
+) -> None:
+    """Draw a single-line card headline scaled cleanly to fit max_w without harsh char slicing."""
+    t = _normalize_display_numbers((text or "").strip())
+    if not t:
+        return
+    sz = start_size
+    font = skia.Font(tf, sz)
+    while font.measureText(t) > max_w and sz > min_size:
+        sz -= 2
+        font = skia.Font(tf, sz)
+    if font.measureText(t) > max_w:
+        lines = wrap_lines(t, font, max_w, max_lines=1)
+        t = lines[0] if lines else t
+    canvas.drawString(t, x, y, font, skia.Paint(Color=color, AntiAlias=True))
+
+
+def _render_hook_stage(
+    canvas: skia.Canvas,
+    clip: Dict,
+    beat: Dict,
+    t: float,
+    fonts: Dict[int, skia.Font],
+    img_cache: Dict[str, Optional[skia.Image]],
+) -> None:
+    """Minimalist 0-2.2s high-impact Hook stage: single clean photo or giant stat, zero clutter."""
+    sx, sy, sw, sh = 54.0, 396.0, 972.0, 770.0
+    accent = hex_to_color(beat.get("accent", "#fde047"))
+    stat_val = (clip.get("stat_value") or beat.get("statValue") or "").strip()
+    stat_lbl = (beat.get("statLabel") or clip.get("chapter") or "").strip()
+    hook_img_key = clip.get("hook_image") or ""
+    hook_img = img_cache.get(hook_img_key) if hook_img_key else None
+
+    # 100% -> 108% -> 100% subtle punch in first 0.35s (fully visible at frame 0 — zero fade-in from black!)
+    pulse = 1.0 + 0.08 * math.sin(min(1.0, t / 0.35) * math.pi) if t < 0.35 else 1.0
+
+    if hook_img is not None:
+        zoom = 1.0 + 0.05 * min(1.0, t / 2.2)
+        draw_rrect(canvas, sx, sy, sw, sh, 34, fill=skia.Color(15, 23, 42, 235), stroke=accent, stroke_w=3.5)
+        draw_cover_image_in_rrect(canvas, hook_img, sx + 12, sy + 12, sw - 24, sh - 24, 26, zoom=zoom)
+        g_bot = skia.GradientShader.MakeLinear(
+            points=[(0.0, sy + sh - 260), (0.0, sy + sh - 12)],
+            colors=[skia.Color(8, 13, 28, 0), skia.Color(8, 13, 28, 235)],
+        )
+        canvas.drawRRect(
+            skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(sx + 12, sy + 12, sw - 24, sh - 24), 26, 26),
+            skia.Paint(Shader=g_bot),
+        )
+        if stat_val:
+            base_sz = 112 if len(stat_val) <= 7 else 88
+            f_num = fonts[base_sz]
+            tw_num = f_num.measureText(stat_val)
+            fit_sc = min(1.0, (sw - 120.0) / max(1.0, tw_num)) * pulse
+            canvas.save()
+            canvas.translate(sx + sw / 2.0, sy + sh - 78)
+            canvas.scale(fit_sc, fit_sc)
+            draw_stroked_text(
+                canvas,
+                stat_val,
+                0.0,
+                0.0,
+                f_num,
+                fill_color=skia.Color(253, 224, 71),
+                stroke_w=12.0,
+                align="center",
+            )
+            canvas.restore()
+        return
+
+    # Pure giant-number impact card when no clean photo is present
+    draw_rrect(canvas, sx, sy, sw, sh, 34, fill=skia.Color(12, 20, 38, 236), stroke=accent, stroke_w=3.5)
+    f_lbl = fonts[40]
+    lbl_lines = wrap_lines(stat_lbl, f_lbl, sw - 120, max_lines=1)
+    if lbl_lines:
+        tw_l = f_lbl.measureText(lbl_lines[0])
+        canvas.drawString(lbl_lines[0], sx + sw / 2.0 - tw_l / 2.0, sy + 150, f_lbl, skia.Paint(Color=skia.Color(226, 232, 240), AntiAlias=True))
+
+    hero_num = stat_val or clip.get("line2") or clip.get("line1") or ""
+    base_sz = 172 if len(hero_num) <= 6 else (138 if len(hero_num) <= 9 else 112)
+    f_big = fonts[base_sz]
+    tw_big = f_big.measureText(hero_num)
+    fit_sc = min(1.0, (sw - 96.0) / max(1.0, tw_big)) * pulse
+    canvas.save()
+    canvas.translate(sx + sw / 2.0, sy + 445)
+    canvas.scale(fit_sc, fit_sc)
+    draw_stroked_text(
+        canvas,
+        hero_num,
+        0.0,
+        0.0,
+        f_big,
+        fill_color=accent,
+        stroke_w=12.0,
+        align="center",
+    )
+    canvas.restore()
+
+    sub_txt = _normalize_display_numbers((beat.get("statSub") or beat.get("headline") or "").strip())
+    f_sub = fonts[36]
+    cy_sub = sy + 565
+    for sl in wrap_lines(sub_txt, f_sub, sw - 120, max_lines=2):
+        tw_s = f_sub.measureText(sl)
+        canvas.drawString(sl, sx + sw / 2.0 - tw_s / 2.0, cy_sub, f_sub, skia.Paint(Color=skia.Color(241, 245, 249), AntiAlias=True))
+        cy_sub += 54
+
+
 def _render_stage_card(
     canvas: skia.Canvas,
     beat: Dict,
     t_local: float,
     beat_dur: float,
     fonts: Dict[int, skia.Font],
+    tf: skia.Typeface,
     img_cache: Dict[str, Optional[skia.Image]],
     bg_img: Optional[skia.Image],
 ) -> None:
@@ -339,12 +724,11 @@ def _render_stage_card(
     )
 
     f_badge = fonts[30]
-    f_card_hl = fonts[46]
     f_pt = fonts[34]
     f_credit = fonts[22]
 
     img_key = beat.get("image") or ""
-    beat_img = img_cache.get(img_key) if img_key else None
+    beat_img = img_cache.get(img_key) if (img_key and beat.get("image_mode") != "news_ref") else None
 
     if beat_img is not None and btype in ("photo_card", "chapter_title"):
         # Photo occupies top 530px of stage with smooth Ken Burns push-in
@@ -380,7 +764,7 @@ def _render_stage_card(
         # Lower caption area inside card: headline + up to 2 crisp points
         ty = sy + slide_y + img_h + 68
         hl = (beat.get("headline") or "").strip()
-        canvas.drawString(hl[:18], sx + 36, ty, f_card_hl, skia.Paint(Color=skia.Color(255, 255, 255), AntiAlias=True))
+        _draw_fitted_title(canvas, hl, sx + 36, ty, sw - 72, tf, start_size=46, min_size=30)
         ty += 56
         pts = beat.get("points") or ([beat.get("photoCaption")] if beat.get("photoCaption") else [])
         for pt in pts[:2]:
@@ -455,7 +839,7 @@ def _render_stage_card(
 
     if btype == "vs_split":
         hl = (beat.get("headline") or beat.get("chapter") or "").strip()
-        canvas.drawString(hl[:18], sx + 44, sy + slide_y + 84, f_card_hl, skia.Paint(Color=skia.Color(255, 255, 255), AntiAlias=True))
+        _draw_fitted_title(canvas, hl, sx + 44, sy + slide_y + 84, sw - 88, tf, start_size=46, min_size=30)
 
         # Vertical stacked comparison (Top card vs Bottom card — far cleaner on 9:16!)
         cards = [
@@ -484,7 +868,7 @@ def _render_stage_card(
         direction = (beat.get("direction") or "up").lower()
         line_col = skia.Color(52, 211, 153) if direction == "up" else skia.Color(248, 113, 113)
 
-        canvas.drawString(title[:18], sx + 44, sy + slide_y + 84, f_card_hl, skia.Paint(Color=skia.Color(255, 255, 255), AntiAlias=True))
+        _draw_fitted_title(canvas, title, sx + 44, sy + slide_y + 84, sw - 88, tf, start_size=46, min_size=28)
 
         # Animated chart box
         cx, cy, cw, ch_box = sx + 44, sy + slide_y + 126, sw - 88, 350.0
@@ -534,7 +918,7 @@ def _render_stage_card(
 
     # Default: takeaway_card / bullets_card
     hl = (beat.get("headline") or beat.get("chapter") or "").strip()
-    canvas.drawString(hl[:18], sx + 44, sy + slide_y + 92, f_card_hl, skia.Paint(Color=skia.Color(255, 255, 255), AntiAlias=True))
+    _draw_fitted_title(canvas, hl, sx + 44, sy + slide_y + 92, sw - 88, tf, start_size=46, min_size=30)
     canvas.drawRRect(
         skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(sx + 44, sy + slide_y + 116, 120, 6), 3, 3),
         skia.Paint(Color=accent, AntiAlias=True),
@@ -567,16 +951,16 @@ def render_shorts_video(
     beats = clip["beats"]
     captions = clip["captions"]
 
-    # 1. Cut clean audio segment with smooth fade-in / fade-out
+    # 1. Cut clean audio segment with crisp fade-in / short 0.12s fade-out (never clips final syllable!)
     tmp_audio = out_mp4.with_suffix(".clip_audio.m4a")
-    fade_out_start = max(0.0, dur - 0.45)
+    fade_out_start = max(0.0, dur - 0.12)
     subprocess.run(
         [
             "ffmpeg", "-y", "-loglevel", "error",
             "-ss", f"{clip['clip_start']:.3f}",
             "-t", f"{dur:.3f}",
             "-i", str(audio_src),
-            "-af", f"afade=t=in:st=0:d=0.18,afade=t=out:st={fade_out_start:.3f}:d=0.45",
+            "-af", f"afade=t=in:st=0:d=0.06,afade=t=out:st={fade_out_start:.3f}:d=0.12",
             "-c:a", "aac", "-b:a", "192k",
             str(tmp_audio),
         ],
@@ -585,7 +969,8 @@ def render_shorts_video(
 
     # 2. Preload & pre-scale all referenced images into RAM once for fast CPU Skia compositing
     img_cache: Dict[str, Optional[skia.Image]] = {}
-    for key in [clip["bg_image"]] + [b.get("image") for b in beats if b.get("image")]:
+    img_keys = [clip["bg_image"], clip.get("hook_image", "")] + [b.get("image") for b in beats if b.get("image")]
+    for key in img_keys:
         if key and key not in img_cache:
             p = pub_dir / key
             if p.exists():
@@ -602,16 +987,16 @@ def render_shorts_video(
     bg_img = img_cache.get(clip["bg_image"])
 
     tf = load_cjk_typeface()
-    fonts = {sz: skia.Font(tf, sz) for sz in (22, 26, 28, 29, 30, 34, 40, 46, 54, 88, 112, 138)}
+    fonts = {sz: skia.Font(tf, sz) for sz in (22, 26, 28, 29, 30, 34, 36, 40, 46, 54, 60, 88, 112, 138, 172)}
     f_brand = fonts[28]
     f_speaker = fonts[30]
-    f_cap = fonts[54]
+    f_cap = fonts[60]
     f_cta = fonts[29]
 
     line1 = clip["line1"]
     line2 = clip["line2"]
     max_hl = max(len(line1), len(line2), 1)
-    hl_size = 74 if max_hl <= 8 else (64 if max_hl <= 10 else 56)
+    hl_size = 76 if max_hl <= 8 else (66 if max_hl <= 10 else 58)
     f_top_hl = skia.Font(tf, hl_size)
     while max(f_top_hl.measureText(line1), f_top_hl.measureText(line2)) > W - 110 and hl_size > 44:
         hl_size -= 4
@@ -646,14 +1031,14 @@ def render_shorts_video(
     c_idx = 0
     short_date = date_label.replace("2026.", "").replace("2025.", "").replace("2027.", "")
 
-    # Pre-render static background + header + top 2-line hook + bottom CTA ONCE for 10x faster rendering!
-    bg_surf = skia.Surface(skia.ImageInfo.Make(
+    # Pre-render minimalist 0-2.2s Hook background (NO brand pill, NO CTA clutter)
+    hook_bg_surf = skia.Surface(skia.ImageInfo.Make(
         W, H, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType
     ))
-    bg_cv = bg_surf.getCanvas()
-    bg_cv.clear(skia.Color(10, 17, 34))
+    h_cv = hook_bg_surf.getCanvas()
+    h_cv.clear(skia.Color(10, 17, 34))
     if bg_img is not None:
-        draw_cover_image_in_rrect(bg_cv, bg_img, 0, 0, W, H, 0, zoom=1.10)
+        draw_cover_image_in_rrect(h_cv, bg_img, 0, 0, W, H, 0, zoom=1.10)
         g_bg = skia.GradientShader.MakeLinear(
             points=[(0.0, 0.0), (0.0, float(H))],
             colors=[
@@ -663,42 +1048,31 @@ def render_shorts_video(
             ],
             positions=[0.0, 0.52, 1.0],
         )
-        bg_cv.drawRect(skia.Rect.MakeWH(W, H), skia.Paint(Shader=g_bg))
-
-    # Top gold editorial bar
-    bg_cv.drawRect(skia.Rect.MakeXYWH(0, 0, W, 10), skia.Paint(Color=skia.Color(250, 204, 21)))
-
-    # Top brand header (Y: 84..136, safe below status bar)
-    pill_txt = f"{BRAND_NAME}  •  每日精華  •  {short_date}"
-    pw = f_brand.measureText(pill_txt) + 60
-    px = (W - pw) / 2.0
-    draw_rrect(bg_cv, px, 84, pw, 52, 26, fill=skia.Color(15, 23, 42, 225), stroke=skia.Color(250, 204, 21, 210), stroke_w=2.0)
-    bg_cv.drawCircle(px + 28, 110, 7, skia.Paint(Color=skia.Color(239, 68, 68), AntiAlias=True))
-    bg_cv.drawString(pill_txt, px + 46, 120, f_brand, skia.Paint(Color=skia.Color(248, 250, 252), AntiAlias=True))
-
-    # Fixed high-impact 2-line top hook headline (Y: 222..340)
+        h_cv.drawRect(skia.Rect.MakeWH(W, H), skia.Paint(Shader=g_bg))
+    h_cv.drawRect(skia.Rect.MakeXYWH(0, 0, W, 10), skia.Paint(Color=skia.Color(250, 204, 21)))
     if line2:
-        draw_stroked_text(bg_cv, line1, W / 2.0, 232, f_top_hl, skia.Color(255, 255, 255), stroke_w=10.0, align="center")
-        draw_stroked_text(bg_cv, line2, W / 2.0, 232 + int(hl_size * 1.18), f_top_hl, skia.Color(253, 224, 71), stroke_w=10.0, align="center")
+        draw_stroked_text(h_cv, line1, W / 2.0, 218, f_top_hl, skia.Color(255, 255, 255), stroke_w=10.0, align="center")
+        draw_stroked_text(h_cv, line2, W / 2.0, 218 + int(hl_size * 1.18), f_top_hl, skia.Color(253, 224, 71), stroke_w=10.0, align="center")
     else:
-        draw_stroked_text(bg_cv, line1, W / 2.0, 276, f_top_hl, skia.Color(253, 224, 71), stroke_w=10.0, align="center")
+        draw_stroked_text(h_cv, line1, W / 2.0, 266, f_top_hl, skia.Color(253, 224, 71), stroke_w=10.0, align="center")
+    hook_bg_snap = hook_bg_surf.makeImageSnapshot()
 
-    # Bottom CTA pill (Y: 1516..1580 — safely ABOVE YouTube Shorts bottom ~300px chrome!)
-    draw_rrect(bg_cv, 54, 1516, 846, 64, 16, fill=skia.Color(15, 23, 42, 220), stroke=skia.Color(56, 189, 248, 170), stroke_w=2.0)
-    tri = skia.Path()
-    tri.moveTo(82, 1534)
-    tri.lineTo(82, 1562)
-    tri.lineTo(104, 1548)
-    tri.close()
-    bg_cv.drawPath(tri, skia.Paint(Color=skia.Color(250, 204, 21), AntiAlias=True))
-    bg_cv.drawString(
-        "完整 25 分鐘國際早報 • 點下方相關影片收聽",
-        122,
-        1558,
-        f_cta,
-        skia.Paint(Color=skia.Color(241, 245, 249), AntiAlias=True),
-    )
+    # Pre-render body background (t >= 2.2s): subtle top brand pill + 2-line headline (CTA fades in ONLY during final 4.5s)
+    bg_surf = skia.Surface(skia.ImageInfo.Make(
+        W, H, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType
+    ))
+    bg_cv = bg_surf.getCanvas()
+    bg_cv.drawImage(hook_bg_snap, 0, 0)
+    pill_txt = f"{BRAND_NAME}  •  {short_date}"
+    pw = f_brand.measureText(pill_txt) + 56
+    px = (W - pw) / 2.0
+    draw_rrect(bg_cv, px, 78, pw, 48, 24, fill=skia.Color(15, 23, 42, 215), stroke=skia.Color(250, 204, 21, 180), stroke_w=2.0)
+    bg_cv.drawCircle(px + 26, 102, 6, skia.Paint(Color=skia.Color(239, 68, 68), AntiAlias=True))
+    bg_cv.drawString(pill_txt, px + 44, 112, f_brand, skia.Paint(Color=skia.Color(248, 250, 252), AntiAlias=True))
     static_bg_snap = bg_surf.makeImageSnapshot()
+
+    hook_sec = 2.2
+    cta_start = max(hook_sec + 2.0, dur - 4.5)
 
     # Cache static stage+background composite after beat intro finishes (massive speedup for stat/vs/takeaway cards!)
     cached_static_key: Optional[Tuple[int, int]] = None
@@ -716,40 +1090,49 @@ def render_shorts_video(
             cap = captions[c_idx] if (captions and captions[c_idx]["start"] - 0.05 <= t <= captions[c_idx]["end"] + 0.1) else None
             cap_key = c_idx if cap is not None else -1
 
+            in_hook = t < hook_sec
             t_local = max(0.0, t - float(beat.get("start", 0.0))) if beat else 0.0
             beat_dur = max(1.0, float(beat.get("end", dur)) - float(beat.get("start", 0.0))) if beat else dur
             btype = _TYPE_ALIASES.get(beat.get("type", ""), beat.get("type", ""))
-            has_motion = (btype in ("photo_card", "chapter_title", "trend_chart")) or (t_local < 0.50)
+            has_motion = in_hook or (btype in ("photo_card", "chapter_title", "trend_chart")) or (t_local < 0.50)
 
-            # Reuse full rendered frame (except tiny progress bar) when card & caption are both stationary!
+            # Reuse full rendered frame (except progress bar / tail CTA) when card & caption are stationary
             if not has_motion and cached_static_key == (b_idx, cap_key) and cached_static_frame is not None:
                 canvas.drawImage(cached_static_frame, 0, 0)
             else:
-                canvas.drawImage(static_bg_snap, 0, 0)
-                if beat:
-                    _render_stage_card(
-                        canvas,
-                        beat,
-                        t_local,
-                        beat_dur,
-                        fonts,
-                        img_cache,
-                        bg_img,
-                    )
+                if in_hook:
+                    canvas.drawImage(hook_bg_snap, 0, 0)
+                    _render_hook_stage(canvas, clip, beat, t, fonts, img_cache)
+                else:
+                    canvas.drawImage(static_bg_snap, 0, 0)
+                    if beat:
+                        _render_stage_card(
+                            canvas,
+                            beat,
+                            t_local,
+                            beat_dur,
+                            fonts,
+                            tf,
+                            img_cache,
+                            bg_img,
+                        )
 
-                # Giant subtitles in Shorts UI safe zone (X: 54..905 avoids right action buttons; Y: 1230..1505 avoids bottom overlay)
+                # Giant 60px subtitles in Shorts UI safe zone (X: 54..905 avoids right action buttons; Y: 1220..1505)
                 if cap:
                     spk = cap.get("speaker", "Peggy")
                     spk_col = skia.Color(251, 146, 60) if spk == "Peggy" else skia.Color(56, 189, 248)
                     sw_tag = f_speaker.measureText(spk) + 34
-                    draw_rrect(canvas, 56, 1230, sw_tag, 46, 12, fill=spk_col)
-                    canvas.drawString(spk, 73, 1264, f_speaker, skia.Paint(Color=skia.Color(15, 23, 42), AntiAlias=True))
+                    draw_rrect(canvas, 56, 1222, sw_tag, 46, 12, fill=spk_col)
+                    canvas.drawString(spk, 73, 1256, f_speaker, skia.Paint(Color=skia.Color(15, 23, 42), AntiAlias=True))
 
-                    cap_lines = wrap_lines(cap.get("text", ""), f_cap, 850.0, max_lines=2)
-                    cy_cap = 1352.0
+                    cap_txt = _normalize_display_numbers(cap.get("text", ""))
+                    cap_lines = wrap_lines(cap_txt, f_cap, 845.0, max_lines=2)
+                    cy_cap = 1350.0
                     for cl in cap_lines:
-                        draw_stroked_text(canvas, cl, 56, cy_cap, f_cap, skia.Color(255, 255, 255), stroke_w=10.0, align="left")
-                        cy_cap += 74.0
+                        has_num = bool(re.search(r"\d", cl))
+                        txt_col = skia.Color(254, 240, 138) if (has_num and in_hook) else skia.Color(255, 255, 255)
+                        draw_stroked_text(canvas, cl, 56, cy_cap, f_cap, txt_col, stroke_w=10.0, align="left")
+                        cy_cap += 78.0
 
                 if not has_motion:
                     cached_static_key = (b_idx, cap_key)
@@ -757,10 +1140,34 @@ def render_shorts_video(
                 else:
                     cached_static_key = None
 
-            # Progress bar (always live)
-            prog_ratio = min(1.0, t / max(dur, 0.1))
-            draw_rrect(canvas, 54, 1598, 846, 8, 4, fill=skia.Color(51, 65, 85, 200))
-            draw_rrect(canvas, 54, 1598, max(8.0, 846.0 * prog_ratio), 8, 4, fill=skia.Color(250, 204, 21))
+            # Minimalist tail CTA fades in ONLY during the final 4.5s (zero spoken ad, zero opening clutter)
+            if t >= cta_start:
+                cta_alpha = int(255 * min(1.0, (t - cta_start) / 0.45))
+                draw_rrect(
+                    canvas, 54, 1516, 780, 62, 16,
+                    fill=skia.Color(15, 23, 42, int(225 * cta_alpha / 255)),
+                    stroke=skia.Color(56, 189, 248, int(190 * cta_alpha / 255)),
+                    stroke_w=2.0,
+                )
+                tri = skia.Path()
+                tri.moveTo(82, 1534)
+                tri.lineTo(82, 1560)
+                tri.lineTo(103, 1547)
+                tri.close()
+                canvas.drawPath(tri, skia.Paint(Color=skia.Color(250, 204, 21, cta_alpha), AntiAlias=True))
+                canvas.drawString(
+                    "完整 25 分鐘早報 • 點左下角頻道頭像",
+                    120,
+                    1557,
+                    f_cta,
+                    skia.Paint(Color=skia.Color(241, 245, 249, cta_alpha), AntiAlias=True),
+                )
+
+            # Progress bar (hidden during minimalist 0-2.2s hook)
+            if not in_hook:
+                prog_ratio = min(1.0, t / max(dur, 0.1))
+                draw_rrect(canvas, 54, 1598, 846, 8, 4, fill=skia.Color(51, 65, 85, 200))
+                draw_rrect(canvas, 54, 1598, max(8.0, 846.0 * prog_ratio), 8, 4, fill=skia.Color(250, 204, 21))
 
             img_bytes = surface.makeImageSnapshot().tobytes()
             proc.stdin.write(img_bytes)
@@ -781,32 +1188,90 @@ def render_shorts_video(
     return out_mp4
 
 
+def extract_clip_tags(clip: Dict, max_tags: int = 10) -> List[str]:
+    """Extract tags strictly scoped to THIS Short's single topic with false-positive guards."""
+    parts = [clip.get("chapter", ""), clip.get("headline", ""), clip.get("line1", ""), clip.get("line2", ""), clip.get("custom_title", "")]
+    for b in clip.get("beats") or []:
+        parts.extend([
+            b.get("headline", ""),
+            b.get("statLabel", ""),
+            b.get("statSub", ""),
+            b.get("chartTitle", ""),
+            b.get("chartFooter", ""),
+        ])
+        parts.extend(b.get("points") or [])
+    for c in clip.get("captions") or []:
+        parts.append(c.get("text", ""))
+    corpus = " ".join(str(p) for p in parts if p)
+
+    # Disambiguate strict patterns so e.g. Japan rate hike doesn't tag 聯準會 and generic 遊戲 doesn't tag GTA 6
+    strict_overrides = {
+        "聯準會": ["聯準會", "Fed", "鮑爾", "華許", "點陣圖", "PCE", "CPI"],
+        "GTA 6": ["GTA 6", "GTA6", "Rockstar"],
+        "日本央行": ["日本央行", "日銀", "日央", "日圓", "日本升息", "東京", "日股"],
+    }
+
+    scored: List[Tuple[int, str]] = []
+    for canonical, patterns, weight in HOT_ENTITY_KEYWORDS:
+        pats = strict_overrides.get(canonical, patterns)
+        hits = sum(corpus.count(pat) for pat in pats)
+        if hits > 0:
+            scored.append((weight + min(hits, 4) * 3, canonical))
+    scored.sort(key=lambda x: -x[0])
+
+    tags: List[str] = []
+    seen = set()
+
+    def _add(t: str) -> None:
+        t = t.strip().replace(",", "")
+        if t and t.lower() not in seen and len(tags) < max_tags:
+            seen.add(t.lower())
+            tags.append(t)
+
+    for _, tag in scored:
+        _add(tag)
+
+    for base in ("國際新聞", "財經早報", "科技新聞", BRAND_NAME):
+        _add(base)
+
+    return tags[:max_tags]
+
+
 def build_shorts_metadata_and_threads(
     date_str: str,
     clip: Dict,
     script_data: Dict,
     beats: List[Dict],
 ) -> Tuple[Dict, str]:
-    """Generate Shorts title/description/tags + a ready-to-paste Threads/FB morning digest."""
+    """Generate crisp dateless curiosity-gap Shorts title + scoped tags + daily Threads digest."""
     date_base = date_str[:10]
     dt = datetime.date.fromisoformat(date_base)
-    full_date_dot = f"{dt.year}.{dt.month:02d}.{dt.day:02d}"
     full_date_slash = f"{dt.year}/{dt.month:02d}/{dt.day:02d}"
     wd = WEEKDAYS_ZH[dt.weekday()]
 
-    tags = extract_dynamic_tags(script_data, beats, max_tags=14)
+    tags = extract_clip_tags(clip, max_tags=10)
     top_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:3])
 
-    hook = (clip["line1"] + clip["line2"]).strip() or clip["headline"]
-    short_title = f"{hook}！{full_date_dot} 1分鐘看懂關鍵重點 #Shorts"
-    if len(short_title) > 95:
-        short_title = short_title[:86] + " #Shorts"
+    custom_t = (clip.get("custom_title") or "").strip()
+    if custom_t:
+        base_title = re.sub(r"\s*#Shorts\s*$", "", custom_t, flags=re.IGNORECASE).strip()
+    else:
+        l1, l2 = (clip.get("line1") or "").strip(), (clip.get("line2") or "").strip()
+        if l1 and l2:
+            base_title = f"{l1}，{l2}！"
+        else:
+            base_title = re.sub(r"[！!？?。]+$", "", (clip.get("headline") or clip.get("chapter") or "").strip()) + "！"
+    short_title = f"{base_title} #Shorts"
+    if len(short_title) > 55:
+        short_title = base_title[:45].rstrip("，、；：") + " #Shorts"
 
+    spotify_url = os.getenv("SPOTIFY_SHOW_URL", "https://open.spotify.com/show/4bNAwvmj5kiXmhtFTJ7jWq")
     short_desc = (
-        f"☕ {BRAND_NAME}｜{date_base}（週{wd}）1分鐘精華\n"
-        f"▶ 想聽完整 25 分鐘國際財經科技早報？直接點畫面上方的「相關影片」或進頻道首頁！\n\n"
-        f"🔔 訂閱 {BRAND_NAME}（每天早上 7 點前更新・零政治口水）：\n"
-        f"{YT_CHANNEL_URL}?sub_confirmation=1\n\n"
+        f"☕ {BRAND_NAME}｜{date_base}（週{wd}）{clip['chapter']}\n"
+        f"👉 想聽完整 25 分鐘國際財經科技早報？點左下角頻道頭像進首頁，第一支就是今日完整版！\n"
+        f"每天早上 07:00 前準時更新・零政治口水，開車／搭車剛剛好聽完。\n\n"
+        f"🔔 訂閱 YouTube：{YT_CHANNEL_URL}?sub_confirmation=1\n"
+        f"🎧 Spotify 同步收聽：{spotify_url}\n\n"
         f"#Shorts {top_hash} #{BRAND_NAME}"
     )
 
@@ -842,7 +1307,7 @@ def build_shorts_metadata_and_threads(
     meta = {
         "title": short_title,
         "description": short_desc,
-        "tags": ["Shorts", "YouTubeShorts"] + tags[:12],
+        "tags": ["Shorts", "YouTubeShorts"] + [t for t in tags if t not in ("Shorts", "YouTubeShorts")][:10],
         "chapter": clip["chapter"],
         "clip_start": clip["clip_start"],
         "clip_end": clip["clip_end"],
@@ -858,11 +1323,13 @@ def main():
     parser.add_argument("--public-dir", required=True, help="Path to yt_video/public")
     parser.add_argument("--date", required=True, help="YYYY-MM-DD")
     parser.add_argument("--out-dir", required=True, help="Output directory")
+    parser.add_argument("--short-plan", default="", help="Optional agent-authored YYYY-MM-DD_short_plan.json")
     parser.add_argument("--chapter", default="", help="Optional substring to force a specific chapter")
     parser.add_argument("--out-name", default="", help="Optional custom output MP4 filename")
-    parser.add_argument("--fps", type=int, default=15, help="Output FPS (default 15)")
+    parser.add_argument("--fps", type=int, default=24, help="Output FPS (default 24 for smooth mobile playback)")
     parser.add_argument("--upload", action="store_true", help="Upload Shorts to YouTube")
     parser.add_argument("--privacy", default="public", choices=["private", "unlisted", "public"])
+    parser.add_argument("--publish-at", default="", help="Optional ISO-8601 scheduled publish timestamp (e.g. 2026-12-23T12:00:00+08:00)")
     args = parser.parse_args()
 
     sb = json.loads(Path(args.storyboard).read_text(encoding="utf-8"))
@@ -875,7 +1342,20 @@ def main():
     if not audio_src.exists():
         raise FileNotFoundError(f"Missing mixed audio: {audio_src}")
 
-    clip = pick_short_clip(sb["beats"], sb["captions"], script_data, pub_dir, chapter_query=args.chapter)
+    turns = _extract_turns_from_storyboard(sb)
+    short_plan = None
+    if args.short_plan and Path(args.short_plan).exists():
+        short_plan = json.loads(Path(args.short_plan).read_text(encoding="utf-8"))
+
+    clip = pick_short_clip(
+        sb["beats"],
+        sb["captions"],
+        script_data,
+        pub_dir,
+        turns=turns,
+        short_plan=short_plan,
+        chapter_query=args.chapter,
+    )
     print(
         f"[shorts] Selected chapter: {clip['chapter']} "
         f"({clip['clip_start']:.1f}s -> {clip['clip_end']:.1f}s, dur={clip['duration']:.1f}s, "
@@ -889,6 +1369,8 @@ def main():
     render_shorts_video(clip, sb.get("dateLabel", args.date), audio_src, pub_dir, out_mp4)
 
     meta, threads_post = build_shorts_metadata_and_threads(args.date, clip, script_data, sb["beats"])
+    if args.publish_at.strip():
+        meta["publish_at"] = args.publish_at.strip()
     desc_path = out_dir / f"{args.date}_youtube_short_desc.txt"
     meta_path = out_dir / f"{args.date}_youtube_short_meta.json"
     threads_path = out_dir / f"{args.date}_threads_post.txt"
@@ -911,7 +1393,10 @@ def main():
             "--no-playlist",
             "--privacy", args.privacy,
         ]
-        print(f"[shorts] Uploading Shorts to YouTube as {args.privacy}...", flush=True)
+        if args.publish_at.strip():
+            up_cmd.extend(["--publish-at", args.publish_at.strip()])
+        mode_lbl = f"scheduled ({args.publish_at.strip()})" if args.publish_at.strip() else args.privacy
+        print(f"[shorts] Uploading Shorts to YouTube as {mode_lbl}...", flush=True)
         subprocess.run(up_cmd, cwd=str(REPO_DIR), check=True)
 
 

@@ -329,6 +329,17 @@ def mix_audio_and_build_storyboard(date_str: str, script_path: Path, work_dir: P
         "totalFrames": total_frames,
         "beats": final_beats,
         "captions": captions,
+        "turns": [
+            {
+                "idx": tm["idx"],
+                "speaker": tm["speaker"],
+                "text": tm["text"],
+                "start": round(tm["start"], 3),
+                "end": round(tm["end"], 3),
+                "dur": round(tm["dur"], 3),
+            }
+            for tm in turn_meta
+        ],
     }
     (SRC_DIR / "storyboard_v3.json").write_text(json.dumps(sb_v3, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -399,6 +410,8 @@ def main():
     parser.add_argument("--privacy", default="public")
     parser.add_argument("--skip-upload", action="store_true")
     parser.add_argument("--with-shorts", action="store_true", help="Also generate (and upload if not --skip-upload) daily 9:16 YouTube Shorts")
+    parser.add_argument("--shorts-mode", default="clip", choices=["clip", "digest"], help="Shorts strategy: clip (high-reach 30-44s single-topic highlight) or digest (3-story overview)")
+    parser.add_argument("--shorts-publish-hour", type=int, default=-1, help="Optional UTC+8 hour to schedule Shorts publish when --privacy public (-1 = publish immediately with main episode; e.g. 12 = noon)")
     parser.add_argument("--concurrency", type=int, default=8)
     args = parser.parse_args()
 
@@ -451,21 +464,51 @@ def main():
         subprocess.run(up_cmd, cwd=str(REPO_DIR), check=True)
 
     if args.with_shorts:
-        digest_json_path = OUT_DIR / f"{date_str}_digest_plan.json"
-        shorts_cmd = [
-            sys.executable, str(YT_DIR / "build_digest_short.py"),
-            "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
-            "--script", str(script_path),
-            "--public-dir", str(PUB_DIR),
-            "--date", date_str,
-            "--out-dir", str(OUT_DIR),
-            "--fps", "24",
-        ]
-        if digest_json_path.exists():
-            shorts_cmd.extend(["--digest-json", str(digest_json_path)])
-        if not args.skip_upload:
-            shorts_cmd.extend(["--upload", "--privacy", args.privacy])
-        print("[daily-yt] Generating daily 50s Top-3 News Digest + Spoken CTA 9:16 YouTube Shorts...", flush=True)
+        publish_at_iso = ""
+        if not args.skip_upload and args.privacy == "public" and 0 <= args.shorts_publish_hour <= 23:
+            tw_tz = datetime.timezone(datetime.timedelta(hours=8))
+            now_tw = datetime.datetime.now(tw_tz)
+            target_dt = now_tw.replace(hour=args.shorts_publish_hour, minute=0, second=0, microsecond=0)
+            # Schedule only if target time is at least 10 minutes in the future (otherwise publish immediately)
+            if target_dt > now_tw + datetime.timedelta(minutes=10):
+                publish_at_iso = target_dt.isoformat()
+
+        if args.shorts_mode == "digest":
+            digest_json_path = OUT_DIR / f"{date_str}_digest_plan.json"
+            shorts_cmd = [
+                sys.executable, str(YT_DIR / "build_digest_short.py"),
+                "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
+                "--script", str(script_path),
+                "--public-dir", str(PUB_DIR),
+                "--date", date_str,
+                "--out-dir", str(OUT_DIR),
+                "--fps", "24",
+            ]
+            if digest_json_path.exists():
+                shorts_cmd.extend(["--digest-json", str(digest_json_path)])
+            if not args.skip_upload:
+                shorts_cmd.extend(["--upload", "--privacy", args.privacy])
+            print("[daily-yt] Generating daily Top-3 News Digest 9:16 YouTube Shorts...", flush=True)
+        else:
+            short_plan_path = OUT_DIR / f"{date_str}_short_plan.json"
+            shorts_cmd = [
+                sys.executable, str(YT_DIR / "build_daily_shorts.py"),
+                "--storyboard", str(SRC_DIR / "storyboard_v3.json"),
+                "--script", str(script_path),
+                "--public-dir", str(PUB_DIR),
+                "--date", date_str,
+                "--out-dir", str(OUT_DIR),
+                "--fps", "24",
+            ]
+            if short_plan_path.exists():
+                shorts_cmd.extend(["--short-plan", str(short_plan_path)])
+            if not args.skip_upload:
+                shorts_cmd.extend(["--upload", "--privacy", args.privacy])
+                if publish_at_iso:
+                    shorts_cmd.extend(["--publish-at", publish_at_iso])
+            sched_note = f", scheduled for {publish_at_iso}" if publish_at_iso else ""
+            print(f"[daily-yt] Generating high-reach single-topic 24fps 9:16 YouTube Shorts{sched_note}...", flush=True)
+
         subprocess.run(shorts_cmd, cwd=str(REPO_DIR), check=True)
 
 
