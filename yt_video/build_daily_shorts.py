@@ -1242,7 +1242,7 @@ def build_shorts_metadata_and_threads(
     clip: Dict,
     script_data: Dict,
     beats: List[Dict],
-) -> Tuple[Dict, str]:
+) -> Tuple[Dict, str, str]:
     """Generate crisp dateless curiosity-gap Shorts title + scoped tags + daily Threads digest."""
     date_base = date_str[:10]
     dt = datetime.date.fromisoformat(date_base)
@@ -1304,6 +1304,17 @@ def build_shorts_metadata_and_threads(
         f"{top_hash} #國際新聞 #美股 #財經早報"
     )
 
+    reels_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:5])
+    listen_url = os.getenv("PODCAST_LISTEN_URL", "https://cheyuan1115.github.io/tesla-morning-radio/listen.html")
+    reels_caption = (
+        f"{base_title}\n\n"
+        f"☕ 《{BRAND_NAME}》每天早上 07:00 前準時更新 25 分鐘國際財經科技早報（零政治口水、開車通勤剛剛好聽完）\n"
+        f"👇 完整版收聽（YouTube / Spotify / Apple Podcasts）：\n"
+        f"{listen_url}\n\n"
+        f"💬 你怎麼看這件事？留言區一起聊！\n\n"
+        f"{reels_hash} #國際新聞 #財經早報 #美股 #通勤必聽 #{BRAND_NAME}"
+    )
+
     meta = {
         "title": short_title,
         "description": short_desc,
@@ -1313,7 +1324,7 @@ def build_shorts_metadata_and_threads(
         "clip_end": clip["clip_end"],
         "duration": clip["duration"],
     }
-    return meta, threads_post
+    return meta, threads_post, reels_caption
 
 
 def main():
@@ -1368,20 +1379,23 @@ def main():
     out_mp4 = out_dir / (args.out_name or f"{args.date}_youtube_short.mp4")
     render_shorts_video(clip, sb.get("dateLabel", args.date), audio_src, pub_dir, out_mp4)
 
-    meta, threads_post = build_shorts_metadata_and_threads(args.date, clip, script_data, sb["beats"])
+    meta, threads_post, reels_caption = build_shorts_metadata_and_threads(args.date, clip, script_data, sb["beats"])
     if args.publish_at.strip():
         meta["publish_at"] = args.publish_at.strip()
     desc_path = out_dir / f"{args.date}_youtube_short_desc.txt"
     meta_path = out_dir / f"{args.date}_youtube_short_meta.json"
     threads_path = out_dir / f"{args.date}_threads_post.txt"
+    reels_path = out_dir / f"{args.date}_reels_caption.txt"
 
     desc_path.write_text(meta["description"], encoding="utf-8")
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     threads_path.write_text(threads_post, encoding="utf-8")
+    reels_path.write_text(reels_caption, encoding="utf-8")
 
     print(f"[shorts] Title   : {meta['title']}", flush=True)
     print(f"[shorts] MP4     : {out_mp4}", flush=True)
     print(f"[shorts] Threads : {threads_path}", flush=True)
+    print(f"[shorts] Reels   : {reels_path}", flush=True)
 
     if args.upload:
         up_cmd = [

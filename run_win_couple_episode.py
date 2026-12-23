@@ -226,7 +226,7 @@ def publish_to_gh_pages(today: str, script_data: Dict, mp3_path: Path, md_path: 
 
             # Rebuild RSS feed & copy web assets
             build_rss_feed(wt)
-            for asset_name in ("index.html", "cover.jpg"):
+            for asset_name in ("index.html", "listen.html", "cover.jpg"):
                 src_asset = BASE_DIR / "web" / asset_name
                 if src_asset.exists():
                     shutil.copy2(src_asset, wt / asset_name)

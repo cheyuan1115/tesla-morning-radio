@@ -1,8 +1,10 @@
 import datetime
 import email.utils
 import json
+import os
 import shutil
 import subprocess
+import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -23,6 +25,23 @@ from config import (
 
 ITUNES_NS = "http://www.itunes.com/dtds/podcast-1.0.dtd"
 ATOM_NS = "http://www.w3.org/2005/Atom"
+PODCAST_NS = "https://podcastindex.org/namespace/1.0"
+PODCAST_GUID_NS = uuid.UUID("ead4c236-bf58-58c6-a2c6-a6b28d128cb6")
+
+
+def _wrap_op3_url(audio_url: str) -> str:
+    """Wrap MP3 enclosure URL with free open-source OP3 analytics prefix (https://op3.dev)."""
+    enabled = os.environ.get("PODCAST_OP3_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off")
+    if not enabled or "op3.dev/e/" in audio_url:
+        return audio_url
+    stripped = audio_url.replace("https://", "", 1).replace("http://", "", 1)
+    return f"https://op3.dev/e/{stripped}"
+
+
+def compute_podcast_guid(feed_url: str) -> str:
+    """Podcasting 2.0 standard UUIDv5 show GUID derived from canonical feed URL without scheme/trailing slash."""
+    norm = feed_url.strip().replace("https://", "", 1).replace("http://", "", 1).rstrip("/")
+    return str(uuid.uuid5(PODCAST_GUID_NS, norm))
 
 
 def ensure_cover_image(output_dir: Path = OUTPUT_DIR) -> Path:
@@ -67,29 +86,38 @@ def build_rss_feed(output_dir: Path = OUTPUT_DIR) -> Path:
 
     ET.register_namespace("itunes", ITUNES_NS)
     ET.register_namespace("atom", ATOM_NS)
+    ET.register_namespace("podcast", PODCAST_NS)
 
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
 
+    feed_self_url = f"{PODCAST_BASE_URL}/feed.xml"
     ET.SubElement(channel, "title").text = PODCAST_TITLE
-    ET.SubElement(channel, "link").text = PODCAST_BASE_URL
+    ET.SubElement(channel, "link").text = f"{PODCAST_BASE_URL}/listen.html"
     ET.SubElement(channel, "language").text = PODCAST_LANGUAGE
     ET.SubElement(channel, "description").text = PODCAST_DESCRIPTION
     ET.SubElement(channel, f"{{{ITUNES_NS}}}subtitle").text = PODCAST_SUBTITLE
     ET.SubElement(channel, f"{{{ITUNES_NS}}}author").text = PODCAST_AUTHOR
+    ET.SubElement(channel, f"{{{ITUNES_NS}}}type").text = "episodic"
     ET.SubElement(channel, f"{{{ITUNES_NS}}}explicit").text = "false"
     ET.SubElement(channel, f"{{{ITUNES_NS}}}image", {"href": PODCAST_COVER_URL})
+    ET.SubElement(channel, f"{{{PODCAST_NS}}}guid").text = compute_podcast_guid(feed_self_url)
 
     owner = ET.SubElement(channel, f"{{{ITUNES_NS}}}owner")
     ET.SubElement(owner, f"{{{ITUNES_NS}}}name").text = PODCAST_AUTHOR
     ET.SubElement(owner, f"{{{ITUNES_NS}}}email").text = PODCAST_EMAIL
 
-    ET.SubElement(channel, f"{{{ITUNES_NS}}}category", {"text": PODCAST_CATEGORY})
+    # Primary & secondary Apple Podcasts / KKBOX categories for higher discovery
+    cat_news = ET.SubElement(channel, f"{{{ITUNES_NS}}}category", {"text": PODCAST_CATEGORY})
+    if PODCAST_CATEGORY == "News":
+        ET.SubElement(cat_news, f"{{{ITUNES_NS}}}category", {"text": "Daily News"})
+    cat_biz = ET.SubElement(channel, f"{{{ITUNES_NS}}}category", {"text": "Business"})
+    ET.SubElement(cat_biz, f"{{{ITUNES_NS}}}category", {"text": "Investing"})
     ET.SubElement(
         channel,
         f"{{{ATOM_NS}}}link",
         {
-            "href": f"{PODCAST_BASE_URL}/feed.xml",
+            "href": feed_self_url,
             "rel": "self",
             "type": "application/rss+xml",
         },
@@ -111,12 +139,13 @@ def build_rss_feed(output_dir: Path = OUTPUT_DIR) -> Path:
         pub_dt = datetime.datetime.fromisoformat(meta["published_iso"])
         ET.SubElement(item, "pubDate").text = email.utils.format_datetime(pub_dt)
         ver_tag = pub_dt.strftime("%Y%m%d%H%M")
+        enclosure_url = _wrap_op3_url(f"{PODCAST_BASE_URL}/{mp3_name}?v={ver_tag}")
 
         ET.SubElement(
             item,
             "enclosure",
             {
-                "url": f"{PODCAST_BASE_URL}/{mp3_name}?v={ver_tag}",
+                "url": enclosure_url,
                 "length": str(mp3_path.stat().st_size),
                 "type": "audio/mpeg",
             },
@@ -124,6 +153,7 @@ def build_rss_feed(output_dir: Path = OUTPUT_DIR) -> Path:
         ET.SubElement(item, f"{{{ITUNES_NS}}}duration").text = _format_duration(
             meta.get("duration_seconds", 0)
         )
+        ET.SubElement(item, f"{{{ITUNES_NS}}}episodeType").text = "full"
         ET.SubElement(item, f"{{{ITUNES_NS}}}explicit").text = "false"
 
     feed_path = output_dir / "feed.xml"
