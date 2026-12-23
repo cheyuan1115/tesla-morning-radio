@@ -212,29 +212,45 @@ def publish_facebook_reel(mp4_path: Path, caption: str) -> Optional[str]:
     return video_id
 
 
-def publish_instagram_reel(video_url: str, caption: str) -> Optional[str]:
-    """Publish a 9:16 Reel to the linked Instagram Business Account via Graph API."""
+def publish_instagram_reel(mp4_path: Path, caption: str) -> Optional[str]:
+    """Publish a 9:16 Reel to the linked Instagram Business Account via direct resumable upload (zero external hosting!)."""
     ig_user_id = os.getenv("META_IG_USER_ID", "").strip()
     page_token = os.getenv("META_FB_PAGE_TOKEN", "").strip()
     if not ig_user_id or not page_token:
         print("[social-ig] Skipped (META_IG_USER_ID / META_FB_PAGE_TOKEN not configured).", flush=True)
         return None
 
-    # Step 1: Create Reels media container
+    # Step 1: Create resumable Reels media container
     c_res = _http_json(
         f"{GRAPH_BASE}/{ig_user_id}/media",
         method="POST",
         data={
             "media_type": "REELS",
-            "video_url": video_url,
+            "upload_type": "resumable",
             "caption": caption[:2200],
             "share_to_feed": "true",
             "access_token": page_token,
         },
     )
     creation_id = c_res["id"]
+    upload_uri = c_res.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{GRAPH_VER}/{creation_id}"
 
-    # Step 2: Poll processing status (up to 3 minutes)
+    # Step 2: Upload MP4 bytes directly to Meta's rupload endpoint
+    video_bytes = mp4_path.read_bytes()
+    _http_json(
+        upload_uri,
+        method="POST",
+        raw_body=video_bytes,
+        headers={
+            "Authorization": f"OAuth {page_token}",
+            "offset": "0",
+            "file_size": str(len(video_bytes)),
+            "Content-Type": "application/octet-stream",
+        },
+        timeout=180,
+    )
+
+    # Step 3: Poll processing status (up to 3 minutes)
     for _ in range(36):
         q = urllib.parse.urlencode({"fields": "status_code,status", "access_token": page_token})
         st = _http_json(f"{GRAPH_BASE}/{creation_id}?{q}")
@@ -245,7 +261,7 @@ def publish_instagram_reel(video_url: str, caption: str) -> Optional[str]:
             raise RuntimeError(f"IG Reel container failed: {st}")
         time.sleep(5)
 
-    # Step 3: Publish container
+    # Step 4: Publish container
     p_res = _http_json(
         f"{GRAPH_BASE}/{ig_user_id}/media_publish",
         method="POST",
@@ -298,25 +314,30 @@ def publish_threads_post(text: str) -> Optional[str]:
     return post_id
 
 
-def publish_all(mp4_path: Optional[Path], reels_caption: str, threads_text: str) -> Dict[str, Optional[str]]:
+def publish_all(
+    mp4_path: Optional[Path],
+    reels_caption: str,
+    threads_text: str,
+    only: str = "",
+) -> Dict[str, Optional[str]]:
     """Run all configured social publishers safely with independent error isolation."""
     results: Dict[str, Optional[str]] = {"facebook_reel": None, "instagram_reel": None, "threads": None}
+    targets = {t.strip().lower() for t in only.split(",") if t.strip()} if only else {"fb", "ig", "threads"}
 
     if mp4_path and mp4_path.exists():
-        if os.getenv("META_FB_PAGE_ID") and os.getenv("META_FB_PAGE_TOKEN"):
+        if "fb" in targets and os.getenv("META_FB_PAGE_ID") and os.getenv("META_FB_PAGE_TOKEN"):
             try:
                 results["facebook_reel"] = publish_facebook_reel(mp4_path, reels_caption)
             except Exception as e:
                 print(f"[social-fb] ⚠️ Failed (non-fatal): {e}", flush=True)
 
-        if os.getenv("META_IG_USER_ID") and os.getenv("META_FB_PAGE_TOKEN"):
+        if "ig" in targets and os.getenv("META_IG_USER_ID") and os.getenv("META_FB_PAGE_TOKEN"):
             try:
-                hosted_url = host_short_on_gh_pages(mp4_path)
-                results["instagram_reel"] = publish_instagram_reel(hosted_url, reels_caption)
+                results["instagram_reel"] = publish_instagram_reel(mp4_path, reels_caption)
             except Exception as e:
                 print(f"[social-ig] ⚠️ Failed (non-fatal): {e}", flush=True)
 
-    if threads_text.strip() and os.getenv("THREADS_USER_ID") and os.getenv("THREADS_ACCESS_TOKEN"):
+    if "threads" in targets and threads_text.strip() and os.getenv("THREADS_USER_ID") and os.getenv("THREADS_ACCESS_TOKEN"):
         try:
             results["threads"] = publish_threads_post(threads_text)
         except Exception as e:
@@ -331,6 +352,7 @@ def main() -> None:
     parser.add_argument("--video", default="", help="Path to 9:16 MP4 Short/Reel")
     parser.add_argument("--reels-caption-file", default="", help="UTF-8 caption file for FB/IG Reels")
     parser.add_argument("--threads-file", default="", help="UTF-8 text file for Threads post")
+    parser.add_argument("--only", default="", help="Optional comma-separated subset: fb,ig,threads")
     args = parser.parse_args()
 
     if args.exchange_meta:
@@ -342,7 +364,7 @@ def main() -> None:
     reels_cap = Path(args.reels_caption_file).read_text(encoding="utf-8") if (args.reels_caption_file and Path(args.reels_caption_file).exists()) else ""
     th_txt = Path(args.threads_file).read_text(encoding="utf-8") if (args.threads_file and Path(args.threads_file).exists()) else ""
 
-    res = publish_all(mp4, reels_cap, th_txt)
+    res = publish_all(mp4, reels_cap, th_txt, only=args.only)
     print("[social] Summary:", json.dumps(res, ensure_ascii=False), flush=True)
 
 
