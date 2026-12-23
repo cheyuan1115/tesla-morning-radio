@@ -908,6 +908,7 @@ def main():
     spotify_url = os.getenv("SPOTIFY_SHOW_URL", "https://open.spotify.com/show/4bNAwvmj5kiXmhtFTJ7jWq")
     apple_url = os.getenv("APPLE_PODCAST_URL", "https://podcasts.apple.com/tw/podcast/id6850977836")
     listen_url = os.getenv("PODCAST_LISTEN_URL", "https://cheyuan1115.github.io/tesla-morning-radio/listen.html")
+    support_url = os.getenv("SUPPORT_URL", "https://buymeacoffee.com/EricChen1115")
     desc = (
         f"☕ {BRAND_NAME}｜{args.date[:10]}（週{WEEKDAYS_ZH[dt.weekday()]}）今日 3 大國際新聞重點\n"
         f"{bullets_block}\n\n"
@@ -916,7 +917,8 @@ def main():
         f"🔔 訂閱 YouTube：{YT_CHANNEL_URL}?sub_confirmation=1\n"
         f"🎧 Spotify：{spotify_url}\n"
         f"🟣 Apple Podcasts：{apple_url}\n"
-        f"🌐 全平台收聽：{listen_url}\n\n"
+        f"🌐 全平台收聽：{listen_url}\n"
+        f"☕ 請我們喝杯早安咖啡：{support_url}\n\n"
         f"#Shorts {top_hash} #{BRAND_NAME}"
     )
     meta = {
