@@ -46,6 +46,7 @@ from news_fetcher import (
     format_news_digest,
 )
 from rss_builder import build_rss_feed
+from seo_pages_builder import build_seo_pages
 from script_generator import generate_full_episode_script
 from tw_pronunciation import apply_tw_pronunciation
 
@@ -224,8 +225,9 @@ def publish_to_gh_pages(today: str, script_data: Dict, mp3_path: Path, md_path: 
                     if p.stat().st_mtime < cutoff:
                         p.unlink(missing_ok=True)
 
-            # Rebuild RSS feed & copy web assets
+            # Rebuild RSS feed, Google SEO episode pages + sitemap, & copy web assets
             build_rss_feed(wt)
+            build_seo_pages(wt)
             for asset_name in ("index.html", "listen.html", "cover.jpg"):
                 src_asset = BASE_DIR / "web" / asset_name
                 if src_asset.exists():
