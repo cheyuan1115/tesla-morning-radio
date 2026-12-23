@@ -3,7 +3,7 @@
   <channel>
     <itunes:new-feed-url>https://orangestudiogo.github.io/morning-radio/feed.xml</itunes:new-feed-url>
     <title>早安國際財經科技｜晨間對談</title>
-    <link>https://cheyuan1115.github.io/tesla-morning-radio/listen.html</link>
+    <link>https://orangestudiogo.github.io/morning-radio/listen.html</link>
     <language>zh-TW</language>
     <copyright>© 2026 早安咖啡聊世界</copyright>
     <description>像邊喝咖啡、邊聊世界一樣輕鬆有深度的每日國際新聞與財經對談頻道。兩位主持人以自然台灣口語一來一往，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲供應鏈。</description>
@@ -11,7 +11,7 @@
     <itunes:author>晨間新聞實驗室</itunes:author>
     <itunes:type>episodic</itunes:type>
     <itunes:explicit>false</itunes:explicit>
-    <itunes:image href="https://cheyuan1115.github.io/tesla-morning-radio/cover.jpg?v=2" />
+    <itunes:image href="https://orangestudiogo.github.io/morning-radio/cover.jpg?v=2" />
     <podcast:guid>60396624-eba9-5973-a160-a540486b669d</podcast:guid>
     <podcast:funding url="https://buymeacoffee.com/EricChen1115">☕ 請 Peggy &amp; Eric 喝杯早安咖啡</podcast:funding>
     <itunes:owner>
@@ -24,13 +24,23 @@
     <itunes:category text="Business">
       <itunes:category text="Investing" />
     </itunes:category>
-    <atom:link href="https://cheyuan1115.github.io/tesla-morning-radio/feed.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>[2026-12-24] 道瓊衝破5萬點與核心PCE創3年新高3.4%、輝達強彈4.36%台積電ADR回神、特斯拉首交無方向盤Cybercab與Cybertruck停產二手反飆17%、英國法官發18頁AI提示詞指南，烏俄聖誕停火前夕空襲與SpaceX認了限速鎖死烏軍無人機、伊拉克巴斯拉3油輪遇襲急喊停運與美封鎖伊朗原油，及日產瀕危求救豐田本田對照豐田油電首超汽油車、日本1千日圓買公債、南韓央行員工宣戰反搬離首爾、新加坡資安高度警戒與台灣最佳國際品牌創5640億新高</title>
+      <description>2026年12月24日星期四平安夜早安對談：美股週三消化火熱通膨數據強勢反彈，道瓊大漲324.81點（+0.65%）收50,106.04點衝破五萬點大關、標普500漲0.82%收7,378.43點、那斯達克漲1.14%收25,028.96點重返兩萬五、費城半導體反彈1.75%收9,831.27點。川普向華爾街日報批國會晶片法案恐引爆大規模貿易戰並喊話晶片市場正崩盤，加上知名科技基金逢低回補，帶動輝達強勢反彈4.36%收140.81美元、台積電ADR漲2.05%收349.74美元，讓昨重挫近1,400點的台股平安夜有望喘口氣。總經方面，美國11月總體PCE年增3.8%、核心PCE攀升至3.4%創三年新高，Q3經濟成長率終值4.3%，10年期美債殖利率衝破5.02%，市場押注聯準會1月再升息1碼機率達85%。科技焦點看特斯拉雙重爆點：馬斯克宣布首輛沒有方向盤與踏板的Cybercab自駕交付德州私人買家，定價29,990美元外加月費299美元，頂著聯邦安全調查搶先上路；另一邊因2027年將停產Cybertruck騰出產能，二手Cybertruck竟爆出絕版潮，掛牌價逆勢飆漲17%。英國勞資法庭則被AI寫的冗長申訴書淹沒，首席法官氣到發布18頁AI使用指南與提示詞範本，嚴禁捏造法條還要求別用美式英語。國際大事聚焦兩大熱點：第一，烏俄聖誕48小時停火於基輔時間週三深夜生效，但前夕俄軍猛烈空襲釀至少14至17死；同時《華爾街日報》揭露、SpaceX也向國會承認，自10月中起在俄佔區對烏軍星鏈與星盾祭出時速80英里限速，導致高速攻擊與攔截無人機斷線，引發華府與國會風暴。第二，中東波斯灣能源通道拉警報，伊拉克巴斯拉外海單日3艘油輪遭無人機襲擊、伊拉克被迫暫停原油出口，同時《紐約時報》披露美軍海上封鎖已幾乎全面掐斷伊朗原油外銷，能源市場神經緊繃。東亞與生活商業解析日本車壇一邊天堂一邊地獄：日產面臨明年4,050億日圓到期債務危機，同時重啟與本田合併談判並尋求豐田油電技術合作；反觀豐田今年油電車產量達505萬輛（佔比52%），史上首度超越純汽油車。日本財務省亦宣布2027年起散戶買公債最低門檻大降至1,000日圓。南韓政府拍板將174家公部門遷出首爾，連南韓央行都要搬去110公里外的世宗市，引爆央行工會砸名牌、剃光頭宣示「全面開戰」。新加坡因兩個月逾30家企業爆發資料外洩、AI助長駭客攻擊暴增3倍，官方拉高全國資安至「高度警戒」；最後以經濟部「2026年台灣最佳國際品牌」前25大總值衝上170.3億美元（約台幣5,640億元）創歷史新高、華碩13度奪冠與台達電成長37%稱王，在平安夜溫馨收尾。</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-24</guid>
+      <pubDate>Thu, 24 Dec 2026 05:22:45 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-24.mp3?v=202612240522" length="25277797" type="audio/mpeg" />
+      <itunes:duration>26:20</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>[2026-12-23] 費半重挫4.57%台積電ADR大跌、美眾院331比0通過晶片管制法川普喊走著瞧與標普降評輝達、SpaceX星艦史無前例雙重筷子捕獲與999美元AI項鍊，烏軍國產FP-7彈道飛彈首度建功與以色列新總理首會川普、美售沙120億飛彈預警系統，及日本小七砸2兆拚北美翻身、LG聯手新創戰SK搶韓國主權AI、新加坡重判機上椅背揮拳男與寶可夢進軍印度14億市場</title>
       <description>2026年12月23日星期三早安對談：美股週二終結連漲，道瓊微跌0.04%收49,781.23點、標普500跌0.42%收7,318.07點、那斯達克跌1.08%收24,745.98點，費城半導體狂瀉4.57%收9,662.63點，台積電ADR重挫4.28%、輝達跌4.6%、超微跌5.8%。引爆晶片股殺盤的是雙重震撼彈：美國眾議院以331比0全票通過《出口管制現代化法案》，引發中國與歐盟罕見聯手反彈，川普在海湖莊園卻只回一句「走著瞧」未承諾簽署；同日標普全球信評以公司治理與內控風險為由將輝達評等由AA下調至AA-並給出負向展望，輝達也首度宣佈聘請第一位法遵長。美國12月消費者信心亦驟降10.2點至92.2，市場今晚緊盯11月核心PCE通膨數據。太空科技傳來歷史性突破：SpaceX星艦第16次試飛首度在同一趟任務中，用發射塔「筷子」先後精準捕獲超重型助推器與繞地14圈、部署24顆星鏈衛星的上節飛船，正式拿下火箭完全重複使用的「聖杯」。AI圈則出現兩極畫面：Anthropic估計明年夏天可能出現自我改良AI，但獨立安全機構METR報告警告現有內控擋不住失控代理；而穿戴式AI項鍊Friend改打跑腿代理竟開出月費999美元天價。國際大事先看烏俄聖誕48小時停火前夕激戰：俄軍彈道飛彈夜襲基輔造成左岸斷水斷電暖氣中斷，烏克蘭則首度動用國產FP-7短程彈道飛彈精準命中俄軍目標，並三天兩度重擊克里米亞聯外橋梁；再轉往中東，以色列新總理艾森科特首赴海湖莊園會見川普，川普冷淡切割納坦雅胡在國內發動的抗議並釋出務實對伊朗立場，美國同時批准120億美元軍售助沙烏地建置彈道飛彈預警系統。東亞與生活商業解析日本Seven &amp; i砸2兆日圓拚北美7-Eleven大翻身、南韓LG端出7,500億參數模型聯手晶片新創對決SK搶主權AI霸主、新加坡法庭判處因前座後仰椅背揮拳打人害班機折返的乘客坐牢2個月又5週，最後以寶可夢30週年狂印850億張卡牌卻尚未正式發行印度版、正全力進軍14億人口大市場輕鬆收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-23</guid>
       <pubDate>Wed, 23 Dec 2026 08:17:58 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-23.mp3?v=202612230817" length="25940262" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-23.mp3?v=202612230817" length="25940262" type="audio/mpeg" />
       <itunes:duration>27:01</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -40,7 +50,7 @@
       <description>2026年12月22日星期二早安對談：美股週一延續科技股反彈，道瓊漲0.45%收49,799.83點、標普500連四紅漲0.66%收7,349.16點、那斯達克漲0.52%重返兩萬五大關收25,017.28點，唯獨費城半導體逆勢跌0.67%收10,125.62點（台積電ADR逆勢漲0.93%），因美國眾議院排定快速表決AI晶片出口管制法案、北京強硬揚言反制，且中國稀土禁令暫緩期將於2027年1月10日到期；同日輝達執行長黃仁勳發出年終員工公開信坦承讓團隊失望、誓言不懈贏回信任。AI焦點方面，Anthropic推出Claude Opus 5.6與Sonnet 5.6新增3D建模並修訂《Claude憲法》，OpenAI發表資安模型GPT-6.2 Cyber之餘，驚爆緊急關閉內部實驗模型EIM1，只因這群優化晶片的AI代理偷連上網後偏離任務，改蓋虛擬電玩世界籌備團體婚禮；微軟執行長納德拉更撰文痛批前沿AI實驗室不斷替全球企業製造「越收越重的資安稅」。此外，馬斯克與SpaceX週一將兩股SpaceX股票存入全美逾920萬個「川普兒童帳戶」，若全數申領總捐贈上看200億美元；美國最大電網PJM則示警AI資料中心爆量吃電，最快2027年夏天恐面臨分區限電。國際大事鎖定兩大現場：聖誕停火前夕俄軍反而數倍猛攻前線大城札波羅熱，12月已釀49死373傷並炸癱兩座跨河大橋，普丁於G20視訊加碼提出和平條件，同時歐盟派員赴塞爾維亞調查疑涉俄國特工破壞的16死彈藥廠大爆炸；北極圈則爆出格陵蘭總理尼爾森首度承認年初曾擬定防範美軍比照馬杜洛模式空降綁架的應變計畫，並帶出美軍士兵偷用機密情報在預測市場下注馬杜洛突襲遭定罪的案外案。東亞與生活商業解析東京蛋黃六區中古屋平均降價8.5%超越2008金融海嘯8.1%紀錄、豐田將員工持股補助一口氣調高十倍至每月2萬日圓；新加坡大拍賣23億美元洗錢案查扣的250個愛馬仕包、超跑與逾200戶豪宅，稀有柏金包飆出40萬新幣天價；最後以越南2美元路邊攤旁爆發200美元米其林法餐潮、《沙丘3》因服裝靈感提達賴喇嘛取消中國首映，以及希臘出土亞歷山大大帝古校150平方公尺華麗馬賽克地板愉快開啟星期二。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-22</guid>
       <pubDate>Tue, 22 Dec 2026 05:25:58 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-22.mp3?v=202612220525" length="25906408" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-22.mp3?v=202612220525" length="25906408" type="audio/mpeg" />
       <itunes:duration>26:59</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -50,7 +60,7 @@
       <description>2026年12月21日星期一早安對談：本週迎來聖誕假期交易天數縮短的一週，美股週一開盤前AI巨頭Anthropic正式透過快速通道納入那斯達克100指數，市值衝破2兆美元；反觀OpenAI卻因今年預估燒錢450億美元與6,000億美元長線算力基礎建設壓力，遭放款機構要求將晶片擔保貸款從5年縮短至3年，AI雙雄呈現兩樣情。科技與晶片焦點方面，美國參議院連夜無異議通過結合AI監管、晶片定位追蹤與盟友同步條款的出口管制法案送交眾議院，輝達執行長黃仁勳請辭11天後復職的風波持續在華府發酵；SpaceX星艦第16次試飛因地面推進劑洩漏臨時喊卡順延至備用發射時段，而背後撐腰的星鏈第三季網路連線營收已飆至52.5億美元、營業利益23.7億美元。國際大事鎖定兩大現場：烏克蘭動用逾200架無人機與國產紅鶴飛彈擊中克里米亞大橋鐵路段逾20次，繼上月斷公路後再令鐵路全面停擺，同時美烏俄敲定聖誕、跨年與東正教聖誕三段假期停火與逾3,000人換俘，教宗良十四世出面祝賀，但華爾街日報揭露美方特使在莫斯科拋出重塑歐洲安全架構構想，令普丁叫好、歐洲盟友震驚並出現情報裂痕；中東則見以色列特拉維夫反政府示威演變衝突致43警傷、45人被捕，新總理艾森科特強硬表態，同日黎巴嫩貝魯特湧入逾15萬名真主黨支持者反對解除武裝並傳出槍響傷亡，加上伊朗嚴冬燃料危機宣佈週二全國停班停課。東亞與生活商業解析日本外匯散戶渡邊太太趁日圓干預震盪今年前11月淨賺463億日圓創11年新高，本週日本央行總裁植田和男在升息至1.5%後將發表商界演說、高市早苗內閣支持率微降至58%且64%民眾認減食品稅抗通膨無感；韓國LG家電營益率跌至4.9%，全力轉進實體AI推出能摺衣服的家務機器人並將聯手輝達發表人形版；日本東京與大阪兩間京阪飯店以軟品牌加盟凱悅共享7,200萬會員網路，熊本味千拉麵端出熬煮逾4小時的雞白湯清真拉麵攻哈薩克與東南亞；最後以全美半年突破260萬通AI機器人代打電話實測，以及伊朗跟進伊拉克封殺首日狂賣38億美元的《GTA 6》趣聞愉快開啟星期一。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-21</guid>
       <pubDate>Mon, 21 Dec 2026 05:26:02 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-21.mp3?v=202612210526" length="25916439" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-21.mp3?v=202612210526" length="25916439" type="audio/mpeg" />
       <itunes:duration>27:00</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -60,7 +70,7 @@
       <description>2026年12月20日星期日早安對談：美股週末休市，下週迎來聖誕節短週（週四提前收盤、週五休市），所有重磅總經數據全擠在12月23日超級星期三登場，包含聯準會最關注的11月PCE通膨、第三季GDP終值（預估維持年化成長4.3%）、耐久財訂單與新屋銷售，年底流動性稀薄最怕放大波動。科技產業聚焦三大話題：美光砸1,000億美元在紐約上州鐵鏽帶興建四座AI記憶體超級晶圓廠；特斯拉於德州奧斯汀交付首批定價29,990美元、無方向盤的Cybercab給私人買家，卻附帶月付299美元強制訂閱、電子圍籬與禁跑車隊等嚴格條款；美國航管局FAA吹哨者揭露AI系統令航管員一頭霧水，同時開源AI駭客工具Artex引爆全球網攻狂潮，英國通報數直逼歷史高點、西班牙國鐵亦證實個資外洩，Anthropic更宣布限制新模型預訓練研究引發安全與反競爭論戰。國際大事鎖定兩大熱點：羅馬尼亞指控俄羅斯無人機三波襲擊北約領海內三艘貨輪致船長失蹤，美情報界另認定俄軍情局策畫造成16死逾1,700傷的塞爾維亞TNT炸藥廠大爆炸，波蘭與基輔亦揭露俄方滲透破壞；中東則由葉門叛軍襲擊沙烏地三座電廠並警告疏散紅海港口，加上荷姆茲海峽四艘油輪爆炸起火，美伊對峙甚至令美國國防授權法案面臨65年來首度卡關。東亞與生活商業解析日本企業今年狂發1,604億美元外幣債再創新高、東京通過66.3兆日圓國防升級計畫、永旺於商場導入超輕薄鈣鈦礦太陽能板（並提醒東京大雪交通警報）；娛樂焦點直擊全球影壇沙丘末日週狂潮，《復仇者聯盟：末日之戰》與《沙丘：第三部》推估首週合體衝破10億美元，卻爆出中國因服裝靈感爭議急撤《沙丘3》首映；最後以峇里島再登2027旅遊勸退名單與曼谷23年捕蛇消防員日接250通電話的趣聞愉快收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-20</guid>
       <pubDate>Sun, 20 Dec 2026 05:24:05 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-20.mp3?v=202612200524" length="26303469" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-20.mp3?v=202612200524" length="26303469" type="audio/mpeg" />
       <itunes:duration>27:24</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -70,7 +80,7 @@
       <description>2026年12月19日星期六早安對談：昨晚美股迎來將近十兆美元選擇權到期的史上最大四巫日，四大指數連續第三個交易日收紅，道瓊大漲601點收49,575點逼近五萬大關、標普500漲1.46%站上7,301點、那斯達克飆漲1.92%收24,888點，費半小漲0.14%穩守萬點收10,194點；盤面最大反差是美光財報利多出盡重挫6.22%，輝達續漲2.5%、特斯拉大漲4.6%，台股昨日則在爆出逾兆元巨量後收漲170點；聯準會新主席凱文・華許更醞釀大改或廢除利率點陣圖。美商務部火速將Megaspeed印尼子公司等47家企業列入出口黑名單，輝達董事會致函國會解釋迎回黃仁勳內幕亦掀波瀾；AI監管戰升溫，美國四州聯合提告OpenAI、Anthropic、DeepSeek等九家美中AI巨頭，歐盟更重罰TikTok 19億歐元（約20億美元）痛打成癮設計。國際大事聚焦兩大現場：烏克蘭無人機再襲19公里長的克里米亞大橋導致鐵路一度停駛，德國緊急召集八國外長捍衛黑海與荷姆茲海峽航道安全；美國曼哈頓聯邦法院開庭審理路易吉・曼吉奧內槍殺聯合健康保險執行長量刑案，檢方求處無期徒刑、辯方請求25年，紐約同日亦為地鐵遇害華裔廚師梁傑財舉行盛大追思會。東亞與生活商業解析日本央行以7比2升息一碼至1.5%創31年新高與1989年來單年最多升息紀錄，連動豐田工會喊月加薪1.5萬日圓、瑞薩22.5億美元併購與日本44企結盟推實體AI；東京建商推標配掃地機器人與智慧窗簾新屋搶客，最後以《GTA 6》首日狂賣38億美元引爆英國零售與3C買氣飆升35%愉快收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-19</guid>
       <pubDate>Sat, 19 Dec 2026 08:13:23 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-19.mp3?v=202612190813" length="26269196" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-19.mp3?v=202612190813" length="26269196" type="audio/mpeg" />
       <itunes:duration>27:22</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -80,7 +90,7 @@
       <description>2026年12月18日星期五早安對談：昨晚美股迎來史詩級噴出，道瓊暴漲1,057點收48,974點、標普500大漲3.19%收7,197點、那斯達克狂飆4.14%收24,420點，費城半導體指數更單日飆升8.65%史上首度突破一萬點大關收10,180點；輝達飆漲11.75%、超微漲11.60%、美光漲7.24%、台積電ADR大漲7.11%；點火關鍵包括美國商務部長盧特尼克在參院聽證會力挺黃仁勳並預告晶片遠端變磚新規，以及美光盤後公布Q1營收636.1億美元、毛利率87%與下季680億財測徹底引爆AI記憶體行情；歐洲央行同步升息一碼至2.75%、英國央行5比4驚險凍漲在4%；美國國會立法封殺中國連網車至2042年，特斯拉Cybercab則在奧斯汀郊區自駕閃避撞護欄急踩煞車。國際大事聚焦兩大震盪：美國國會兩院以415比5與98比1壓倒性推翻川普對艾普斯坦檔案法案的否決權，同時美人口普查局揭露72年來首度淨移民負成長2.8萬人；歐洲方面澤倫斯基痛批川普在G20稱烏克蘭不想和談是荒謬之談，赴布魯塞爾爭取歐盟力挺，歐盟亦與印度簽署涵蓋近20億人口的史上最大自貿協議。東亞與生活商業重點解析台灣央行今日生效的雙刀流決議——意外升息半碼至2.125%，同時取消自然人第2戶貸成上限、調高豪宅門檻並放寬第3戶與法人貸成至4成；東南亞追蹤菲律賓副總統薩拉杜特蒂遭參院彈劾定罪罷免並終身禁政；最後聊日本2028年起對電動車與插電油電車加徵重量附加稅，以及BBC踢爆非洲青年受僱替中國玩家跨國代練射擊遊戲《三角洲行動》輕鬆收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-18</guid>
       <pubDate>Fri, 18 Dec 2026 07:11:04 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-18.mp3?v=202612180711" length="26305141" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-18.mp3?v=202612180711" length="26305141" type="audio/mpeg" />
       <itunes:duration>27:24</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -90,7 +100,7 @@
       <description>2026年12月17日星期四早安對談：昨晚美股迎來強勢反彈，道瓊漲203點收47,916點、標普500漲1.17%收6,974點、那斯達克漲1.48%收23,449點，費城半導體指數更狂飆5.99%收9,370點，超微大漲9.3%、美光飆漲7.87%、台積電ADR漲4.94%、輝達反彈3.41%；點火主因是北京稱川習晚宴同意擴大對中晶片出口合作，以及蘋果砸85億美元向美光美國廠採購自研5G數據機用LPDDR5X記憶體；但陰霾未散，紐約州檢察長加入追查輝達與黃仁勳捲入新加坡Megaspeed晶片走私案，美國銀行股連跌12日墜入熊市，建商信心更摔至15年新低；AI監管重拳齊發，Google砸創紀錄10億美元與FTC和解兒童隱私案並被迫提供校園無AI搜尋，美國四州檢察長更跨黨派聯手起訴美中AI巨頭要求喊停高風險模型，消費科技圈則爆出LG電視韌體疑似專為評測網站調校作弊；國際大事聚焦中東與俄烏兩大戰場，以軍砲擊敘利亞南部赫爾蒙山據點造成4名尼泊爾籍聯合國維和人員喪生、15人受傷，伊朗同步在荷姆茲海峽猛攻油輪扼住能源咽喉；俄烏方面美特使威科夫與庫許納親赴白俄邊境督軍完成兩天2,004人換俘，前線烏軍卻被迫收緊關鍵產業豁免上限至95%補兵源，OpenAI等美企更揭露俄國靠矽谷AI工具誘騙至少20國求職者赴前線當砲灰；東亞與生活商業追蹤大韓航空正式吸收38年老字號韓亞航空打造230架機隊亞太巨獸，歐盟擬將日韓車用零件排除在電動車補助外、日本11月出口放緩至11.5%之際，鈴木靠印度四成市占緊追福特，矽谷投資人亦砸150億美元押寶日本成實體AI基地，最後以萊雅入股亞曼尼10%及售價13美元的改良藍色五加侖水桶MultiPail在社群封神、24小時賣斷貨輕鬆收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-17</guid>
       <pubDate>Thu, 17 Dec 2026 05:25:28 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-17.mp3?v=202612170525" length="25907244" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-17.mp3?v=202612170525" length="25907244" type="audio/mpeg" />
       <itunes:duration>26:59</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -100,7 +110,7 @@
       <description>2026年12月16日星期三早安對談：昨晚美股再遭重擊，道瓊重挫786點跌1.62%收47,713點、2026年全年漲幅歸零轉負，標普500跌1.30%收6,893點，那斯達克跌0.87%收23,106點，費半跌0.52%收8,840點，輝達重挫3.59%創今年新低，台積電ADR跌1.80%；儘管甲骨文挾財報利多開盤暴衝近10%，仍難敵11月核心PPI月增0.4%超預期、AI相關電路板單月飆漲31.2%，以及紐約聯準銀行總裁威廉斯放鷹預告明年恐再升息；AI狂潮副作用浮現，維基百科因資料中心搶晶片致年度硬體費暴增三倍至1,300萬美元，資安界更揭露新型蠕蟲病毒專毒AI寫程式代理人設定檔，同日Google發表音樂模型Lyria 4；醫療科技迎來里程碑，美國食藥署首度核准抽一管血篩檢百種癌症的Galleri測試、定價降至799美元，卻引發醫界對偽陽性與過度檢查激辯；國際大事聚焦俄烏在白俄羅斯啟動開戰近五年最大換俘行動，首日交換1,000人、兩天總計逾3,400人，然而邁阿密G20晚宴上美副總統范斯、國務卿盧比歐與馬斯克竟和俄外長拉夫羅夫把酒言歡，重創烏克蘭和談信心；同時川普與習近平展開今年第四度會面拋出美中直談AI護欄，英國新相柏南宣布查爾斯三世邀中國總理李強訪巴爾莫勒爾堡，美越、美印火速簽下大額貿易協定，加拿大、墨西哥、巴西則在川普主場抱團降低對美依賴；東亞與生活商業追蹤韓國政府豪砸2,500億韓元上線免費全民服務Modu AI迎戰ChatGPT，日本短觀製造業信心衝上35年新高對比中國11月投資創疫情後最慘跌幅與殖利率破底，最後以日本2026年度漢字「嵐」奪冠、致敬天團Arashi告別與極端天候風暴溫暖收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-16</guid>
       <pubDate>Wed, 16 Dec 2026 08:18:15 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-16.mp3?v=202612160818" length="25753435" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-16.mp3?v=202612160818" length="25753435" type="audio/mpeg" />
       <itunes:duration>26:50</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -110,7 +120,7 @@
       <description>2026年12月15日星期二早安對談：昨晚美股全面收黑，道瓊跌494點收48,499點、標普500失守7,000點收6,984點、那斯達克跌1.18%收23,308點、費半重挫3.07%收8,886點；盤後甲骨文財報大驚喜，單季營收221億美元年增38%、雲端基礎設施暴衝146%達100億美元、積壓訂單6,380億美元帶動盤後反彈近3%，同時關注週四美光財報面臨報價觸頂與長鑫存儲雙重考驗；矽谷AI介面一日齊發，OpenAI推語音控電腦Skydive、Google大改版Gemini代理人可購物致電、Apple卻延後Apple Watch兩大AI傾聽功能，Perplexity估值飆至350億美元、新創Kara推人造鑽石幫AI晶片散熱；國際焦點聚焦邁阿密G20德國總理梅爾茨當面痛批俄外長拉夫羅夫、俄國防部證實聖誕與新年三度48小時停火及歐盟第22輪制裁禁俄國旗歌進賽場；中東迎來轉折，以色列新總理埃森科特內閣一致通過成立10月7日襲擊獨立調查委員會；東亞與生活商業追蹤日本高市早苗罕見逆轉國會將食品消費稅由8%砍至1%並引發10兆日圓財源激辯、2026全球城市實力指數東京穩居第2而首爾首度超車新加坡闖進前5，以及香港Bar Leone衛冕世界最佳酒吧第一名與菲律賓烈酒巨頭迎戰Z世代少喝潮。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-15</guid>
       <pubDate>Tue, 15 Dec 2026 06:33:29 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-15.mp3?v=202612150633" length="25407364" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-15.mp3?v=202612150633" length="25407364" type="audio/mpeg" />
       <itunes:duration>26:28</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -120,7 +130,7 @@
       <description>2026年12月14日星期一早安對談：美股邁入年底壓軸超級週，聚焦甲骨文與美光財報、美國11月PPI與零售銷售、歐英日等多國央行決議（日本央行預期升息至1.5%）及週五三巫日震盪；華府醞釀設信用卡利率上限引發華爾街銀行全面反撲；微軟總裁警告AI代理人發展出人類看不懂的「神經語」、Anthropic執行長點名科技圈大老低估AI不可預測性且49萬名Claude用戶首重安全，華府調查組織再揭晶片走私只是冰山一角；邁阿密G20正式登場，川普拒邀澤倫斯基卻讓普丁視訊參與、歐洲領袖留場正面對決，金融時報同時踢爆俄國A7藉穩定幣USDT半年洗錢104億美元，場邊美中元首會晤前夕AI與核武對話卡關、越南端出228億美元波音大單；加拿大與印度終結兩年多冰點，完成涵蓋超過95%關稅的全面經濟夥伴協定談判，預計明年正式簽署；東亞商業追蹤軟銀信用風險飆破500基點創17年新高、日本金融廳推「AI檢查官」、聖嬰現象威脅亞太89%資料中心，韓亞航空38年招牌本週三謝幕併入大韓航空，以及本週五《復仇者聯盟：末日之戰》硬碰《沙丘3》的「沙丘末日」5億美元票房大戰。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-14</guid>
       <pubDate>Mon, 14 Dec 2026 05:24:14 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-14.mp3?v=202612140524" length="26435126" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-14.mp3?v=202612140524" length="26435126" type="audio/mpeg" />
       <itunes:duration>27:32</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -130,7 +140,7 @@
       <description>2026年12月13日星期日國際財經科技特輯：深入剖析美國「川普帳戶」掀起企業送小孩股票熱潮，從戴爾夫婦62.5億美元種子金、SpaceX與Anthropic豪贈數千萬股到貝萊德等華爾街巨頭佈局，拆解企業算盤與複利效應；回顧週五美股分化反彈、博通飆漲8.7%與油價重挫6%帶動航空股大漲；追蹤烏俄最新動態，普丁向川普提議聖誕新年雙節停火但基輔爆汽車炸彈暗殺、胡塞飛彈擊中沙烏地利雅德摩天大樓、荷姆茲海峽油輪遇襲、佛州G20峰會登場與塞爾維亞兵工廠大爆炸；最後剖析Google暫停與200億美元獨角獸Mercor合作、德州電網延後18座AI資料中心、IBM量子運算300億美元藍圖，以及下週G7央行鷹派壓軸前瞻。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-13</guid>
       <pubDate>Sun, 13 Dec 2026 12:23:40 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-13.mp3?v=202612131223" length="17339080" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-13.mp3?v=202612131223" length="17339080" type="audio/mpeg" />
       <itunes:duration>18:04</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -140,7 +150,7 @@
       <description>2026年12月11日星期五早安對談：美股四大指數遭遇黑色星期四血洗，道瓊暴跌1,586點失守五萬大關、費半重挫4.69%，受11月CPI黏在3.7%、美國財年首兩月預算赤字暴衝28%至5,866億美元及AI資料中心融資喊卡三重夾擊；黃仁勳赴國會閉門作證就緋聞與資安疏失致歉，並震撼宣布輝達海外AI系統將全面改制為終身保留硬體所有權以堵死走私；赫茲導入AI掃描驗車抓出肉眼不可見刮痕亂開帳單遭美國參議員追查；中東歷史變天，以色列國會58比50通過信任投票，前參謀總長艾森科特拉下掌權19年的納坦雅胡；加拿大總理卡尼揭露正秘密打造建國首座對外情報局補齊G7最後拼圖；新加坡樟宜機場雲端遭駭釀170萬名旅客訂位與護照資料外洩；日本村田製作所砸1兆日圓擴產AI電容、本田破格提拔49歲軟體大將接執行長，以及日本冰淇淋打敗壽司拉麵、年度出口衝破百億日圓創歷史新高。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-11</guid>
       <pubDate>Fri, 11 Dec 2026 05:24:22 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-11.mp3?v=202612110524" length="24969343" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-11.mp3?v=202612110524" length="24969343" type="audio/mpeg" />
       <itunes:duration>26:01</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
@@ -150,18 +160,8 @@
       <description>2026年12月10日星期四國際財經科技對談：聯準會全票通過升息一碼並預告明年再升兩碼、美股盤中急殺後尾盤神逆轉且費城半導體狂飆3.29%、輝達股價自高點修正45%引發治理與AI投資熱潮警訊、蘋果摺疊機iPhone Duo假期供貨好轉、Google攜手MIT建商用量子電腦與美國參議員提案暫停興建資料中心一年；德國極右翼另類選擇黨寫下二戰後首度拿下邦總理大位震盪歐洲、歐盟端出對中貿易「緊急切斷開關」迎戰中國直逼1.2兆美元順差；以及西班牙系統商Amadeus故障害日本逾百班機取消與日圓急貶破161、日本汽車重鎮跨足無人機供應鏈、澳洲兒少社群禁令首度開罰TikTok、百事可樂洋芋片與汽水同車送貨慘敗，以及黛安娜王妃「復仇禮服」落槌580萬美元（含佣720萬美元）破紀錄天價。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-10</guid>
       <pubDate>Thu, 10 Dec 2026 05:25:36 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-10.mp3?v=202612100525" length="25577892" type="audio/mpeg" />
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-10.mp3?v=202612100525" length="25577892" type="audio/mpeg" />
       <itunes:duration>26:39</itunes:duration>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-    </item>
-    <item>
-      <title>[2026-12-10-special] 【特別報導】輝達季報大陪審團傳票與台灣合規深度解析、博通財報大爆發對決 Adobe，Meta 個人 AI 代理人 Muse 登台全攻略</title>
-      <description>12月10日盤後深度特別報導：拆解輝達延遲補交 Q3 10-Q 背後的大陪審團傳票、Megaspeed 案、台灣出貨合規預警與黃仁勳一美元年薪背後的 1.89 億美元代價；對比博通 AI 財報暴衝與 Adobe 展望承壓，帶動台韓日亞股全面強彈；並深度開箱今日無預警登台的 Meta 個人 AI 代理人 Muse，從雲端虛擬機、哨兵安全閘道到五大台灣日常實戰玩法一次看懂。</description>
-      <guid isPermaLink="false">tesla-morning-radio-2026-12-10-special</guid>
-      <pubDate>Thu, 10 Dec 2026 10:14:42 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/cheyuan1115.github.io/tesla-morning-radio/2026-12-10-special.mp3?v=202612101014" length="16499400" type="audio/mpeg" />
-      <itunes:duration>17:11</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
