@@ -35,6 +35,12 @@ git pull --ff-only origin main 2>&1 | Out-Null
 $tsStart = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $LogFile -Value "===== [$tsStart] Starting daily agy radio run =====" -Encoding UTF8
 
+# Prevent Windows idle sleep while this unattended daily pipeline is actively rendering
+try {
+    Add-Type -Namespace Win32Radio -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);' -ErrorAction SilentlyContinue
+    [Win32Radio.Power]::SetThreadExecutionState(0x80000001) | Out-Null
+} catch {}
+
 $todayStr = Get-Date -Format "yyyy-MM-dd"
 $todayMp3 = Join-Path $OutputDir "${todayStr}_eric_peggy_final.mp3"
 $dailyPrompt = "請完整讀取並嚴格執行 daily_agent_prompt.txt 裡的全部步驟，不要跳過任何一步。"
@@ -74,6 +80,10 @@ if (($exitCode -ne 0) -and -not (Test-Path $todayMp3)) {
     }
     $exitCode = $LASTEXITCODE
 }
+
+try {
+    [Win32Radio.Power]::SetThreadExecutionState(0x80000000) | Out-Null
+} catch {}
 
 $tsEnd = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 Add-Content -Path $LogFile -Value "===== [$tsEnd] Finished daily agy radio run (exit=$exitCode) =====" -Encoding UTF8
