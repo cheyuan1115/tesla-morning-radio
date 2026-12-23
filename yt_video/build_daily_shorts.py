@@ -1280,7 +1280,7 @@ def build_shorts_metadata_and_threads(
     seen = set()
     for b in beats:
         ch = (b.get("chapter") or "").strip()
-        if not ch or any(k in ch for k in ("開場", "收尾", "結尾")) or ch in seen:
+        if not ch or any(k in ch for k in ("開場", "收尾", "結尾", "祝福", "明天見", "早安")) or ch in seen:
             continue
         seen.add(ch)
         hl = _normalize_display_numbers(b.get("headline") or ch)
@@ -1295,12 +1295,13 @@ def build_shorts_metadata_and_threads(
         step = (len(all_ch_items) - 1) / 5.0
         bullet_lines = [all_ch_items[int(round(i * step))] for i in range(6)]
 
+    listen_url = os.getenv("PODCAST_LISTEN_URL", "https://cheyuan1115.github.io/tesla-morning-radio/listen.html")
     threads_post = (
         f"☕ {full_date_slash}（週{wd}）30 秒看完昨夜美股與全球 6 件大事（無政治口水）\n\n"
         + "\n".join(bullet_lines)
         + "\n\n"
-        f"🎧 完整 25 分鐘雙人輕鬆對談版已上線（開車／搭捷運剛剛好聽完）👇\n"
-        f"YouTube 搜尋《{BRAND_NAME}》或點連結：{YT_CHANNEL_URL}\n"
+        f"🎧 完整 25 分鐘早報（YouTube / Spotify / Apple / KKBOX）👇\n"
+        f"{listen_url}\n"
         f"{top_hash} #國際新聞 #美股 #財經早報"
     )
 
