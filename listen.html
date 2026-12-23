@@ -210,10 +210,12 @@
         if (!items.length) return;
         selectEpisode(items[0]);
         const listEl = document.getElementById("epList");
-        items.slice(0, 7).forEach((ep) => {
+        items.slice(0, 10).forEach((ep) => {
           const row = document.createElement("div");
           row.className = "ep-row";
-          row.innerHTML = `<div class="ep-row-t">${ep.title}</div><div class="ep-row-m">${ep.date}${ep.dur ? " • " + ep.dur : ""}</div>`;
+          const mDate = ep.title.match(/\[(20\d{2}-\d{2}-\d{2})\]/);
+          const readLink = mDate ? ` &nbsp;•&nbsp; <a href="episodes/${mDate[1]}.html" style="color:var(--sky);text-decoration:none;font-weight:700;" onclick="event.stopPropagation()">📖 閱讀文字版</a>` : "";
+          row.innerHTML = `<div class="ep-row-t">${ep.title}</div><div class="ep-row-m">${ep.date}${ep.dur ? " • " + ep.dur : ""}${readLink}</div>`;
           row.addEventListener("click", () => {
             selectEpisode(ep);
             const p = document.getElementById("player");
