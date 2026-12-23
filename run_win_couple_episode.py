@@ -228,7 +228,7 @@ def publish_to_gh_pages(today: str, script_data: Dict, mp3_path: Path, md_path: 
             # Rebuild RSS feed, Google SEO episode pages + sitemap, & copy web assets
             build_rss_feed(wt)
             build_seo_pages(wt)
-            for asset_name in ("index.html", "listen.html", "cover.jpg"):
+            for asset_name in ("index.html", "listen.html", "cover.jpg", "googleb4661c6aab59a89e.html"):
                 src_asset = BASE_DIR / "web" / asset_name
                 if src_asset.exists():
                     shutil.copy2(src_asset, wt / asset_name)
