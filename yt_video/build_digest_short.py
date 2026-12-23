@@ -1,12 +1,13 @@
-"""Daily 50-second 'Top 3 News Digest + Spoken Channel CTA' 9:16 YouTube Shorts generator
+"""Daily 32-38s 'Top 3 News Digest (Zero Spoken CTA)' 9:16 YouTube Shorts generator
 for 早安咖啡聊世界.
 
-Creates a purpose-built promotional daily digest Short:
-- 0-4s   : Punchy hook announcing today's 3 biggest global stories
-- 4-40s  : Rapid 3-beat digest (焦點 1/3 -> 2/3 -> 3/3) with Peggy & Eric native
-           Qwen3-TTS voices + today's resolved photos & key numbers
-- 40-52s : Spoken CTA by Peggy & Eric + dedicated high-conversion Channel CTA card
-           (07:00 daily update, zero Taiwan domestic politics, YouTube full episode + Spotify)
+Data-driven format backed by YouTube Studio retention analytics (53-56.5% stayed-to-watch,
+35-37s average view duration):
+- 0-3.5s : Punchy 3-story visual hook with biggest numbers
+- 3.5-36s: Rapid 3-beat digest (焦點 1/3 -> 2/3 -> 3/3) with Peggy & Eric native
+           Qwen3-TTS voices + clean watermark-free photos & big numbers
+- Tail   : Zero spoken ad CTA (ends cleanly on story 3 so completion rate hits 90-100%+);
+           minimalist silent visual strip fades in only during the final 4.5s.
 """
 from __future__ import annotations
 
@@ -56,6 +57,8 @@ from build_daily_shorts import (  # noqa: E402
     draw_rrect,
     draw_stroked_text,
     draw_cover_image_in_rrect,
+    _draw_fitted_title,
+    _is_sensitive_text,
     build_shorts_metadata_and_threads,
 )
 
@@ -123,13 +126,19 @@ def extract_digest_tags(plan: Dict, max_tags: int = 12) -> List[str]:
     for custom in (plan.get("hashtags") or []) + (plan.get("tags") or []):
         _add(custom)
 
-    # 2. Match high-search entities strictly present in THIS Short's corpus
+    # 2. Match high-search entities strictly present in THIS Short's corpus (with false-positive guards)
+    strict_overrides = {
+        "聯準會": ["聯準會", "Fed", "鮑爾", "華許", "點陣圖", "PCE", "CPI"],
+        "GTA 6": ["GTA 6", "GTA6", "Rockstar"],
+        "日本央行": ["日本央行", "日銀", "日央", "日圓", "日本升息", "東京", "日股"],
+    }
     scored: List[Tuple[int, str]] = []
     for canonical, patterns, weight in HOT_ENTITY_KEYWORDS:
-        hits = sum(corpus.count(pat) for pat in patterns)
+        pats = strict_overrides.get(canonical, patterns)
+        hits = sum(corpus.count(pat) for pat in pats)
         if hits > 0:
             scored.append((weight + min(hits, 4) * 3, canonical))
-            for pat in patterns:
+            for pat in pats:
                 if pat != canonical and pat in corpus and len(pat) >= 2:
                     if pat in ("NVIDIA", "TSMC", "TikTok", "OpenAI", "Anthropic", "DeepSeek", "GTA 6", "四巫日", "道瓊", "費半", "那斯達克", "日圓", "日本升息", "黃仁勳"):
                         scored.append((weight + 2, pat))
@@ -138,52 +147,49 @@ def extract_digest_tags(plan: Dict, max_tags: int = 12) -> List[str]:
         _add(t)
 
     # 3. Pad with clean evergreen channel/category tags only after Short-matched entities
-    for fallback in ("國際新聞", "財經早報", "美股", "科技新聞", "AI人工智慧", BRAND_NAME):
+    for fallback in ("國際新聞", "財經早報", "科技新聞", "AI人工智慧", BRAND_NAME):
         _add(fallback)
 
     return tags
 
 
-def build_digest_title(plan: Dict, full_date_dot: str) -> str:
-    """Build a concrete, entity-rich YouTube Shorts title while keeping the brand suffix."""
-    suffix = f"｜{full_date_dot} 1分鐘看懂新聞標題重點 #Shorts"
+def build_digest_title(plan: Dict, full_date_dot: str = "") -> str:
+    """Build a punchy dateless entity-rich Shorts title (<= 38 chars) with #Shorts suffix."""
     custom = (plan.get("youtube_title") or "").strip()
     if custom:
-        if "#Shorts" in custom:
-            return custom[:95]
-        max_base = max(12, 95 - len(suffix))
-        base = custom[:max_base].rstrip("，、｜| ")
-        return f"{base}{suffix}"
+        base = re.sub(r"\s*#Shorts\s*$", "", custom, flags=re.IGNORECASE).strip()
+        # Strip legacy boilerplate / date suffixes if accidentally provided
+        base = re.sub(r"[｜|]\s*20\d{2}\.\d{2}\.\d{2}.*$", "", base).strip()
+        base = base[:38].rstrip("，、｜| ")
+        return f"{base} #Shorts"
 
-    # Smart fallback: prefer concrete headline (often has company + number) over abstract chapter name
     parts = []
     for st in (plan.get("stories") or [])[:2]:
         hl = (st.get("headline") or "").strip()
         ch = (st.get("chapter") or "").strip()
-        pick = hl if (hl and len(hl) <= 18) else ch
+        pick = hl if (hl and len(hl) <= 16) else ch
         if pick:
             parts.append(pick)
     base = "、".join(parts) or BRAND_NAME
-    max_base = max(12, 95 - len(suffix))
-    return f"{base[:max_base].rstrip('，、 ')}{suffix}"
+    return f"{base[:36].rstrip('，、 ')}！ #Shorts"
 
 
 def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Path) -> List[Dict]:
-    """Pick 3 distinct, photo-backed, high-interest stories spanning the episode."""
+    """Pick 3 distinct, clean-photo-backed, non-war high-interest stories spanning the episode."""
     hero = select_hero_story(beats, script_data, pub_dir)
     ranked = hero.get("all_ranked", [])
     chosen: List[Dict] = []
     used_chapters = set()
 
-    # First pass: prefer chapters with their own real image & distinct topics
+    # First pass: prefer chapters with clean watermark-free ai_gen image & no war/casualty imagery
     for sg in ranked:
         ch = sg["chapter"]
         if ch in used_chapters:
             continue
-        if not sg.get("image") or sg["image"] == "brand_coffee.jpg":
+        ch_blob = ch + " " + sg.get("headline", "") + " " + " ".join(b.get("headline", "") for _, b in sg["beats"])
+        if _is_sensitive_text(ch_blob):
             continue
-        # Prefer clean watermark-free ai_gen image within the same chapter when available
-        story_img = sg["image"]
+        story_img = ""
         for _, b in sg["beats"]:
             cand = b.get("image") or ""
             if (
@@ -195,6 +201,8 @@ def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Pat
             ):
                 story_img = cand
                 break
+        if not story_img:
+            continue
         # Gather concise bullet summary from beats in this chapter
         pts = []
         for _, b in sg["beats"]:
@@ -219,17 +227,20 @@ def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Pat
         if len(chosen) >= 3:
             break
 
-    # Fallback if fewer than 3 chapters had images
+    # Safe fallback if fewer than 3 chapters had clean ai_gen images (still excludes sensitive war topics)
     if len(chosen) < 3:
         for sg in ranked:
             if sg["chapter"] in used_chapters:
+                continue
+            ch_blob = sg["chapter"] + " " + sg.get("headline", "")
+            if _is_sensitive_text(ch_blob):
                 continue
             chosen.append({
                 "chapter": sg["chapter"],
                 "headline": _normalize_display_numbers(sg["headline"]),
                 "stat_value": sg.get("stat_value", ""),
                 "stat_label": sg.get("stat_label", ""),
-                "image": sg.get("image") or "brand_coffee.jpg",
+                "image": "brand_coffee.jpg",
                 "accent": sg.get("accent") or "#38bdf8",
                 "points": [],
             })
@@ -241,7 +252,7 @@ def pick_top3_diverse_stories(beats: List[Dict], script_data: Dict, pub_dir: Pat
 
 
 def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
-    """Create a crisp 5-act 50s script plan (Hook + 3 Stories + Spoken CTA) from top 3 stories."""
+    """Create a tight 4-turn 32-38s script plan (Hook + 3 Stories, ZERO spoken CTA) for 90%+ completion."""
     dt = datetime.date.fromisoformat(date_str[:10])
     zh_month = dt.month
     zh_day = dt.day
@@ -252,17 +263,21 @@ def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
 
     def _brief_sentence(st: Dict) -> str:
         pts = st.get("points") or []
-        detail = (pts[0] if pts else st["headline"])[:22]
-        if st.get("stat_value") and st["stat_value"] not in detail:
-            return f"{st['chapter']}，關鍵數字{st['stat_value']}，{detail}。"
+        detail = (pts[0] if pts else st["headline"]).strip()
+        if len(detail) > 22:
+            # Never slice inside an ASCII word like AI/ADR
+            cut = 22
+            while cut < len(detail) and detail[cut].isascii() and detail[cut].isalnum():
+                cut += 1
+            detail = detail[:cut].rstrip("，、；： ")
         return f"{st['chapter']}，{detail}。"
 
     turns = [
         {
             "act": "hook",
             "speaker": "HostA",
-            "tts_text": f"{zh_month}月{zh_day}號全球三大焦點，四十秒帶你看懂！",
-            "caption_text": f"{zh_month}/{zh_day} 全球 3 大焦點，40 秒帶你看懂！",
+            "tts_text": f"{zh_month}月{zh_day}號全球三大焦點，三十秒看懂！",
+            "caption_text": f"{zh_month}/{zh_day} 全球 3 大焦點，30 秒看懂！",
             "story_idx": 0,
         },
         {
@@ -286,19 +301,12 @@ def auto_build_digest_plan(date_str: str, stories: List[Dict]) -> Dict:
             "tts_text": f"第三件，{_brief_sentence(s3)}",
             "caption_text": f"第三件，{_brief_sentence(s3)}",
         },
-        {
-            "act": "cta",
-            "story_idx": -1,
-            "speaker": "HostA",
-            "tts_text": "點左下角頭像進首頁看今天二十五分鐘完整版，記得訂閱早安咖啡聊世界，Spotify也同步更新！",
-            "caption_text": "點左下角頭像看今日 25 分鐘完整版！訂閱《早安咖啡聊世界》，Spotify 同步更新！",
-        },
     ]
 
     return {
         "date": date_str[:10],
         "top_line1": f"{dt.month}/{dt.day} 全球3大焦點",
-        "top_line2": "1分鐘看懂新聞標題重點",
+        "top_line2": "30秒看懂國際重點",
         "stories": stories,
         "turns": turns,
     }
@@ -339,7 +347,12 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
     wife_ref_text = cc.convert(WIFE_REF_TEXT)
     husband_ref_text = cc.convert(HUSBAND_REF_TEXT)
 
-    print(f"[digest-tts] Loading {MODEL_ID} on CUDA bf16 for {len(plan['turns'])} short turns...", flush=True)
+    # Strictly drop any legacy spoken CTA turns so completion rate stays 90%+
+    active_turns = [t for t in plan["turns"] if t.get("act") != "cta"]
+    if not active_turns:
+        active_turns = list(plan["turns"])
+
+    print(f"[digest-tts] Loading {MODEL_ID} on CUDA bf16 for {len(active_turns)} ad-free short turns...", flush=True)
     model = FasterQwen3TTS.from_pretrained(
         MODEL_ID,
         device="cuda",
@@ -347,7 +360,7 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
         attn_implementation="sdpa",
     )
 
-    pause_sec = 0.14
+    pause_sec = 0.12
     pause_wav = work_dir / "_pause.wav"
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", str(pause_sec), "-c:a", "pcm_s16le", str(pause_wav)],
@@ -358,7 +371,7 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
     concat_lines: List[str] = []
     cur_t = 0.0
 
-    for idx, turn in enumerate(plan["turns"], 1):
+    for idx, turn in enumerate(active_turns, 1):
         speaker = turn["speaker"]
         tts_text = turn["tts_text"]
         ref_wav = str(wife_ref_wav if speaker == "HostA" else husband_ref_wav)
@@ -401,7 +414,7 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
                 text=True,
             ).strip()
         )
-        print(f"  [digest-tts] Turn {idx}/{len(plan['turns'])} ({'Peggy' if speaker == 'HostA' else 'Eric'}): {dur:.2f}s", flush=True)
+        print(f"  [digest-tts] Turn {idx}/{len(active_turns)} ({'Peggy' if speaker == 'HostA' else 'Eric'}): {dur:.2f}s", flush=True)
 
         timed_turns.append({
             **turn,
@@ -484,18 +497,18 @@ def synthesize_digest_turns(plan: Dict, work_dir: Path, ref_repo_dir: Path) -> T
 
 
 def _draw_top_step_pills(canvas: skia.Canvas, active_idx: int, is_cta: bool, fonts: Dict[int, skia.Font]) -> None:
-    """Draw 3-step indicator pills: 焦點 1 / 焦點 2 / 焦點 3 (or 訂閱收聽)."""
-    labels = ["焦點 1", "焦點 2", "焦點 3", "收聽指南"]
-    pill_w = 216.0
-    gap = 20.0
-    total_w = pill_w * 4 + gap * 3
+    """Draw clean 3-step indicator pills: 焦點 1 / 焦點 2 / 焦點 3 (no ad tab)."""
+    labels = ["焦點 1", "焦點 2", "焦點 3"]
+    pill_w = 296.0
+    gap = 24.0
+    total_w = pill_w * 3 + gap * 2
     x0 = (W - total_w) / 2.0
     y0 = 326.0
     for i, lbl in enumerate(labels):
-        active = (is_cta and i == 3) or (not is_cta and i == active_idx)
-        passed = (not is_cta and active_idx >= 0 and i < active_idx) or (is_cta and i < 3)
+        active = (not is_cta) and (i == active_idx)
+        passed = (active_idx >= 0 and i < active_idx) or is_cta
         if active:
-            fill = skia.Color(250, 204, 21, 245) if i < 3 else skia.Color(56, 189, 248, 245)
+            fill = skia.Color(250, 204, 21, 245)
             stroke = fill
             txt_col = skia.Color(15, 23, 42)
         elif passed:
@@ -546,7 +559,7 @@ def _render_hook_stage(canvas: skia.Canvas, stories: List[Dict], t_local: float,
         ry += row_h + gap
 
 
-def _render_story_stage(canvas: skia.Canvas, story: Dict, idx: int, t_local: float, dur: float, fonts: Dict[int, skia.Font], img_cache: Dict[str, Optional[skia.Image]]) -> None:
+def _render_story_stage(canvas: skia.Canvas, story: Dict, idx: int, t_local: float, dur: float, fonts: Dict[int, skia.Font], tf: skia.Typeface, img_cache: Dict[str, Optional[skia.Image]]) -> None:
     """Render full-bleed photo + key number badge + 2 concise takeaways for Story 1/2/3."""
     sx, sy, sw, sh = 54.0, 396.0, 972.0, 796.0
     anim = ease_out_cubic(min(1.0, t_local / 0.30))
@@ -582,10 +595,9 @@ def _render_story_stage(canvas: skia.Canvas, story: Dict, idx: int, t_local: flo
         draw_rrect(canvas, sx + 32, sy + dy + img_h - 82, sw_stat, 70, 16, fill=skia.Color(250, 204, 21, 245))
         canvas.drawString(sv, sx + 55, sy + dy + img_h - 30, fonts[46], skia.Paint(Color=skia.Color(15, 23, 42), AntiAlias=True))
 
-    # Story title + bullets below photo
+    # Story title + bullets below photo (auto-fitted, never harshly truncated)
     ty = sy + dy + img_h + 72
-    title_txt = story["chapter"]
-    canvas.drawString(title_txt[:18], sx + 36, ty, fonts[46], skia.Paint(Color=skia.Color(255, 255, 255), AntiAlias=True))
+    _draw_fitted_title(canvas, story["chapter"], sx + 36, ty, sw - 72, tf, start_size=46, min_size=30)
     ty += 58
     pts = story.get("points") or [story["headline"]]
     for pt in pts[:2]:
@@ -699,9 +711,9 @@ def render_digest_short_video(
     brand_img = img_cache.get("brand_coffee.jpg")
 
     tf = load_cjk_typeface()
-    fonts = {sz: skia.Font(tf, sz) for sz in (22, 26, 28, 29, 30, 32, 34, 36, 42, 46, 54, 62, 68, 72)}
+    fonts = {sz: skia.Font(tf, sz) for sz in (22, 26, 28, 29, 30, 32, 34, 36, 42, 46, 54, 60, 62, 68, 72)}
 
-    # Pre-render static background + top header + top 2-line banner + bottom CTA bar ONCE!
+    # Pre-render static background + top header + top 2-line banner ONCE (silent tail CTA fades in ONLY during last 4.5s)
     bg_surf = skia.Surface(skia.ImageInfo.Make(W, H, skia.ColorType.kRGBA_8888_ColorType, skia.AlphaType.kPremul_AlphaType))
     bg_cv = bg_surf.getCanvas()
     bg_cv.clear(skia.Color(10, 17, 34))
@@ -715,7 +727,7 @@ def render_digest_short_video(
         bg_cv.drawRect(skia.Rect.MakeWH(W, H), skia.Paint(Shader=g_bg))
 
     bg_cv.drawRect(skia.Rect.MakeXYWH(0, 0, W, 10), skia.Paint(Color=skia.Color(250, 204, 21)))
-    pill_txt = f"{BRAND_NAME}  •  每日大綱  •  {date_label}"
+    pill_txt = f"{BRAND_NAME}  •  {date_label}"
     pw = fonts[28].measureText(pill_txt) + 56
     px = (W - pw) / 2.0
     draw_rrect(bg_cv, px, 72, pw, 50, 25, fill=skia.Color(15, 23, 42, 230), stroke=skia.Color(250, 204, 21, 210), stroke_w=2.0)
@@ -724,17 +736,8 @@ def render_digest_short_video(
 
     draw_stroked_text(bg_cv, plan["top_line1"], W / 2.0, 204, fonts[68], skia.Color(255, 255, 255), stroke_w=10.0, align="center")
     draw_stroked_text(bg_cv, plan["top_line2"], W / 2.0, 286, fonts[62], skia.Color(253, 224, 71), stroke_w=10.0, align="center")
-
-    # Bottom safe CTA strip (Y: 1524..1588)
-    draw_rrect(bg_cv, 54, 1522, 846, 62, 16, fill=skia.Color(15, 23, 42, 228), stroke=skia.Color(56, 189, 248, 185), stroke_w=2.0)
-    tri = skia.Path()
-    tri.moveTo(82, 1539)
-    tri.lineTo(82, 1567)
-    tri.lineTo(104, 1553)
-    tri.close()
-    bg_cv.drawPath(tri, skia.Paint(Color=skia.Color(250, 204, 21), AntiAlias=True))
-    bg_cv.drawString("點左下角頭像進首頁 • 第一支就是今日25分鐘完整版", 122, 1563, fonts[29], skia.Paint(Color=skia.Color(241, 245, 249), AntiAlias=True))
     static_bg_snap = bg_surf.makeImageSnapshot()
+    cta_start = max(4.0, total_dur - 4.5)
 
     # Determine act spans so continuous turns in the same act share one smooth stage animation
     act_spans: List[Dict] = []
@@ -788,24 +791,48 @@ def render_digest_short_video(
             elif act["act"] == "story":
                 s_idx = max(0, min(len(plan["stories"]) - 1, act["story_idx"]))
                 _draw_top_step_pills(canvas, s_idx, False, fonts)
-                _render_story_stage(canvas, plan["stories"][s_idx], s_idx, t_local, act_dur, fonts, img_cache)
+                _render_story_stage(canvas, plan["stories"][s_idx], s_idx, t_local, act_dur, fonts, tf, img_cache)
             else:
-                _draw_top_step_pills(canvas, 3, True, fonts)
+                _draw_top_step_pills(canvas, 2, True, fonts)
                 _render_cta_stage(canvas, t_local, fonts, brand_img)
 
-            # Giant subtitles in Shorts-safe zone (X: 54..905, Y: 1236..1505)
+            # Giant 60px subtitles in Shorts-safe zone (X: 54..905, Y: 1226..1505)
             if cap:
                 spk = cap["speaker"]
                 spk_col = skia.Color(251, 146, 60) if spk == "Peggy" else skia.Color(56, 189, 248)
                 sw_tag = fonts[30].measureText(spk) + 34
-                draw_rrect(canvas, 56, 1236, sw_tag, 46, 12, fill=spk_col)
-                canvas.drawString(spk, 73, 1270, fonts[30], skia.Paint(Color=skia.Color(15, 23, 42), AntiAlias=True))
+                draw_rrect(canvas, 56, 1226, sw_tag, 46, 12, fill=spk_col)
+                canvas.drawString(spk, 73, 1260, fonts[30], skia.Paint(Color=skia.Color(15, 23, 42), AntiAlias=True))
 
-                cap_lines = wrap_lines(cap["text"], fonts[54], 850.0, max_lines=2)
-                cy_cap = 1358.0
+                cap_txt = _normalize_display_numbers(cap["text"])
+                cap_lines = wrap_lines(cap_txt, fonts[60], 845.0, max_lines=2)
+                cy_cap = 1352.0
                 for cl in cap_lines:
-                    draw_stroked_text(canvas, cl, 56, cy_cap, fonts[54], skia.Color(255, 255, 255), stroke_w=10.0, align="left")
-                    cy_cap += 72.0
+                    draw_stroked_text(canvas, cl, 56, cy_cap, fonts[60], skia.Color(255, 255, 255), stroke_w=10.0, align="left")
+                    cy_cap += 78.0
+
+            # Silent minimalist tail CTA fades in ONLY during final 4.5s (zero spoken ad!)
+            if t >= cta_start:
+                cta_alpha = int(255 * min(1.0, (t - cta_start) / 0.45))
+                draw_rrect(
+                    canvas, 54, 1522, 790, 62, 16,
+                    fill=skia.Color(15, 23, 42, int(228 * cta_alpha / 255)),
+                    stroke=skia.Color(56, 189, 248, int(190 * cta_alpha / 255)),
+                    stroke_w=2.0,
+                )
+                tri = skia.Path()
+                tri.moveTo(82, 1540)
+                tri.lineTo(82, 1566)
+                tri.lineTo(103, 1553)
+                tri.close()
+                canvas.drawPath(tri, skia.Paint(Color=skia.Color(250, 204, 21, cta_alpha), AntiAlias=True))
+                canvas.drawString(
+                    "完整 25 分鐘早報 • 點左下角頭像或相關影片",
+                    120,
+                    1563,
+                    fonts[29],
+                    skia.Paint(Color=skia.Color(241, 245, 249, cta_alpha), AntiAlias=True),
+                )
 
             # Progress bar
             prog = min(1.0, t / max(total_dur, 0.1))
@@ -879,13 +906,17 @@ def main():
         story_bullets.append(line)
     bullets_block = "\n".join(story_bullets)
     spotify_url = os.getenv("SPOTIFY_SHOW_URL", "https://open.spotify.com/show/4bNAwvmj5kiXmhtFTJ7jWq")
+    apple_url = os.getenv("APPLE_PODCAST_URL", "https://podcasts.apple.com/tw/podcast/id6850977836")
+    listen_url = os.getenv("PODCAST_LISTEN_URL", "https://cheyuan1115.github.io/tesla-morning-radio/listen.html")
     desc = (
-        f"☕ {BRAND_NAME}｜{args.date[:10]}（週{WEEKDAYS_ZH[dt.weekday()]}）今日 3 大國際新聞大綱\n"
+        f"☕ {BRAND_NAME}｜{args.date[:10]}（週{WEEKDAYS_ZH[dt.weekday()]}）今日 3 大國際新聞重點\n"
         f"{bullets_block}\n\n"
-        "👉 想看今天完整 25 分鐘早報？點左下角頻道頭像進首頁，第一支就是今日完整版！\n"
+        "👉 想聽今天完整 25 分鐘早報？點左下角頻道頭像或相關影片即可收聽！\n"
         "每天早上 07:00 前準時更新・零政治口水，開車／搭車剛剛好聽完。\n\n"
         f"🔔 訂閱 YouTube：{YT_CHANNEL_URL}?sub_confirmation=1\n"
-        f"🎧 Spotify 同步收聽：{spotify_url}\n\n"
+        f"🎧 Spotify：{spotify_url}\n"
+        f"🟣 Apple Podcasts：{apple_url}\n"
+        f"🌐 全平台收聽：{listen_url}\n\n"
         f"#Shorts {top_hash} #{BRAND_NAME}"
     )
     meta = {
@@ -898,14 +929,24 @@ def main():
     (out_dir / f"{args.date}_youtube_short_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / f"{args.date}_youtube_short_desc.txt").write_text(desc, encoding="utf-8")
 
-    # Also generate daily Threads 30-second digest post
-    _, threads_post = build_shorts_metadata_and_threads(
+    # Also generate daily Threads 30-second digest post + IG/FB Reels/TikTok caption
+    _, threads_post, _ = build_shorts_metadata_and_threads(
         args.date,
         {"line1": plan["top_line1"], "line2": plan["top_line2"], "headline": s_names, "chapter": s_names, "clip_start": 0.0, "clip_end": total_dur, "duration": total_dur},
         script_data,
         sb["beats"],
     )
     (out_dir / f"{args.date}_threads_post.txt").write_text(threads_post, encoding="utf-8")
+    reels_hash = " ".join(f"#{t.replace(' ', '')}" for t in tags[:5])
+    reels_caption = (
+        f"{title.replace(' #Shorts', '').strip()}\n\n"
+        f"{bullets_block}\n\n"
+        f"☕ 《{BRAND_NAME}》每天 07:00 前更新 25 分鐘國際財經科技早報（零政治口水）\n"
+        f"👇 全平台收聽（YouTube / Spotify / Apple / KKBOX）：\n"
+        f"{listen_url}\n\n"
+        f"{reels_hash} #國際新聞 #財經早報 #美股 #通勤必聽 #{BRAND_NAME}"
+    )
+    (out_dir / f"{args.date}_reels_caption.txt").write_text(reels_caption, encoding="utf-8")
     print(f"[digest-short] Title: {title}", flush=True)
 
     if args.upload:

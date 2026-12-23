@@ -34,11 +34,17 @@
        - **共同鐵則**：**絕不描述可辨識的真實人物、真實商標、真實藝術作品**（這類題目改用 `news_ref`）；衝突與災難題目只寫場所與氛圍，明確加上 `no people, no flags, no insignia`；系統會自動補上對應畫風後綴。
      - `image_mode: "library"`：**只允許開場與收尾的 `brand_coffee.jpg`**，其餘一律不得使用圖庫。
        （2026-12-09 那集 21 張照片全部走圖庫，結果是清酒照配「澳洲郵政遭駭」、海景配「中東火藥庫」、東京新宿配韓國女團、柏林配倫敦。固定的十幾張圖不可能對上每天的新聞題目，所以這條路已經關掉；程式端也把預設值改成 `ai_gen`，沒標 `image_mode` 的照片卡會直接生成。）
-   - **每日高觸及 9:16 YouTube Shorts（單一焦點 28～44 秒精華・極簡強鉤子首幀・零口播廣告）**：
-     - 同步產出輕量設定檔 `output/{YYYY-MM-DD}_short_plan.json`（僅需 6 個欄位，讓程式直接精準裁切長片最炸裂的一段真實雙人對談，無須重跑 TTS）：
-       - `start_turn` / `end_turn`（0-based 全集對話編號，含尾端，總計約 4～8 句、**嚴格落在 28～44 秒**）：挑選今日**台灣觀眾最有感且具反差／數字衝擊的單一財經或科技話題**（優先美股、台積電、輝達、美光、特斯拉、AI 巨頭、日圓／東京房市；嚴禁戰爭傷亡或帶外台浮水印 `news_ref` 段落）。**硬規定**：`start_turn` 第一句開頭就必須直接出現主角與衝突或數字（嚴禁從「好，那我們接下來…」「快報戰績」「不過說到…」等寒暄轉場句開始），且 `end_turn` 最後一句必須是給出完整答案的陳述句（`。` 或 `！`，嚴禁停在未回答的問句 `？`）。
-       - `line1` / `line2`（每行 4～9 字，**絕不拆開專有名詞**，例如 `"line1": "費半唯一收黑", "line2": "台積電ADR逆紅"`）。
-       - `title`（18～28 字單一懸念短標題，**嚴禁放日期與「1分鐘看懂關鍵重點」**，例如 `"費半唯一收黑，台積電ADR為何逆勢翻紅？"`，程式會自動補上 `#Shorts`）。
-       - `hook_stat`（選填，4～8 字超醒目核心數字，例如 `"-0.67%"` 或 `"200 億美元"`，供前 2 秒極簡首幀大字衝擊）。
-   - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public --with-shorts` 完成混音、1080p 24fps NVENC 渲染、高點擊 v4 縮圖與動態 SEO 標籤、長片公開上傳（自動歸類長片清單並發佈互動提問留言），並自動產出公開上傳高觸及率 9:16 Shorts（自動排除在長片清單外，同時產出 `output/{YYYY-MM-DD}_threads_post.txt` 懶人包）。
+   - **每日高完播 9:16 YouTube Shorts（3 大焦點極速無廣告版・30～38 秒・衝刺 90%+ 完播率）**：
+     - 同步撰寫輕量 `output/{YYYY-MM-DD}_digest_plan.json`（依據 YouTube Studio 實測數據：3 大焦點續看率高達 53～56.5%、平均觀看 35～37 秒，砍掉結尾口播廣告即可把完播率推上 90%+）：
+       - `top_line1`：`{M}/{D} 全球3大焦點`、`top_line2`：`30秒看懂國際重點`。
+       - `youtube_title`（必填，**20～34 字、嚴禁放日期與「1分鐘看懂新聞標題重點」**）：直接寫出今日 3 則焦點中最具熱度的實體名詞＋數字反差（例如 `費半暴跌4.57%、星艦雙筷子捕獲！小七砸2兆翻身`；程式只會補上 ` #Shorts`）。
+       - `hashtags`（必填，3 個字串陣列）：與本支 Shorts 3 則焦點 100% 吻合（例如 `["輝達", "台積電", "SpaceX"]`）。
+       - `stories`：精選 3 則高關注度財經／科技／生活焦點；**配圖嚴格限用乾淨無外台浮水印的 `ai_gen` 原創圖**（嚴禁選戰爭傷亡、轟炸斷橋或帶台標 `news_ref` 截圖）。
+       - `turns`：**4 句極速高密度結構（嚴格控制在 30～38 秒、嚴禁寫任何 `cta` 訂閱廣告句！）**：
+         1. `hook`（Peggy，**14～20 字、3 秒內直接拋出今日最大數字爆點**）
+         2. `story` 焦點 1（Eric，24～32 字）
+         3. `story` 焦點 2（Peggy，24～32 字）
+         4. `story` 焦點 3（Eric，24～32 字，講完句號直接俐落收尾，導流交給最後 4.5 秒的靜音視覺條與「相關影片」按鈕！）
+       - `tts_text` 數字寫中文給 TTS 唸、`caption_text` 寫阿拉伯數字給螢幕字幕。
+   - 執行 `.venv\Scripts\python.exe yt_video\run_daily_yt.py --date {YYYY-MM-DD} --beats-json output/{YYYY-MM-DD}_yt_beats.json --privacy public --with-shorts` 完成混音、1080p 24fps NVENC 渲染、高點擊 v4 縮圖與動態 SEO 標籤、長片公開上傳（自動歸類長片清單並發佈互動提問留言），並自動產出公開上傳「30～38 秒 3 大焦點極速無廣告 9:16 Shorts」（自動排除在長片清單外，同時產出 `output/{YYYY-MM-DD}_threads_post.txt` 與 `output/{YYYY-MM-DD}_reels_caption.txt`）。
 8. 輸出簡短摘要（今日標題、字數、審稿修正重點、Spotify 音檔時長與發佈狀態、YouTube 長片與 Shorts 公開連結）。

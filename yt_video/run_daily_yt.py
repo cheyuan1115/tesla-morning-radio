@@ -410,7 +410,7 @@ def main():
     parser.add_argument("--privacy", default="public")
     parser.add_argument("--skip-upload", action="store_true")
     parser.add_argument("--with-shorts", action="store_true", help="Also generate (and upload if not --skip-upload) daily 9:16 YouTube Shorts")
-    parser.add_argument("--shorts-mode", default="clip", choices=["clip", "digest"], help="Shorts strategy: clip (high-reach 30-44s single-topic highlight) or digest (3-story overview)")
+    parser.add_argument("--shorts-mode", default="digest", choices=["clip", "digest"], help="Shorts strategy: digest (high-retention 32-38s ad-free Top-3 digest) or clip (single-topic highlight)")
     parser.add_argument("--shorts-publish-hour", type=int, default=-1, help="Optional UTC+8 hour to schedule Shorts publish when --privacy public (-1 = publish immediately with main episode; e.g. 12 = noon)")
     parser.add_argument("--concurrency", type=int, default=8)
     args = parser.parse_args()
