@@ -685,6 +685,7 @@ def build_seo_metadata(
 
     spotify_url = os.getenv("SPOTIFY_SHOW_URL", "").strip()
     apple_url = os.getenv("APPLE_PODCAST_URL", "").strip()
+    listen_url = os.getenv("PODCAST_LISTEN_URL", "https://cheyuan1115.github.io/tesla-morning-radio/listen.html").strip()
     rss_url = os.getenv("PODCAST_RSS_URL", "").strip() or DEFAULT_RSS_URL
 
     listen_lines = [
@@ -694,6 +695,8 @@ def build_seo_metadata(
         listen_lines.append(f"🎧 Spotify 同步收聽：{spotify_url}")
     if apple_url:
         listen_lines.append(f"🎙️ Apple Podcasts 收聽：{apple_url}")
+    if listen_url:
+        listen_lines.append(f"🌐 全平台收聽／網頁播放器：{listen_url}")
     if not spotify_url and not apple_url:
         listen_lines.append(f"🎧 Podcast 通勤純聽版（Spotify / Apple Podcasts 搜尋《{BRAND_NAME}》）")
         listen_lines.append(f"📡 Podcast RSS：{rss_url}")
