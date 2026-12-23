@@ -511,6 +511,22 @@ def main():
 
         subprocess.run(shorts_cmd, cwd=str(REPO_DIR), check=True)
 
+        # Optional free auto-publish to Facebook Reels, Instagram Reels, and Threads when configured in .env
+        if not args.skip_upload and args.privacy == "public":
+            social_script = REPO_DIR / "social_publisher.py"
+            short_mp4 = OUT_DIR / f"{date_str}_youtube_short.mp4"
+            reels_cap = OUT_DIR / f"{date_str}_reels_caption.txt"
+            threads_txt = OUT_DIR / f"{date_str}_threads_post.txt"
+            if social_script.exists() and short_mp4.exists():
+                social_cmd = [
+                    sys.executable, str(social_script),
+                    "--video", str(short_mp4),
+                    "--reels-caption-file", str(reels_cap),
+                    "--threads-file", str(threads_txt),
+                ]
+                print("[daily-yt] Running free social auto-publisher (FB Reels / IG Reels / Threads if configured)...", flush=True)
+                subprocess.run(social_cmd, cwd=str(REPO_DIR), check=False)
+
 
 if __name__ == "__main__":
     main()
