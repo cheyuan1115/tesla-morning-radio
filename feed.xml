@@ -1,6 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" version="2.0">
   <channel>
+    <itunes:new-feed-url>https://orangestudiogo.github.io/morning-radio/feed.xml</itunes:new-feed-url>
     <title>早安國際財經科技｜晨間對談</title>
     <link>https://cheyuan1115.github.io/tesla-morning-radio/listen.html</link>
     <language>zh-TW</language>
