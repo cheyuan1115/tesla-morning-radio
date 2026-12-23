@@ -95,6 +95,7 @@ def build_rss_feed(output_dir: Path = OUTPUT_DIR) -> Path:
     ET.SubElement(channel, "title").text = PODCAST_TITLE
     ET.SubElement(channel, "link").text = f"{PODCAST_BASE_URL}/listen.html"
     ET.SubElement(channel, "language").text = PODCAST_LANGUAGE
+    ET.SubElement(channel, "copyright").text = f"© {datetime.date.today().year} 早安咖啡聊世界"
     ET.SubElement(channel, "description").text = PODCAST_DESCRIPTION
     ET.SubElement(channel, f"{{{ITUNES_NS}}}subtitle").text = PODCAST_SUBTITLE
     ET.SubElement(channel, f"{{{ITUNES_NS}}}author").text = PODCAST_AUTHOR
