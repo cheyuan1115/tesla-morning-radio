@@ -58,7 +58,7 @@ PODCAST_DESCRIPTION = _pod.get(
 )
 PODCAST_AUTHOR = os.environ.get("PODCAST_AUTHOR") or _pod.get("author", "晨間新聞實驗室")
 PODCAST_EMAIL = os.environ.get("PODCAST_EMAIL", "podcast@example.com")
-PODCAST_LANGUAGE = "zh-tw"
+PODCAST_LANGUAGE = "zh-TW"
 PODCAST_CATEGORY = "News"
 PODCAST_BASE_URL = os.environ.get("PODCAST_BASE_URL", "https://example.com/podcast").rstrip("/")
 PODCAST_COVER_URL = os.environ.get("PODCAST_COVER_URL", f"{PODCAST_BASE_URL}/cover.jpg?v=2")
