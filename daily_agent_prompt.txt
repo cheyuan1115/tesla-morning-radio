@@ -29,7 +29,7 @@
    - **三軌智慧配圖規則**（僅 `chapter_title`、`photo_card`、`bullets_card`、`takeaway_card` 需指定 `image_mode`）：
      - `image_mode: "news_ref"`（**黃金平衡・每集精選 4～6 張**）：僅用於「不看實物就講不清楚」的具體題目——包含新硬體／新產品實機、官方新聞稿／政府公開活動、藝術品或特定新聞主角——附上真實新聞 `source_url` 與 `image_credit`，程式會自動避開 Getty／Reuters／AP／AFP／Bloomberg 等高風險商業通訊社圖庫並於右下角壓上 `來源：{image_credit}`；務必同時附上備用 `image_prompt`，被擋或失敗時無縫退回 `ai_gen`。
      - `image_mode: "ai_gen"`（**主力・每集 14～20 張原創畫面，採「寫實＋水彩墨線」雙畫風混搭**）：由 4070 本地 `RealVisXL` 免費原創生成（1344×768，約 5 秒一張，零版權風險），每張請加上 `"image_style"` 欄位自由搭配：
-       - **`"image_style": "photo"`（寫實紀實攝影風，約 50～60%）**：適合具體新聞現場、交易室、半導體廠、港口、機場、外交場合；`image_prompt` 以 `Documentary photograph of ...` 開頭，寫有人正在做某件事的現場與自然光線鏡頭。
+       - **`"image_style": "photo"`（寫實紀實攝影風，約 50～60%）**：適合具體新聞現場、交易室、半導體廠、港口、機場、外交場合；`image_prompt` 以 `Documentary photograph of ...` 開頭，**特別是第 1～2 個主打財經／科技頭條的配圖，務必填寫有人正在現場互動的畫面（例如交易員盯盤、工程師檢視晶圓、街頭人潮），避免只畫無人的空大樓外觀**（有人臉的寫實圖能顯著拉高 YouTube 縮圖點擊率）。
        - **`"image_style": "watercolor"`（水彩墨線社論插畫風，約 40～50%）**：適合抽象趨勢、政策攻防、AI 安全／未來議題、金融風險、氣候、生活文化與電影娛樂；`image_prompt` 以 `Editorial ink and watercolor illustration of ...` 開頭，寫單純有詩意的視覺意象（避開商店招牌與文字）。
        - **共同鐵則**：**絕不描述可辨識的真實人物、真實商標、真實藝術作品**（這類題目改用 `news_ref`）；衝突與災難題目只寫場所與氛圍，明確加上 `no people, no flags, no insignia`；系統會自動補上對應畫風後綴。
      - `image_mode: "library"`：**只允許開場與收尾的 `brand_coffee.jpg`**，其餘一律不得使用圖庫。

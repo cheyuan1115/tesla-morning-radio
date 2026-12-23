@@ -33,7 +33,7 @@ HOT_ENTITY_KEYWORDS: List[Tuple[str, List[str], int]] = [
     ("美股", ["美股", "道瓊", "標普", "那斯達克", "費半", "四巫日", "華爾街"], 10),
     ("台股", ["台股", "加權指數"], 10),
     ("美光", ["美光", "Micron", "記憶體", "HBM"], 12),
-    ("特斯拉", ["特斯拉", "Tesla", "TSLA", "馬斯克"], 12),
+    ("特斯拉", ["特斯拉", "Tesla", "TSLA", "馬斯克", "SpaceX", "星艦", "星鏈"], 12),
     ("蘋果", ["蘋果", "Apple", "iPhone"], 10),
     ("微軟", ["微軟", "Microsoft"], 9),
     ("Google", ["Google", "谷歌", "Alphabet", "Gemini"], 10),
@@ -49,7 +49,7 @@ HOT_ENTITY_KEYWORDS: List[Tuple[str, List[str], int]] = [
     ("地緣政治", ["烏克蘭", "俄羅斯", "烏俄", "克里米亞", "中東", "伊朗", "荷姆茲", "以色列"], 9),
     ("GTA 6", ["GTA 6", "GTA6", "Rockstar", "遊戲"], 11),
     ("原油金價", ["原油", "油價", "黃金", "金價", "比特幣", "加密貨幣"], 10),
-    ("消費財報", ["耐吉", "Nike", "亞馬遜", "Amazon", "Meta", "豐田", "Toyota"], 9),
+    ("消費財報", ["耐吉", "Nike", "亞馬遜", "Amazon", "Meta", "豐田", "Toyota", "7-Eleven", "Seven & i", "小七", "寶可夢", "東京", "房價", "豪宅"], 10),
 ]
 
 BASE_TAGS = [
@@ -203,20 +203,39 @@ def _extract_best_stat_from_beats(beat_pairs: List[Tuple[int, Dict]]) -> Tuple[s
     return "", ""
 
 
+_HUMAN_PROMPT_WORDS = (
+    "trader", "traders", "people", "person", "engineer", "engineers", "worker", "workers",
+    "executive", "crowd", "pedestrian", "shopper", "customer", "commuter", "woman", "man",
+    "men", "women", "chef", "staff", "scientist", "researcher", "broker", "hand", "walking",
+)
+
+
+def _has_human_photo_prompt(beat: Dict) -> bool:
+    if beat.get("image_style") == "watercolor":
+        return False
+    p = (beat.get("image_prompt") or "").lower()
+    if "no people" in p:
+        return False
+    return any(w in p for w in _HUMAN_PROMPT_WORDS)
+
+
 def _pick_aligned_beat_and_image(beat_pairs: List[Tuple[int, Dict]], pub_dir: Path) -> Tuple[Optional[str], str, str, str, str]:
     """Return (img, headline, stat_value, stat_label, accent) aligned to the SAME sub-story."""
-    # Find indices inside beat_pairs that have a real non-generic image
+    # Find indices inside beat_pairs that have a real non-generic image (prefer human-presence documentary photos for higher CTR)
     img_positions = []
     for pos, (_, b) in enumerate(beat_pairs):
         img = b.get("image") or ""
         if img and img != "brand_coffee.jpg" and (pub_dir / img).exists():
-            img_positions.append((pos, img))
+            is_human = 1 if _has_human_photo_prompt(b) else 0
+            is_clean = 0 if b.get("image_mode") == "news_ref" else 1
+            img_positions.append((is_human, is_clean, pos, img))
 
-    best_img = img_positions[0][1] if img_positions else None
+    img_positions.sort(key=lambda x: (-x[0], -x[1], x[2]))
+    best_img = img_positions[0][3] if img_positions else None
     focus_slice = beat_pairs
     if img_positions:
         # Focus on the photo beat and its immediate neighbor (+/- 1) so photo + stat + headline match 100%
-        p0 = img_positions[0][0]
+        p0 = img_positions[0][2]
         focus_slice = beat_pairs[max(0, p0 - 1) : min(len(beat_pairs), p0 + 2)]
 
     stat_val, stat_lbl = _extract_best_stat_from_beats(focus_slice)
@@ -278,6 +297,8 @@ def select_hero_story(beats: List[Dict], script_data: Dict, pub_dir: Path) -> Di
         # Huge bonus if chapter has BOTH its own image AND a concrete number
         if img:
             score += 35
+            if any(_has_human_photo_prompt(b) for _, b in bp):
+                score += 10  # Human-presence thumbnails consistently earn higher CTR than empty buildings
         if stat_val:
             score += 25
             if "%" in stat_val or "％" in stat_val or "億" in stat_val or "兆" in stat_val:
@@ -654,20 +675,42 @@ def build_seo_metadata(
         if ep_title and len(ep_title) + len(suffix) <= 78:
             yt_title = f"{ep_title}{suffix}"
         else:
-            # Synthesize a crisp, punchy, never-truncated title from top ranked stories
+            # Synthesize a crisp, cross-segment CTR title (Lead finance/tech + 1 lifestyle/Asia mass-appeal story + top runners-up)
+            all_ranked = hero.get("all_ranked") or []
+            total_ch = max(1, len(all_ranked))
             parts: List[str] = []
             hero_hook = _normalize_display_numbers((hero.get("line1", "") + hero.get("line2", "")).strip())
             if hero_hook:
                 parts.append(hero_hook)
-            for sg in (hero.get("all_ranked") or [])[1:]:
-                cand = _normalize_display_numbers(sg["chapter"])
-                if not cand or any(cand[:4] in p for p in parts):
-                    continue
-                if sum(len(p) for p in parts) + len(cand) + len(suffix) + 6 > 78:
+
+            def _try_add(cand: str) -> bool:
+                c = _normalize_display_numbers((cand or "").strip())
+                if not c or any(c[:4] in p or p[:4] in c for p in parts):
+                    return False
+                if sum(len(p) for p in parts) + len(c) + len(suffix) + 6 > 78:
+                    return False
+                parts.append(c)
+                return True
+
+            # Guarantee at least 1 strong TSMC / NVIDIA / SpaceX hook if present in episode
+            for sg in all_ranked[1:]:
+                ch_c = sg["chapter"]
+                if any(k in ch_c for k in ("台積電", "輝達", "星艦", "SpaceX", "特斯拉", "美光")):
+                    if _try_add(ch_c):
+                        break
+
+            # Guarantee 1 mass-appeal Asia / lifestyle / consumer story from back half of episode (broadens CTR beyond pure traders)
+            back_half = [sg for sg in all_ranked[1:] if sg.get("idx", 0) >= int(total_ch * 0.5)]
+            for sg in back_half:
+                if _try_add(sg["chapter"]):
                     break
-                parts.append(cand)
+
+            # Fill remaining space up to 4 stories from highest-ranked diverse chapters
+            for sg in all_ranked[1:]:
                 if len(parts) >= 4:
                     break
+                _try_add(sg["chapter"])
+
             if parts:
                 lead = parts[0] + "！" + "、".join(parts[1:]) if len(parts) > 1 else parts[0]
                 yt_title = f"{lead}{suffix}"
