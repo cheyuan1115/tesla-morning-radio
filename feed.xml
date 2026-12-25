@@ -2,20 +2,20 @@
 <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0" version="2.0">
   <channel>
     <itunes:new-feed-url>https://orangestudiogo.github.io/morning-radio/feed.xml</itunes:new-feed-url>
-    <title>早安國際財經科技｜晨間對談</title>
+    <title>早安咖啡聊世界｜每日國際財經科技早報</title>
     <link>https://orangestudiogo.github.io/morning-radio/listen.html</link>
     <language>zh-TW</language>
     <copyright>© 2026 早安咖啡聊世界</copyright>
     <description>像邊喝咖啡、邊聊世界一樣輕鬆有深度的每日國際新聞與財經對談頻道。兩位主持人以自然台灣口語一來一往，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲供應鏈。</description>
     <itunes:subtitle>喝杯咖啡、聊世界｜每天 30 分鐘國際財經與地緣對談</itunes:subtitle>
-    <itunes:author>晨間新聞實驗室</itunes:author>
+    <itunes:author>早安咖啡聊世界</itunes:author>
     <itunes:type>episodic</itunes:type>
     <itunes:explicit>false</itunes:explicit>
     <itunes:image href="https://orangestudiogo.github.io/morning-radio/cover.jpg?v=2" />
     <podcast:guid>60396624-eba9-5973-a160-a540486b669d</podcast:guid>
     <podcast:funding url="https://buymeacoffee.com/EricChen1115">☕ 請 Peggy &amp; Eric 喝杯早安咖啡</podcast:funding>
     <itunes:owner>
-      <itunes:name>晨間新聞實驗室</itunes:name>
+      <itunes:name>早安咖啡聊世界</itunes:name>
       <itunes:email>cheyuan@gmail.com</itunes:email>
     </itunes:owner>
     <itunes:category text="News">
