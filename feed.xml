@@ -26,6 +26,16 @@
     </itunes:category>
     <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>[2026-12-27-special] 【週日深度聊】特斯拉Cybercab無人計程車真的能賺錢嗎？拆解29990美元成本帳本、單挑Waymo與Uber的獲利公式與三大風險</title>
+      <description>【週日深度聊】沒有方向盤、沒有煞車油門踏板、定價兩萬九千九百九十美元的特斯拉 Cybercab，為什麼被華爾街多頭視為撐起兆美元估值的關鍵金礦？Peggy 與 Eric 從商業帳本正面拆解：Unboxed 模組化造車如何把製造成本壓向一萬八到兩萬美元、純視覺系統與每英里不到零點三美元的營運目標如何對決每週破九十二萬五千趟付費載客的 Waymo 與傳統 Uber；同時犀利檢視空頭點出的三大現實硬傷——美國聯邦法規豁免牆、商業車隊保險責任轉移、以及無人車廂清潔與離峰空轉的真實營運成本，最後歸納出未來一年最值得盯緊的三個關鍵觀察指標。</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-27-special</guid>
+      <pubDate>Fri, 25 Dec 2026 15:16:48 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-27-special.mp3?v=202612251516" length="13469196" type="audio/mpeg" />
+      <itunes:duration>14:02</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
       <title>[2026-12-25] 美中貿易休戰延長6個月道瓊衝50539點、費半逆勢收黑因輝達前夥伴Megaspeed新加坡遭刑事起訴、荷蘭禁售Meta智慧眼鏡，英國帝國品牌302億英鎊天價收購、Roblox砸7500萬美元和解兒少訴訟、全美25萬戶聖誕停電，及南韓SK世紀離婚判賠9440億韓元、日本三大銀行狂砸70億美元押印度與聖誕肯德基奇蹟</title>
       <description>2026年12月25日星期五聖誕節暨台灣行憲紀念日早安對談：美股平安夜半日市收紅點燃聖誕老人行情，道瓊上漲432.69點（+0.86%）收50,539.15點、標普500漲0.71%收7,430.93點、那斯達克漲0.63%收25,187.15點，唯獨費城半導體小跌88.01點（-0.90%）收9,743.25點（輝達收141.83美元、台積電ADR收348.28美元）。台股昨日大漲768.89點（+2.06%）重返38,040.02點、台積電收2,120元，今日與美股同步休市開啟三天連假。盤面最大利多為美中正式拍板貿易休戰延長六個月至2027年7月10日，同時美國30年期房貸利率攀升至7.21%、柴油均價數月來首破5美元降至4.98美元。晶片股承壓則與新加坡檢方對輝達前合作夥伴Megaspeed提起兩項反洗錢刑事起訴有關，供應鏈合規再拉警報。歐洲科技監管投下震撼彈，荷蘭法院以嚴重威脅日常隱私為由，下令Meta立即禁售AI智慧眼鏡並禁止使用荷蘭居民錄影訓練AI，逾期將面臨每日10萬歐元罰款。國際大事看三大焦點：英國菸草巨頭Imperial Brands董事會傾向接受奧馳亞與日本菸草302億英鎊全現金聯合收購，倫敦股市恐再失藍籌巨頭；線上遊戲平台Roblox支付7,500萬美元和解德州兒少安全訴訟並強化13歲以下防護；橫掃全美的冬季暴風雪導致平安夜逾25萬戶停電與數千航班延誤，對照紐約等城市以雨水花園與微調工程加速暴雨復原。東亞與生活商業解析南韓最高法院定讞SK集團會長崔泰源「世紀離婚案」，須付前妻盧素英9,440億韓元（約7.06億美元）現金，今日起延遲付款每日利息高達1.3億韓元；日本產業則呈現雙線突圍，三大銀行半年豪砸逾70億美元布局印度金融市場，東京新創Atom更聯手瑞薩電子打造非中製人形機器人供應鏈、對照日本車用零件進口五年暴增70%的警訊與NTT中空光纖新技術；最後以基督徒僅佔1%卻讓肯德基平安夜業績暴增10倍的日本聖誕炸雞與草莓蛋糕文化奇蹟溫馨收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-25</guid>
@@ -152,16 +162,6 @@
       <pubDate>Sun, 13 Dec 2026 12:23:40 +0800</pubDate>
       <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-13.mp3?v=202612131223" length="17339080" type="audio/mpeg" />
       <itunes:duration>18:04</itunes:duration>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-    </item>
-    <item>
-      <title>[2026-12-11] 美股黑色星期四道瓊崩跌1586點、黃仁勳國會致歉改制「只租不賣」、以色列變天拉下納坦雅胡、加拿大秘密設對外情報局，及樟宜機場170萬個資外洩與日本冰淇淋出口破紀錄</title>
-      <description>2026年12月11日星期五早安對談：美股四大指數遭遇黑色星期四血洗，道瓊暴跌1,586點失守五萬大關、費半重挫4.69%，受11月CPI黏在3.7%、美國財年首兩月預算赤字暴衝28%至5,866億美元及AI資料中心融資喊卡三重夾擊；黃仁勳赴國會閉門作證就緋聞與資安疏失致歉，並震撼宣布輝達海外AI系統將全面改制為終身保留硬體所有權以堵死走私；赫茲導入AI掃描驗車抓出肉眼不可見刮痕亂開帳單遭美國參議員追查；中東歷史變天，以色列國會58比50通過信任投票，前參謀總長艾森科特拉下掌權19年的納坦雅胡；加拿大總理卡尼揭露正秘密打造建國首座對外情報局補齊G7最後拼圖；新加坡樟宜機場雲端遭駭釀170萬名旅客訂位與護照資料外洩；日本村田製作所砸1兆日圓擴產AI電容、本田破格提拔49歲軟體大將接執行長，以及日本冰淇淋打敗壽司拉麵、年度出口衝破百億日圓創歷史新高。</description>
-      <guid isPermaLink="false">tesla-morning-radio-2026-12-11</guid>
-      <pubDate>Fri, 11 Dec 2026 05:24:22 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-11.mp3?v=202612110524" length="24969343" type="audio/mpeg" />
-      <itunes:duration>26:01</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
