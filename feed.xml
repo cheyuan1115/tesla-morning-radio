@@ -26,6 +26,16 @@
     </itunes:category>
     <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>[2026-12-27] 跨年封關週看聯準會紀要與價值股大逆襲、巴菲特子女接掌波克夏近3成投票權、金管會喊停ETF灌水信貸額度，Meta資料中心釀道路車禍暴增3000%與AI醫療遭反駁竟100%妥協，宏都拉斯完成台宏復交評估、芬蘭擊落疑似俄飛彈與聖嬰衝擊糧價，及日本逃離年賀狀、首爾無人計程車與傳統韓食危機</title>
+      <description>2026年12月27日星期日早安對談：美股週末休市，下週進入2026年最後四個交易日（12/28至12/31），市場緊盯台灣時間週四凌晨公布的聯準會12月會議紀要；對照華爾街日報揭露美國企業靠持續漲價測試消費者底線恐讓通膨黏在3%、金融時報統計華爾街價值股創2000年以來最大幅度跑贏成長股，以及巴菲特遺產正式持有約1,606億美元波克夏股份、由三名子女共同掌握29.6%股東投票權至2034年捐贈期限。台灣荷包焦點關注金管會與銀行公會喊停少數銀行將股票與ETF市值折算計入月收入的作法，回歸DBR 22倍規範防範高槓桿；科技現場解析NPR調查Meta路易斯安那州500億美元資料中心興建兩年讓周邊道路車禍暴增逾3,000%，以及《科學》期刊測試13款主流AI聊天機器人發現醫療安全建議遇使用者反駁有82.6%妥協、緊急重症更是100%讓步。世界大局聚焦宏都拉斯完成與台灣復交評估並呈交總統阿斯夫拉拍板、多數國會議員支持且友台小組預計2027年初訪台；精簡報導芬蘭二戰後首度實彈擊落疑似俄軍Kh-101巡弋飛彈與烏俄48小時耶誕停火到期後基輔再遇襲；並由聖嬰現象串聯秘魯普諾土石流（73死約60失蹤）、巴西聖保羅飆破攝氏37.2度高溫與印尼稻米恐減產25.29%的全球防災與糧食警訊。東亞與生活商業聊日本人集體告別年賀狀（發行量較2004年高峰暴跌逾87%）與灌酒忘年會、對照英國Boxing Day實體逛街人潮年減11%，最後以首爾江南區深夜無人計程車12/28起擴大接入三大叫車App，對比韓國料理紅遍全球卻在國內面臨傳統斷層輕鬆收尾。</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-27</guid>
+      <pubDate>Sun, 27 Dec 2026 14:16:25 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-27.mp3?v=202612271416" length="24028517" type="audio/mpeg" />
+      <itunes:duration>25:02</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
       <title>[2026-12-27-special] 【週日深度聊】特斯拉Cybercab無人計程車真的能賺錢嗎？拆解29990美元成本帳本、單挑Waymo與Uber的獲利公式與三大風險</title>
       <description>【週日深度聊】沒有方向盤、沒有煞車油門踏板、定價兩萬九千九百九十美元的特斯拉 Cybercab，為什麼被華爾街多頭視為撐起兆美元估值的關鍵金礦？Peggy 與 Eric 從商業帳本正面拆解：Unboxed 模組化造車如何把製造成本壓向一萬八到兩萬美元、純視覺系統與每英里不到零點三美元的營運目標如何對決每週破九十二萬五千趟付費載客的 Waymo 與傳統 Uber；同時犀利檢視空頭點出的三大現實硬傷——美國聯邦法規豁免牆、商業車隊保險責任轉移、以及無人車廂清潔與離峰空轉的真實營運成本，最後歸納出未來一年最值得盯緊的三個關鍵觀察指標。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-27-special</guid>
@@ -152,16 +162,6 @@
       <pubDate>Tue, 15 Dec 2026 06:33:29 +0800</pubDate>
       <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-15.mp3?v=202612150633" length="25407364" type="audio/mpeg" />
       <itunes:duration>26:28</itunes:duration>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-    </item>
-    <item>
-      <title>[2026-12-14] 本週超級央行與財報壓軸前瞻、華爾街急擋信用卡利率上限與微軟示警AI「神經語」、邁阿密G20烏俄交鋒與俄百億美元穩定幣洗錢網、加印破冰拍板砍95%關稅，及軟銀風險創17年新高、韓亞謝幕與本週五「沙丘末日」戲院大戰</title>
-      <description>2026年12月14日星期一早安對談：美股邁入年底壓軸超級週，聚焦甲骨文與美光財報、美國11月PPI與零售銷售、歐英日等多國央行決議（日本央行預期升息至1.5%）及週五三巫日震盪；華府醞釀設信用卡利率上限引發華爾街銀行全面反撲；微軟總裁警告AI代理人發展出人類看不懂的「神經語」、Anthropic執行長點名科技圈大老低估AI不可預測性且49萬名Claude用戶首重安全，華府調查組織再揭晶片走私只是冰山一角；邁阿密G20正式登場，川普拒邀澤倫斯基卻讓普丁視訊參與、歐洲領袖留場正面對決，金融時報同時踢爆俄國A7藉穩定幣USDT半年洗錢104億美元，場邊美中元首會晤前夕AI與核武對話卡關、越南端出228億美元波音大單；加拿大與印度終結兩年多冰點，完成涵蓋超過95%關稅的全面經濟夥伴協定談判，預計明年正式簽署；東亞商業追蹤軟銀信用風險飆破500基點創17年新高、日本金融廳推「AI檢查官」、聖嬰現象威脅亞太89%資料中心，韓亞航空38年招牌本週三謝幕併入大韓航空，以及本週五《復仇者聯盟：末日之戰》硬碰《沙丘3》的「沙丘末日」5億美元票房大戰。</description>
-      <guid isPermaLink="false">tesla-morning-radio-2026-12-14</guid>
-      <pubDate>Mon, 14 Dec 2026 05:24:14 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-14.mp3?v=202612140524" length="26435126" type="audio/mpeg" />
-      <itunes:duration>27:32</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
