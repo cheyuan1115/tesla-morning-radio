@@ -26,6 +26,18 @@
     </itunes:category>
     <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>[2026-12-31] 聯準會利率動向、Google Gemini 程式碼遭駭、台積電先進製程與供應鏈局勢</title>
+      <description>本集節目深入解析全球財經與地緣政治大局：從聯準會最新會議記錄顯示通膨黏著與升息預期、Google 證實 Gemini 核心 AI 程式碼在聖誕假期遭到駭客竊取，到亞太版聚焦台積電半導體先進製程與供應鏈動態。為您提供最扎實、具國際視野的深度脈絡。
+
+【今日參考來源】CNBC：Fed officials see more rate hikes ahead / BBC Business：Google says cutting-edge AI code stolen in Christmas hack / Nikkei Asia：China advanced options to assault Taiwan, says Pentagon / BBC World：Cuba 'will not kneel before the empire', President Díaz-Canel says / NBC News：Massive prisoner swap begins as Russia batters Ukraine ahead of holiday truce / Al Jazeera：Three Colombian soldiers killed in drone attacks blamed on rebel group / Channel NewsAsia：Domyn leads Italy's bid to host EU AI gigafactory / Straits Times：Vietnam police find 13 caged tigers in wildlife raids</description>
+      <guid isPermaLink="false">tesla-morning-radio-2026-12-31</guid>
+      <pubDate>Thu, 31 Dec 2026 05:13:33 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-31.mp3?v=202612310513" length="29676399" type="audio/mpeg" />
+      <itunes:duration>30:55</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
+    <item>
       <title>[2026-12-30] 美股連二黑與費半重挫1.94%、十年美債飆5.06%、Google驚爆Gemini程式碼遭竊與五大AI巨頭明年2月國會作證、Polymarket內線疑雲與法官封殺股票永續合約、跨國藥廠1620億美元搶購中國新藥，英法聯合國罕見不挺美國、希臘元旦起禁15歲以下用社群、蒙古冊封11歲最高活佛引北京抗議，及南韓七十年首見海外領養歸零、星巴克賣小披薩救下午茶與深圳百公里越野冠軍因少一條充電線被取消資格</title>
       <description>2026年12月30日星期三早安對談：美股封關倒數連兩日收黑，道瓊小跌0.05%收50,456.18點、標普500跌0.34%收7,393.44點、那斯達克跌0.61%收24,936.33點，費半重挫1.94%收9,634.74點，台積電ADR跌1.58%、輝達跌1.23%，美國十年期公債殖利率升至5.06%引發市場對2027年利率路徑擔憂。科技圈連爆兩大震撼：Google證實耶誕期間遭駭客以員工憑證入侵測試環境竊走Gemini 4兩款模型程式碼，美國眾院民主黨同時傳喚馬斯克、奧特曼、阿莫迪、祖克柏與皮查伊五大AI執行長明年2月9日赴國會作證。金融科技監管升溫，Polymarket出現61個新帳號精準押注古巴空襲暴賺14.3萬美元的內線疑雲，紐約聯邦法官同日封殺Kalshi與Coinbase股票永續合約。全球生技則見證跨國藥廠2026年砸下創紀錄1,620億美元搶購中國新藥授權。世界大局聚焦聯合國安理會緊急會議上英法罕見公開不挺美國及美方對古巴解除禁運四條件；希臘通過新法2027年元旦起禁15歲以下兒少使用社群媒體並最高罰平台全球年營收6%；蒙古烏蘭巴托冊封11歲男童為最高藏傳佛教領袖引發北京強烈抗議。東亞與生活商業聊南韓七十年來首度非親屬海外領養歸零、星巴克靠小披薩與高蛋白冷奶泡搶救下午兩點到五點冷門時段，最後以深圳百公里越野跑冠軍因行動電源少帶充電線被取消資格的趣聞輕鬆收尾。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-30</guid>
@@ -152,16 +164,6 @@
       <pubDate>Sat, 19 Dec 2026 08:13:23 +0800</pubDate>
       <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-19.mp3?v=202612190813" length="26269196" type="audio/mpeg" />
       <itunes:duration>27:22</itunes:duration>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-    </item>
-    <item>
-      <title>[2026-12-18] 費半狂飆8.65%首破萬點、美光財報單季636億炸裂與美封殺中國車，國會推翻川普否決權與澤倫斯基反擊G20，及台灣央行升息半碼大鬆綁房市、杜特蒂遭罷免與非洲電玩代練</title>
-      <description>2026年12月18日星期五早安對談：昨晚美股迎來史詩級噴出，道瓊暴漲1,057點收48,974點、標普500大漲3.19%收7,197點、那斯達克狂飆4.14%收24,420點，費城半導體指數更單日飆升8.65%史上首度突破一萬點大關收10,180點；輝達飆漲11.75%、超微漲11.60%、美光漲7.24%、台積電ADR大漲7.11%；點火關鍵包括美國商務部長盧特尼克在參院聽證會力挺黃仁勳並預告晶片遠端變磚新規，以及美光盤後公布Q1營收636.1億美元、毛利率87%與下季680億財測徹底引爆AI記憶體行情；歐洲央行同步升息一碼至2.75%、英國央行5比4驚險凍漲在4%；美國國會立法封殺中國連網車至2042年，特斯拉Cybercab則在奧斯汀郊區自駕閃避撞護欄急踩煞車。國際大事聚焦兩大震盪：美國國會兩院以415比5與98比1壓倒性推翻川普對艾普斯坦檔案法案的否決權，同時美人口普查局揭露72年來首度淨移民負成長2.8萬人；歐洲方面澤倫斯基痛批川普在G20稱烏克蘭不想和談是荒謬之談，赴布魯塞爾爭取歐盟力挺，歐盟亦與印度簽署涵蓋近20億人口的史上最大自貿協議。東亞與生活商業重點解析台灣央行今日生效的雙刀流決議——意外升息半碼至2.125%，同時取消自然人第2戶貸成上限、調高豪宅門檻並放寬第3戶與法人貸成至4成；東南亞追蹤菲律賓副總統薩拉杜特蒂遭參院彈劾定罪罷免並終身禁政；最後聊日本2028年起對電動車與插電油電車加徵重量附加稅，以及BBC踢爆非洲青年受僱替中國玩家跨國代練射擊遊戲《三角洲行動》輕鬆收尾。</description>
-      <guid isPermaLink="false">tesla-morning-radio-2026-12-18</guid>
-      <pubDate>Fri, 18 Dec 2026 07:11:04 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-18.mp3?v=202612180711" length="26305141" type="audio/mpeg" />
-      <itunes:duration>27:24</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
