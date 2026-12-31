@@ -26,14 +26,12 @@
     </itunes:category>
     <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>[2026-12-31] 聯準會利率動向、Google Gemini 程式碼遭駭、台積電先進製程與供應鏈局勢</title>
-      <description>本集節目深入解析全球財經與地緣政治大局：從聯準會最新會議記錄顯示通膨黏著與升息預期、Google 證實 Gemini 核心 AI 程式碼在聖誕假期遭到駭客竊取，到亞太版聚焦台積電半導體先進製程與供應鏈動態。為您提供最扎實、具國際視野的深度脈絡。
-
-【今日參考來源】CNBC：Fed officials see more rate hikes ahead / BBC Business：Google says cutting-edge AI code stolen in Christmas hack / Nikkei Asia：China advanced options to assault Taiwan, says Pentagon / BBC World：Cuba 'will not kneel before the empire', President Díaz-Canel says / NBC News：Massive prisoner swap begins as Russia batters Ukraine ahead of holiday truce / Al Jazeera：Three Colombian soldiers killed in drone attacks blamed on rebel group / Channel NewsAsia：Domyn leads Italy's bid to host EU AI gigafactory / Straits Times：Vietnam police find 13 caged tigers in wildlife raids</description>
+      <title>[2026-12-31] 美股三連黑道瓊失守五萬點與聯準會紀要放鷹、NSA急催後量子加密與富士通砸18億美元攻量子、Meta AI主管與開雲執行長外洩失言風波，五角大廈軍力報告聚焦台海、俄烏48小時跨年停火換俘、美加貿易戰意外讓中國漁翁得利與法國95%民眾嘆今年不好過，及斯里蘭卡首發空中計程車觀光執照、馬航元旦行動電源新規、南韓通膨2.7%與潮玩新星Yuy挑戰Labubu</title>
+      <description>2026年12月31日星期四跨年夜早安對談：美股封關前夕連續第三個交易日收黑，聯準會公布12月會議紀要偏向鷹派，暗示2027年恐須進一步升息對抗通膨，道瓊跌0.98%收49,962.51點失守五萬關卡，標普500跌0.84%收7,331.44點，那斯達克跌0.83%收24,729.82點，費半回檔1.49%收9,491.35點，輝達回檔2.69%收136.34美元，台積電ADR小跌0.35%收341.38美元。科技資安與企業圈聚焦美國國安局NSA緊急呼籲企業加速升級後量子加密防範AI破解風險、日本富士通規劃18億美元量子運算布局；同日爆發兩起高層內部錄音外洩公關危機，Meta AI負責人汪滔失言稱人類太笨、Gucci母公司開雲集團執行長德梅歐稱VIP像乳牛被擠奶，兩人雙雙公開致歉。世界大局解析五角大廈年度中國軍力報告聚焦台海三大作戰選項並指核彈頭突破600枚、俄烏啟動48小時跨年停火與大規模戰俘交換、華爾街日報剖析美加貿易戰促使加拿大轉向分散依賴反而讓北京得利，以及易普索調查顯示95%法國受訪者認為2026年是糟糕的一年蟬聯全球最悲觀國家。東亞與生活商業分享斯里蘭卡成為中國境外首個核准億航無人空中計程車商業觀光載客的國家、馬來西亞航空元旦起限帶2顆100瓦時以內行動電源且全程禁用、南韓2026年通膨升溫至2.7%，最後以亞洲盲盒潮玩新勢力Yuy崛起挑戰Labubu輕鬆收尾，陪聽眾迎接2027年。</description>
       <guid isPermaLink="false">tesla-morning-radio-2026-12-31</guid>
-      <pubDate>Thu, 31 Dec 2026 05:13:33 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-31.mp3?v=202612310513" length="29676399" type="audio/mpeg" />
-      <itunes:duration>30:55</itunes:duration>
+      <pubDate>Thu, 31 Dec 2026 08:31:30 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-31.mp3?v=202612310831" length="24046489" type="audio/mpeg" />
+      <itunes:duration>25:03</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
