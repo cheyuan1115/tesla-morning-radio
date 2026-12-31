@@ -5,7 +5,7 @@
     <title>早安咖啡聊世界｜每日國際財經科技早報</title>
     <link>https://orangestudiogo.github.io/morning-radio/listen.html</link>
     <language>zh-TW</language>
-    <copyright>© 2026 早安咖啡聊世界</copyright>
+    <copyright>© 2027 早安咖啡聊世界</copyright>
     <description>像邊喝咖啡、邊聊世界一樣輕鬆有深度的每日國際新聞與財經對談頻道。兩位主持人以自然台灣口語一來一往，聚焦 Financial Times、WSJ、CNBC、NYT、BBC 與 Nikkei Asia 頭條，拆解全球財經市場、科技巨頭動態、國際地緣大局與亞洲供應鏈。</description>
     <itunes:subtitle>喝杯咖啡、聊世界｜每天 30 分鐘國際財經與地緣對談</itunes:subtitle>
     <itunes:author>早安咖啡聊世界</itunes:author>
@@ -25,6 +25,16 @@
       <itunes:category text="Investing" />
     </itunes:category>
     <atom:link href="https://orangestudiogo.github.io/morning-radio/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>[2027-01-01] 2026美股封關連四黑但全年收紅費半大漲31.9%、川普調高加拿大汽車關稅至35%、中國製造業連三月萎縮與AI推導出奇特新數學，澳洲超市Woolworths遭駭慘賠6.47億美元、川普欽點環保署長兼代理駐聯合國大使、菲律賓副總統遭彈劾拔官，及日本大銀行減存個資防AI駭客、馬來西亞數位入境卡實測與亞馬遜神秘真菌竟是古老原住民麵包</title>
+      <description>2027年1月1日星期五元旦開春早安對談：美股2026年最後一個交易日封關收黑寫下連四黑，道瓊跌0.88%收49,520.78點、標普500跌0.90%收7,265.61點、那斯達克跌0.96%收24,493.17點、費半回檔1.60%收9,339.92點，輝達回檔1.33%收134.85美元，台積電ADR小跌0.67%收339.09美元；不過總結2026全年，四大指數仍全線收紅，費半全年大漲約31.9%傲視群雄。財經科技焦點追蹤白宮宣布對加拿大汽車及零組件關稅由25%調高至35%、中國12月官方製造業PMI報49.5連三個月萎縮，以及科技媒體揭露AI開始推導出連人類專家都感到奇特的全新數學思路。世界大局解析澳洲最大連鎖超市Woolworths遭駭客攻擊導致耶誕旺季停擺、營收慘賠約10億澳元（6.47億美元）且波及1,400萬顧客資料；川普任命環保署長李澤爾丁兼任代理駐聯合國大使與全球塑膠公約恐排除限產條款；菲律賓參議院彈劾定罪拔除副總統薩拉杜特蒂職務並永久禁止任公職，馬可仕與杜特蒂家族徹底決裂。東亞與生活商業聊日本大型銀行因應AI攻擊風險檢討縮短客戶資料保存年限、馬來西亞數位入境卡新制實測、巴基斯坦首都推動無現金社會撞上系統斷線痛點，最後以科學界將亞馬遜原住民古老土壤發酵麵包誤認為真菌多年的趣味發現輕鬆開啟2027年。</description>
+      <guid isPermaLink="false">tesla-morning-radio-2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 07:48:30 +0800</pubDate>
+      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2027-01-01.mp3?v=202701010748" length="23791534" type="audio/mpeg" />
+      <itunes:duration>24:47</itunes:duration>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:explicit>false</itunes:explicit>
+    </item>
     <item>
       <title>[2026-12-31] 美股三連黑道瓊失守五萬點與聯準會紀要放鷹、NSA急催後量子加密與富士通砸18億美元攻量子、Meta AI主管與開雲執行長外洩失言風波，五角大廈軍力報告聚焦台海、俄烏48小時跨年停火換俘、美加貿易戰意外讓中國漁翁得利與法國95%民眾嘆今年不好過，及斯里蘭卡首發空中計程車觀光執照、馬航元旦行動電源新規、南韓通膨2.7%與潮玩新星Yuy挑戰Labubu</title>
       <description>2026年12月31日星期四跨年夜早安對談：美股封關前夕連續第三個交易日收黑，聯準會公布12月會議紀要偏向鷹派，暗示2027年恐須進一步升息對抗通膨，道瓊跌0.98%收49,962.51點失守五萬關卡，標普500跌0.84%收7,331.44點，那斯達克跌0.83%收24,729.82點，費半回檔1.49%收9,491.35點，輝達回檔2.69%收136.34美元，台積電ADR小跌0.35%收341.38美元。科技資安與企業圈聚焦美國國安局NSA緊急呼籲企業加速升級後量子加密防範AI破解風險、日本富士通規劃18億美元量子運算布局；同日爆發兩起高層內部錄音外洩公關危機，Meta AI負責人汪滔失言稱人類太笨、Gucci母公司開雲集團執行長德梅歐稱VIP像乳牛被擠奶，兩人雙雙公開致歉。世界大局解析五角大廈年度中國軍力報告聚焦台海三大作戰選項並指核彈頭突破600枚、俄烏啟動48小時跨年停火與大規模戰俘交換、華爾街日報剖析美加貿易戰促使加拿大轉向分散依賴反而讓北京得利，以及易普索調查顯示95%法國受訪者認為2026年是糟糕的一年蟬聯全球最悲觀國家。東亞與生活商業分享斯里蘭卡成為中國境外首個核准億航無人空中計程車商業觀光載客的國家、馬來西亞航空元旦起限帶2顆100瓦時以內行動電源且全程禁用、南韓2026年通膨升溫至2.7%，最後以亞洲盲盒潮玩新勢力Yuy崛起挑戰Labubu輕鬆收尾，陪聽眾迎接2027年。</description>
@@ -152,16 +162,6 @@
       <pubDate>Sun, 20 Dec 2026 05:24:05 +0800</pubDate>
       <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-20.mp3?v=202612200524" length="26303469" type="audio/mpeg" />
       <itunes:duration>27:24</itunes:duration>
-      <itunes:episodeType>full</itunes:episodeType>
-      <itunes:explicit>false</itunes:explicit>
-    </item>
-    <item>
-      <title>[2026-12-19] 美股四巫日連三漲、美光利多出盡重挫6%與美封殺47家企業，烏軍再襲克里米亞大橋與曼吉奧內聯邦量刑庭，及日本升息至1.5%創31年新高、東京智慧宅與GTA 6首日狂賣38億美元</title>
-      <description>2026年12月19日星期六早安對談：昨晚美股迎來將近十兆美元選擇權到期的史上最大四巫日，四大指數連續第三個交易日收紅，道瓊大漲601點收49,575點逼近五萬大關、標普500漲1.46%站上7,301點、那斯達克飆漲1.92%收24,888點，費半小漲0.14%穩守萬點收10,194點；盤面最大反差是美光財報利多出盡重挫6.22%，輝達續漲2.5%、特斯拉大漲4.6%，台股昨日則在爆出逾兆元巨量後收漲170點；聯準會新主席凱文・華許更醞釀大改或廢除利率點陣圖。美商務部火速將Megaspeed印尼子公司等47家企業列入出口黑名單，輝達董事會致函國會解釋迎回黃仁勳內幕亦掀波瀾；AI監管戰升溫，美國四州聯合提告OpenAI、Anthropic、DeepSeek等九家美中AI巨頭，歐盟更重罰TikTok 19億歐元（約20億美元）痛打成癮設計。國際大事聚焦兩大現場：烏克蘭無人機再襲19公里長的克里米亞大橋導致鐵路一度停駛，德國緊急召集八國外長捍衛黑海與荷姆茲海峽航道安全；美國曼哈頓聯邦法院開庭審理路易吉・曼吉奧內槍殺聯合健康保險執行長量刑案，檢方求處無期徒刑、辯方請求25年，紐約同日亦為地鐵遇害華裔廚師梁傑財舉行盛大追思會。東亞與生活商業解析日本央行以7比2升息一碼至1.5%創31年新高與1989年來單年最多升息紀錄，連動豐田工會喊月加薪1.5萬日圓、瑞薩22.5億美元併購與日本44企結盟推實體AI；東京建商推標配掃地機器人與智慧窗簾新屋搶客，最後以《GTA 6》首日狂賣38億美元引爆英國零售與3C買氣飆升35%愉快收尾。</description>
-      <guid isPermaLink="false">tesla-morning-radio-2026-12-19</guid>
-      <pubDate>Sat, 19 Dec 2026 08:13:23 +0800</pubDate>
-      <enclosure url="https://op3.dev/e/orangestudiogo.github.io/morning-radio/2026-12-19.mp3?v=202612190813" length="26269196" type="audio/mpeg" />
-      <itunes:duration>27:22</itunes:duration>
       <itunes:episodeType>full</itunes:episodeType>
       <itunes:explicit>false</itunes:explicit>
     </item>
